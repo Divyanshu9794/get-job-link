@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { db } from "../firebase";
 import SEO from "../components/SEO";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 
 const CHANNELS = [
@@ -20,16 +21,6 @@ const CHANNELS = [
   { id: "interviews", name: "Technical Interview Prep" },
   { id: "resume", name: "Resume Feedback" },
   { id: "hiring", name: "Hiring Alerts & Referrals" },
-];
-
-const ANONYMOUS_HANDLES = [
-  "Anonymous Engineer",
-  "Anonymous Falcon",
-  "Anonymous Architect",
-  "Anonymous Developer",
-  "Anonymous Algorist",
-  "Anonymous Specialist",
-  "Anonymous Builder",
 ];
 
 const INITIAL_COMMENTS = {
@@ -111,6 +102,7 @@ const SAMPLE_POSTS = [
 ];
 
 export default function CommunityPage() {
+  const { currentUser, loginWithGoogle } = useAuth();
   const { showToast } = useToast();
 
   const [posts, setPosts] = useState([]);
@@ -208,17 +200,28 @@ export default function CommunityPage() {
     });
   };
 
-  const handleAddComment = (e, postId) => {
+  const handleAddComment = async (e, postId) => {
     e.preventDefault();
+    if (!currentUser) {
+      showToast("Please sign in with Google to post a reply", "warning");
+      try {
+        await loginWithGoogle();
+      } catch {
+        return;
+      }
+    }
+
     const text = (commentInputs[postId] || "").trim();
     if (!text) return;
 
-    const randomHandle =
-      ANONYMOUS_HANDLES[Math.floor(Math.random() * ANONYMOUS_HANDLES.length)];
+    // Fetch verified name from Gmail / Google Account
+    const authorName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "Verified Candidate";
 
     const newComment = {
       id: `c-${Date.now()}`,
-      authorName: randomHandle,
+      authorName,
+      authorEmail: currentUser?.email || "",
+      isVerifiedGoogle: true,
       content: text,
       timeAgo: "Just now",
     };
@@ -245,24 +248,48 @@ export default function CommunityPage() {
     );
 
     setCommentInputs((prev) => ({ ...prev, [postId]: "" }));
-    showToast("Anonymous reply posted!", "success");
+    showToast(`Reply posted as ${authorName}!`, "success");
+  };
+
+  const handleOpenNewPost = async () => {
+    if (!currentUser) {
+      showToast("Please sign in with Google to start a discussion", "warning");
+      try {
+        await loginWithGoogle();
+      } catch {
+        return;
+      }
+    }
+    setModalOpen(true);
   };
 
   const handleCreatePost = async (e) => {
     e.preventDefault();
+    if (!currentUser) {
+      showToast("Please sign in with Google to create a post", "warning");
+      try {
+        await loginWithGoogle();
+      } catch {
+        return;
+      }
+    }
+
     if (!newPost.title.trim() || !newPost.content.trim()) {
       showToast("Please provide both title and content", "warning");
       return;
     }
 
-    const randomHandle =
-      ANONYMOUS_HANDLES[Math.floor(Math.random() * ANONYMOUS_HANDLES.length)];
+    // Fetch verified name from Gmail / Google Account
+    const authorName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "Verified Candidate";
 
     const postRecord = {
       title: newPost.title,
       content: newPost.content,
       channel: newPost.channel,
-      authorName: randomHandle,
+      authorName,
+      authorEmail: currentUser?.email || "",
+      isVerifiedGoogle: true,
+      userId: currentUser?.uid || "user",
       upvotes: 1,
       commentsCount: 0,
       createdAt: Date.now(),
@@ -273,13 +300,12 @@ export default function CommunityPage() {
       setPosts((prev) => [{ id: docRef.id, ...postRecord }, ...prev]);
       setModalOpen(false);
       setNewPost({ title: "", content: "", channel: "oa" });
-      showToast("Post published anonymously!", "success");
+      showToast(`Post published as ${authorName}!`, "success");
     } catch (err) {
       console.error("Create post error:", err);
-      // Fallback local addition if firestore rules require auth
       setPosts((prev) => [{ id: `local-${Date.now()}`, ...postRecord }, ...prev]);
       setModalOpen(false);
-      showToast("Post published anonymously!", "success");
+      showToast(`Post published as ${authorName}!`, "success");
     }
   };
 
@@ -320,11 +346,11 @@ export default function CommunityPage() {
 
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={handleOpenNewPost}
               className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-xs transition-colors shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>New Anonymous Post</span>
+              <span>{currentUser ? "New Discussion Post" : "Sign in to Post"}</span>
             </button>
           </div>
 
@@ -425,12 +451,19 @@ export default function CommunityPage() {
                         {postComments.map((comment) => (
                           <div
                             key={comment.id}
-                            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850/80 border border-slate-100 dark:border-slate-800 text-xs"
+                            className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs transition-colors"
                           >
-                            <div className="flex items-center justify-between mb-1 text-[11px]">
-                              <span className="font-bold text-blue-600 dark:text-blue-400">
-                                {comment.authorName}
-                              </span>
+                            <div className="flex items-center justify-between mb-1.5 text-[11px]">
+                              <div className="flex items-center space-x-1.5">
+                                <span className="font-bold text-slate-900 dark:text-white">
+                                  {comment.authorName}
+                                </span>
+                                {comment.isVerifiedGoogle && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
+                                    Verified
+                                  </span>
+                                )}
+                              </div>
                               <span className="text-slate-400">{comment.timeAgo}</span>
                             </div>
                             <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
@@ -443,25 +476,48 @@ export default function CommunityPage() {
                       <p className="text-xs text-slate-400 italic">No replies yet. Be the first to share your thoughts!</p>
                     )}
 
-                    {/* Inline Anonymous Reply Form */}
-                    <form onSubmit={(e) => handleAddComment(e, post.id)} className="flex items-center space-x-2 pt-1">
-                      <input
-                        type="text"
-                        placeholder="Add an anonymous reply..."
-                        value={commentInputs[post.id] || ""}
-                        onChange={(e) =>
-                          setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
-                        }
-                        className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder-slate-400"
-                      />
-                      <button
-                        type="submit"
-                        className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shrink-0 shadow-2xs"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Reply</span>
-                      </button>
-                    </form>
+                    {/* Inline Reply Form (Protected by Sign In) */}
+                    {!currentUser ? (
+                      <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <span className="text-slate-600 dark:text-slate-300 font-medium">
+                          Sign in with your Google account to reply to this discussion.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={loginWithGoogle}
+                          className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-2xs transition-colors shrink-0 ml-2"
+                        >
+                          Sign in with Google
+                        </button>
+                      </div>
+                    ) : (
+                      <form onSubmit={(e) => handleAddComment(e, post.id)} className="space-y-1.5 pt-1">
+                        <div className="flex items-center space-x-1 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span>Replying as</span>
+                          <span className="font-bold text-blue-600 dark:text-blue-400">
+                            {currentUser.displayName || currentUser.email}
+                          </span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="text"
+                            placeholder="Add your reply..."
+                            value={commentInputs[post.id] || ""}
+                            onChange={(e) =>
+                              setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
+                            }
+                            className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                          />
+                          <button
+                            type="submit"
+                            className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition-colors shrink-0 shadow-2xs"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Reply</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 )}
               </article>
@@ -473,8 +529,19 @@ export default function CommunityPage() {
         {modalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl">
-              <h3 className="text-lg font-black text-slate-900 dark:text-white mb-1">Start Anonymous Discussion</h3>
-              <p className="text-xs text-slate-500 mb-4">Your email or identity is never linked to this post.</p>
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">Start a Discussion</h3>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900">
+                  Google Verified
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                Posting as{" "}
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  {currentUser?.displayName || currentUser?.email || "Verified Candidate"}
+                </span>{" "}
+                ({currentUser?.email})
+              </p>
 
               <form onSubmit={handleCreatePost} className="space-y-4">
                 <div>
@@ -482,7 +549,7 @@ export default function CommunityPage() {
                   <select
                     value={newPost.channel}
                     onChange={(e) => setNewPost({ ...newPost, channel: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="oa">Online Assessments (OA)</option>
                     <option value="interviews">Technical Interview Prep</option>
@@ -499,7 +566,7 @@ export default function CommunityPage() {
                     placeholder="e.g. Stripe SDE Backend Interview Round Questions"
                     value={newPost.title}
                     onChange={(e) => setNewPost({ ...newPost, title: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
@@ -511,7 +578,7 @@ export default function CommunityPage() {
                     placeholder="Share specific technical details, rounds, algorithms or advice..."
                     value={newPost.content}
                     onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
@@ -519,15 +586,15 @@ export default function CommunityPage() {
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400"
+                    className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+                    className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition-colors"
                   >
-                    Post Anonymously
+                    Publish Discussion
                   </button>
                 </div>
               </form>

@@ -50,6 +50,7 @@ import { useToast } from "../context/ToastContext";
 import SEO from "../components/SEO";
 import ShareJobModal from "../components/ShareJobModal";
 import { calculateJobMatch } from "../utils/jobMatchEngine";
+import { extractSkillsFromText } from "../utils/jobFetchEngine";
 
 export default function JobDetailPage() {
   const { jobId } = useParams();
@@ -139,7 +140,7 @@ export default function JobDetailPage() {
 
   const saved = isJobSaved(jobId);
 
-  // Compute Job Match Intelligence against user preferences
+  // Compute Job Match Intelligence against user preferences and verified resume skills
   const jobMatch = useMemo(() => {
     if (!job) return null;
     let prefs = userProfile?.preferences;
@@ -151,6 +152,22 @@ export default function JobDetailPage() {
         console.warn("Could not read local preferences:", e);
       }
     }
+
+    // Auto-extract and sync skills directly from user's verified uploaded resume
+    if (userProfile?.defaultResume?.extractedText) {
+      const resumeSkills = extractSkillsFromText(userProfile.defaultResume.extractedText);
+      if (resumeSkills && resumeSkills.length > 0) {
+        const mergedSkills = Array.from(
+          new Set([...(prefs?.skills || []), ...resumeSkills])
+        );
+        prefs = {
+          ...prefs,
+          skills: mergedSkills,
+          fromResume: true,
+        };
+      }
+    }
+
     return calculateJobMatch(prefs, job);
   }, [job, userProfile]);
 
@@ -331,17 +348,17 @@ export default function JobDetailPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10 animate-pulse space-y-6">
-        <div className="h-5 w-32 bg-slate-200 rounded-md mb-6" />
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4">
+        <div className="h-5 w-32 bg-slate-200 dark:bg-slate-800 rounded-md mb-6" />
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4">
           <div className="flex items-center space-x-4">
-            <div className="w-14 h-14 bg-slate-200 rounded-xl" />
+            <div className="w-14 h-14 bg-slate-200 dark:bg-slate-800 rounded-xl" />
             <div className="space-y-2 flex-1">
-              <div className="h-6 bg-slate-200 rounded w-2/3" />
-              <div className="h-4 bg-slate-200 rounded w-1/3" />
+              <div className="h-6 bg-slate-200 dark:bg-slate-800 rounded w-2/3" />
+              <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/3" />
             </div>
           </div>
-          <div className="h-10 bg-slate-100 rounded-xl mt-6" />
-          <div className="h-64 bg-slate-50 rounded-xl mt-6" />
+          <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl mt-6" />
+          <div className="h-64 bg-slate-50 dark:bg-slate-800/60 rounded-xl mt-6" />
         </div>
       </div>
     );
@@ -355,12 +372,12 @@ export default function JobDetailPage() {
           description="This job listing is no longer active or has been filled by the employer."
           noIndex={true}
         />
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-12 shadow-sm space-y-4">
-          <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 mx-auto flex items-center justify-center">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 shadow-sm space-y-4">
+          <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 mx-auto flex items-center justify-center">
             <Briefcase className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900">Job Not Found</h2>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Job Not Found</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             {error || "This job posting might have expired or been filled by the employer."}
           </p>
           <div className="pt-2">
@@ -529,6 +546,11 @@ export default function JobDetailPage() {
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {jobMatch.level}
                 </span>
+                {userProfile?.defaultResume?.extractedText && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    Synced from Resume
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">
                 {jobMatch.explanations?.[0] || "Calculated based on your target skills, role preferences, and experience level."}
