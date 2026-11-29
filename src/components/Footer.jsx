@@ -135,6 +135,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/salary-benchmark" className="hover:text-white transition-colors inline-flex items-center space-x-1.5">
+                  <span>Salary &amp; ATS Benchmark Engine</span>
+                </Link>
+              </li>
+              <li>
                 <Link to="/hiring-radar" className="hover:text-white transition-colors inline-flex items-center space-x-1.5">
                   <span>Company Hiring Velocity</span>
                 </Link>

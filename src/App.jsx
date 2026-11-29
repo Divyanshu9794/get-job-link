@@ -44,6 +44,7 @@ const SkillDnaPage = lazy(() => import("./pages/SkillDnaPage"));
 const CommunityPage = lazy(() => import("./pages/CommunityPage"));
 const OpportunityUnlockerPage = lazy(() => import("./pages/OpportunityUnlockerPage"));
 const OpportunityForecastPage = lazy(() => import("./pages/OpportunityForecastPage"));
+const SalaryBenchmarkPage = lazy(() => import("./pages/SalaryBenchmarkPage"));
 
 function PageLoading() {
   return (
@@ -116,6 +117,7 @@ export default function App() {
                   {/* Candidate Tools */}
                   <Route path="/resume" element={<ResumePage />} />
                   <Route path="/ats-checker" element={<AtsCheckerPage />} />
+                  <Route path="/salary-benchmark" element={<SalaryBenchmarkPage />} />
 
                   {/* User Profile & Saved Jobs */}
                   <Route path="/profile" element={<ProfilePage />} />

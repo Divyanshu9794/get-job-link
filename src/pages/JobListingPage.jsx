@@ -29,7 +29,11 @@ import {
   ShieldCheck,
   Layers,
   LogIn,
+  BookOpen,
+  TrendingUp,
+  ArrowRight,
 } from "lucide-react";
+import { CAREER_GUIDES } from "../data/careerGuidesData";
 import { db } from "../firebase";
 import JobCard from "../components/JobCard";
 import JobFilters from "../components/JobFilters";
@@ -1226,6 +1230,81 @@ export default function JobListingPage() {
             />
           </div>
         )}
+
+        {/* Editorial Guides & Salary Benchmarks Promotion */}
+        <section className="mt-12 pt-10 border-t border-slate-200 dark:border-slate-800 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-1">
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Original Technical Publications</span>
+              </div>
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                Engineering Career Guides &amp; Interview Roadmaps
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Authoritative, research-backed roadmaps written by engineers for engineers.
+              </p>
+            </div>
+            <Link
+              to="/career-guides"
+              className="inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline shrink-0"
+            >
+              <span>View all 8 guides</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {CAREER_GUIDES.slice(0, 4).map((guide) => (
+              <Link
+                key={guide.slug}
+                to={`/career-guides/${guide.slug}`}
+                className="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 transition-all flex flex-col justify-between shadow-2xs hover:shadow-xs"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                    <span className="font-bold text-blue-600 dark:text-blue-400">{guide.category}</span>
+                    <span>{guide.readTime}</span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2 mb-2">
+                    {guide.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed mb-4">
+                    {guide.description}
+                  </p>
+                </div>
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-blue-600 dark:text-blue-400">
+                  <span>Read Guide</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Proprietary Feature Callout: Salary & ATS Keyword Benchmark */}
+          <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-md">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
+                <span>Proprietary Tool • 2026 Edition</span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                Tech Salary Percentiles &amp; ATS Keyword Alignment Engine
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Benchmark your compensation against verified P25–P90 percentiles across Indian Startups, MNC Tech Centers, and Global Remote contracts. Check your resume against the exact 10 mandatory ATS keywords recruiters screen for.
+              </p>
+            </div>
+            <Link
+              to="/salary-benchmark"
+              className="inline-flex items-center justify-center space-x-2 px-6 py-3.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow-lg transition-all shrink-0 hover:scale-102"
+            >
+              <span>Explore Benchmark Engine</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </section>
 
         {/* LinkedIn Batch Sharing Modal - ADMIN ONLY */}
         {isAdmin && (
