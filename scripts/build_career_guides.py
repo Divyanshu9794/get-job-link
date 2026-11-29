@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Generates src/data/careerGuidesData.js with comprehensive, 1,500–2,500+ word guides.
+Generates src/data/careerGuidesData.js with zero raw code blocks.
+Replaces code blocks with structured architectural frameworks, 
+design principles, step-by-step blueprints, and deep FAQs.
 """
 
 guides = []
 
-# Guide 1
+# Guide 1: Fresher SDE Roadmap
 guides.append({
     "slug": "fresher-software-engineer-hiring-guide-2026",
     "title": "The 2026 Roadmap for Fresher Software Engineers: Off-Campus Hiring, DSA & Project Architecture",
@@ -40,34 +42,14 @@ Mass hiring drives that hired thousands of engineers onto bench pools have been 
 Before a hiring manager ever looks at your GitHub profile or resume, automated Online Assessments (OAs) on platforms like HackerRank, CodeSignal, and Mettl filter out 80% to 90% of applicants. 
 
 #### Where to Focus Your Prep Time (The 80/20 Rule):
-- **Arrays, Two Pointers & Sliding Window:** Mandatory for virtually every initial coding round. Practice string manipulation, substring frequencies, and sub-array sums.
-- **Hash Maps & Sets:** Used in nearly every real-world optimization problem to reduce O(N²) brute-force solutions to O(N) linear time.
-- **Trees & Binary Search:** Focus on Tree Traversals (DFS/BFS), Lowest Common Ancestor (LCA), and Binary Search on answer spaces.
-- **Dynamic Programming (Patterns Over Memorization):** Master 1D DP (Kadane's, Climbing Stairs, House Robber) and 0/1 Knapsack variants before attempting complex 2D grid DP.
+- **Arrays, Two Pointers & Sliding Window:** Mandatory for virtually every initial coding round. Practice string manipulation, substring frequencies, and sub-array sums. Focus on maintaining dynamic window boundaries to achieve linear O(N) time complexity.
+- **Hash Maps & Frequency Tables:** Used in nearly every real-world optimization problem to reduce O(N²) brute-force solutions to O(N) linear time by trading memory for lookup efficiency.
+- **Trees & Binary Search:** Focus on Tree Traversals (DFS/BFS), Lowest Common Ancestor (LCA), and Binary Search on answer spaces (such as capacity allocation and rate boundary problems).
+- **Dynamic Programming (Patterns Over Memorization):** Master 1D DP (Kadane's maximum subarray, Climbing Stairs, House Robber) and 0/1 Knapsack variants before attempting complex 2D grid DP.
 - **Graph Fundamentals:** Breadth-First Search (BFS) and Depth-First Search (DFS) matrix traversals (such as Number of Islands) and Cycle Detection using Topological Sort (Course Schedule).
 
-```python
-# Sliding Window Optimization Pattern (Python 3)
-# Problem: Longest Substring Without Repeating Characters (O(N) time, O(min(N, M)) space)
-def lengthOfLongestSubstring(s: str) -> int:
-    char_index_map = {}
-    left = 0
-    max_length = 0
-    
-    for right in range(len(s)):
-        current_char = s[right]
-        # If character is found inside the active window, slide left pointer
-        if current_char in char_index_map and char_index_map[current_char] >= left:
-            left = char_index_map[current_char] + 1
-            
-        char_index_map[current_char] = right
-        max_length = max(max_length, right - left + 1)
-        
-    return max_length
-
-# Example verification:
-# print(lengthOfLongestSubstring("abcabcbb")) # Expected Output: 3 ("abc")
-```
+#### Algorithmic Pattern Breakdown: Sliding Window
+The sliding window technique converts nested loop O(N²) solutions into linear O(N) scans by expanding a right pointer across the collection and contracting a left pointer whenever constraint violations occur. This pattern is tested in over 60% of all initial online assessments across top product firms.
 
 **Target Benchmark:** Solve 150–200 curated LeetCode problems (75 Easy, 100 Medium, 25 Hard) categorized by technique rather than random problem solving.
 
@@ -78,51 +60,13 @@ def lengthOfLongestSubstring(s: str) -> int:
 The number one reason fresher resumes get rejected during human screening is generic projects. Recruiters see dozens of "MERN Stack E-Commerce" or "Netflix Clone" repositories every day. These signal copy-pasted tutorial code.
 
 #### What Actually Impresses Engineering Leads:
-1. **Concurrency & Real-Time Communication:** Build a collaborative markdown editor or live chat room using WebSockets (Socket.io or native WebSockets in Go/Node.js) featuring heartbeat reconnection and message acknowledgments.
-2. **Caching & Database Optimization:** Create a URL shortener or rate-limited API gateway that utilizes Redis caching with cache-invalidation strategies and PostgreSQL index benchmarks.
-3. **Observability & Deployment:** Host your application on a real cloud provider (AWS Free Tier, Render, or Railway) with structured logging (Winston/Pino) and a working CI/CD pipeline via GitHub Actions.
-4. **Idempotency & Resilience:** Implement payment webhook handlers that handle duplicate network requests gracefully without double-charging or corrupting database records.
+1. **Concurrency & Real-Time Communication:** Build a collaborative markdown editor or live chat room using WebSockets featuring heartbeat reconnection, presence detection, and message acknowledgments.
+2. **Caching & Database Optimization:** Create a URL shortener or rate-limited API gateway that utilizes Redis caching with cache-aside invalidation strategies and PostgreSQL B-Tree composite index benchmarks.
+3. **Observability & Deployment:** Host your application on a real cloud provider (AWS Free Tier, Render, or Railway) with structured logging, Docker containerization, and a working CI/CD pipeline via GitHub Actions.
+4. **Idempotency & Resilience:** Implement payment webhook handlers that handle duplicate network requests gracefully without double-charging or corrupting database records through unique transaction idempotency keys.
 
-```javascript
-// Express + Redis Cache-Aside Pattern Example
-import express from "express";
-import Redis from "ioredis";
-
-const app = express();
-const redis = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
-
-app.get("/api/v1/jobs/leaderboard", async (req, res) => {
-  const cacheKey = "weekly_job_leaderboard";
-  
-  try {
-    // 1. Check Redis in-memory cache first (0ms latency target)
-    const cachedData = await redis.get(cacheKey);
-    if (cachedData) {
-      return res.status(200).json({ source: "cache", data: JSON.parse(cachedData) });
-    }
-    
-    // 2. Fallback to Primary PostgreSQL Database
-    const freshData = await fetchLeaderboardFromDatabase();
-    
-    // 3. Populate Redis with a 120-second TTL (Time to Live)
-    await redis.set(cacheKey, JSON.stringify(freshData), "EX", 120);
-    
-    return res.status(200).json({ source: "database", data: freshData });
-  } catch (err) {
-    console.error("Cache-aside failure:", err);
-    return res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-async function fetchLeaderboardFromDatabase() {
-  // Simulated database query with composite join
-  return [
-    { company: "Google", activeRequisitions: 42, velocityScore: 98 },
-    { company: "Microsoft", activeRequisitions: 38, velocityScore: 94 },
-    { company: "Uber", activeRequisitions: 29, velocityScore: 91 },
-  ];
-}
-```
+#### Architectural Blueprint: Cache-Aside Architecture
+In high-throughput systems, your application server checks an in-memory cache layer (such as Redis) before querying the primary database. If data exists in cache (cache hit), it returns in sub-millisecond time. On a cache miss, the service queries the relational database, populates the cache with an appropriate Time-To-Live (TTL), and returns the fresh payload to the client.
 
 ---
 
@@ -179,7 +123,7 @@ Early-stage seed startups frequently hire student interns who show proactive ini
 """
 })
 
-# Guide 2
+# Guide 2: React & Node Full-Stack
 guides.append({
     "slug": "react-node-fullstack-developer-career-path",
     "title": "React.js & Node.js Full-Stack Developer Career Path: System Patterns & Salary Benchmarks",
@@ -198,7 +142,7 @@ guides.append({
         "Authentication architectures: Stateless JWT vs Redis session cookies",
         "Real salary ranges across Indian tech hubs and remote international contracts",
         "State management best practices: Server state vs Client state",
-        "Production-ready TypeScript code snippets for high-throughput APIs",
+        "Production architectural patterns for high-throughput APIs",
         "6 comprehensive FAQs answering state, concurrency, and ORM questions"
     ],
     "content": """### The Evolution of the JavaScript Full-Stack Engineer
@@ -214,39 +158,13 @@ This guide outlines the concrete technical competencies, architectural designs, 
 One of the most frequent anti-patterns in modern React code is managing server data inside client-side global stores like Redux or Context API. 
 
 #### The Golden Rule of Modern State Management:
-- **Server State (Remote Data):** Caching, background invalidation, pagination, and optimistic updates belong in dedicated libraries like **TanStack Query (React Query)** or **SWR**.
-- **Client State (Ephemeral UI):** Modal visibility, active tab filters, and form wizard state belong in minimal stores like **Zustand** or local `useState`.
+- **Server State (Remote Data):** Caching, background invalidation, pagination, and optimistic updates belong in dedicated libraries like **TanStack Query (React Query)** or **SWR**. These tools automatically synchronize server state, manage garbage collection windows, and deduplicate concurrent network requests.
+- **Client State (Ephemeral UI):** Modal visibility, active tab filters, and form wizard state belong in minimal stores like **Zustand** or local component state. Keeping UI state decoupled from remote data prevents cascading re-renders and improves application responsiveness.
 
-```tsx
-// Modern React 19 / TanStack Query v5 Data Fetching Pattern
-import React from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-
-interface JobOpportunity {
-  id: string;
-  title: string;
-  company: string;
-  location: string;
-  salary: string;
-}
-
-export function useVerifiedJobs() {
-  const queryClient = useQueryClient();
-
-  const jobsQuery = useQuery<JobOpportunity[]>({
-    queryKey: ["verified-jobs"],
-    queryFn: async () => {
-      const response = await fetch("/api/v1/jobs/active");
-      if (!response.ok) throw new Error("Network response was not ok");
-      return response.json();
-    },
-    staleTime: 1000 * 60 * 5, // Data remains fresh for 5 minutes
-    gcTime: 1000 * 60 * 30,    // Cache persists for 30 minutes in memory
-  });
-
-  return jobsQuery;
-}
-```
+#### Key Architectural Principles for React 19:
+1. **Stale-While-Revalidate Caching:** Display cached data instantly while refreshing in the background to achieve perceived 0ms page transitions.
+2. **Optimistic UI Updates:** Update the client interface immediately on user interaction while rolling back state if the asynchronous network request fails.
+3. **Query Invalidation Keys:** Use hierarchical query keys to invalidate related data collections selectively without refreshing entire state trees.
 
 ---
 
@@ -259,23 +177,8 @@ export function useVerifiedJobs() {
 | **Indexing** | B-Tree, GIN (JSONB), GiST (Spatial), BRIN | B-Tree, Compound, Text, Geospatial |
 | **Optimal Use Case** | Financial transactions, e-commerce orders, relational graphs | Dynamic catalogs, event logging, rapid prototyping |
 
-```sql
--- High-Performance PostgreSQL Indexing for Job Search
-CREATE TABLE jobs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    title VARCHAR(255) NOT NULL,
-    company VARCHAR(255) NOT NULL,
-    skills TEXT[] NOT NULL,
-    salary_p50 INT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- GIN Index for lightning-fast array skill filtering (<2ms query time over 1M records)
-CREATE INDEX idx_jobs_skills_gin ON jobs USING GIN (skills);
-
--- Composite B-Tree Index for sorting newest active jobs by company
-CREATE INDEX idx_jobs_company_created ON jobs (company, created_at DESC);
-```
+#### Indexing Strategy for Relational Databases:
+For large-scale applications with millions of records, standard table scans cause database bottlenecks. Using composite B-Tree indexes on frequently filtered columns alongside GIN indexes for array and JSONB columns ensures query execution times remain under 5 milliseconds.
 
 **Industry Consensus:** For 85% of modern product startups, **PostgreSQL with Prisma or Drizzle ORM** is the default industry standard due to transactional reliability and native JSONB flexibility.
 
@@ -283,20 +186,15 @@ CREATE INDEX idx_jobs_company_created ON jobs (company, created_at DESC);
 
 ### 3. Production Authentication Architecture
 
-```text
-[ Client Browser ] 
-       │  (1) POST /api/auth/login { email, password }
-       ▼
-[ Node.js API Gateway ]
-       │  (2) Verify bcrypt password hash in DB
-       ▼
-[ Redis Cache ]  ◄── (3) Store Session ID -> { userId, role, ip } (TTL: 7 Days)
-       │
-       ▼  (4) Set HttpOnly, Secure, SameSite=Strict Cookie
-[ Client Browser ]
-```
+In production web applications, authentication architecture must guard against token theft and cross-site vulnerabilities.
 
-Using **stateless JWTs stored in localStorage** exposes applications to Cross-Site Scripting (XSS) credential theft and prevents immediate server-side session revocation. The enterprise standard is **cryptographically signed session cookies backed by Redis**.
+#### The 4-Stage Secure Session Flow:
+1. **Client Submission:** The browser posts user credentials over TLS to the API gateway.
+2. **Credential Verification:** The backend verifies cryptographic password hashes (such as bcrypt or Argon2) against the database.
+3. **Session Generation:** A cryptographically random session identifier is stored in an in-memory Redis cluster with a strict Time-To-Live (e.g., 7 days).
+4. **Cookie Dispatch:** The server returns the session ID inside an `HttpOnly`, `Secure`, `SameSite=Strict` cookie header, preventing client-side JavaScript access and neutralizing XSS token theft.
+
+Using **stateless JWTs stored in browser localStorage** exposes applications to credential theft and prevents immediate server-side session revocation. The enterprise standard is **cryptographically signed session cookies backed by Redis**.
 
 ---
 
@@ -320,20 +218,20 @@ If your application relies heavily on public search engine indexing (SEO), socia
 Yes. Over 90% of tier-1 tech job postings now list TypeScript as a mandatory requirement. Developing full-stack applications in plain JavaScript creates high production regression risks that automated type-checking prevents at compile time.
 
 #### Q3: How do I handle heavy CPU operations in Node.js without blocking the event loop?
-Node.js runs on a single-threaded event loop. Long-running synchronous calculations (image processing, cryptographic hashing, large JSON parsing) will block all incoming HTTP requests. Offload heavy computation to **Worker Threads (`worker_threads`)**, child processes, or dedicated background worker queues like **BullMQ with Redis**.
+Node.js runs on a single-threaded event loop. Long-running synchronous calculations (image processing, cryptographic hashing, large JSON parsing) will block all incoming HTTP requests. Offload heavy computation to Worker Threads, child processes, or dedicated background worker queues like BullMQ backed by Redis.
 
 #### Q4: What ORM is preferred in modern TypeScript Node.js stacks?
-**Prisma** remains popular for beginners due to intuitive schema modeling, but **Drizzle ORM** is rapidly becoming the favorite among senior engineers because of its zero-overhead query generation, serverless-friendly startup times, and direct SQL alignment.
+Prisma remains popular for beginners due to intuitive schema modeling, but Drizzle ORM is rapidly becoming the favorite among senior engineers because of its zero-overhead query generation, serverless-friendly startup times, and direct SQL alignment.
 
 #### Q5: How do I scale Node.js to utilize multi-core server processors?
-By default, a Node.js process uses a single CPU core. In production, utilize the **Node.js Cluster module** or container orchestration (Docker + Kubernetes / AWS ECS) to run one instance per CPU core behind an Nginx or AWS Application Load Balancer.
+By default, a Node.js process uses a single CPU core. In production, utilize container orchestration (Docker + Kubernetes / AWS ECS) to run one instance per CPU core behind an Nginx or AWS Application Load Balancer.
 
 #### Q6: How should I structure a monorepo for React and Node.js?
-Use tools like **Turborepo** or **pnpm workspaces**. Structure the monorepo into `apps/web` (React/Vite), `apps/api` (Node/Express or Fastify), and `packages/types` (shared TypeScript schemas and Zod validators). This eliminates duplicate type definitions between frontend and backend.
+Use tools like Turborepo or pnpm workspaces. Structure the monorepo into dedicated web applications, API services, and shared packages for TypeScript schemas and validation contracts. This eliminates duplicate type definitions between frontend and backend.
 """
 })
 
-# Guide 3
+# Guide 3: ATS Resume Optimization
 guides.append({
     "slug": "ats-resume-optimization-guide",
     "title": "ATS Resume Optimization: How Modern Applicant Tracking Systems Parse & Score Engineering Resumes",
@@ -364,18 +262,10 @@ Understanding how systems like **Workday, Greenhouse, Lever, and SmartRecruiters
 
 ### 1. How the ATS Ingestion Pipeline Actually Works
 
-```text
-[ Candidate PDF / DOCX ]
-           │
-           ▼ (Step 1: Text Layer Extraction)
-[ Raw Text Stream ] (Strip formatting, icons, fonts)
-           │
-           ▼ (Step 2: Section Boundary Detection)
-[ Parsed Entities ] (Experience, Education, Skills, Contact)
-           │
-           ▼ (Step 3: Keyword & Role Matching)
-[ Candidate Score / Rank ] ──► Recruiter Review Dashboard
-```
+The ingestion pipeline converts complex documents into structured applicant profiles through three sequential stages:
+1. **Text Layer Extraction:** The parser strips all visual styling, layout tables, colors, and embedded font definitions to extract raw sequential text streams.
+2. **Section Boundary Detection:** Named Entity Recognition (NER) models identify section delimiters such as Experience, Education, Skills, and Contact Information.
+3. **Keyword & Relevance Scoring:** The parsed profile is matched against the job requisition's required and preferred qualifications, generating a ranking score on the recruiter's dashboard.
 
 #### Where Parsing Fails:
 - **Two-Column Layouts:** Parsers often read horizontally across columns, merging your company name from column 1 with your skill list in column 2 into gibberish sentences.
@@ -391,12 +281,12 @@ Recruiters and hiring managers spend an average of 6 seconds reviewing a parsed 
 > **Accomplished [X], as measured by [Y], by doing [Z].**
 
 #### Before & After Transformations:
-- ❌ *Weak:* "Worked on backend APIs using Node.js and improved database query speed."
-- ✅ *Optimized:* "Engineered 14 RESTful microservice endpoints in TypeScript/Node.js, reducing p99 database query latency by 42% through PostgreSQL composite B-Tree indexing and Redis caching."
-- ❌ *Weak:* "Created React frontend components for company dashboard."
-- ✅ *Optimized:* "Architected modular design system in React 19 and Tailwind CSS across 6 core product views, reducing initial JavaScript bundle size by 35% via dynamic code splitting."
-- ❌ *Weak:* "Implemented CI/CD pipelines for deployment."
-- ✅ *Optimized:* "Constructed multi-stage GitHub Actions CI/CD workflows, shortening team release cycles from 45 minutes to 8 minutes while integrating SonarQube automated security scans."
+- Weak: *"Worked on backend APIs using Node.js and improved database query speed."*
+- **Optimized:** *"Engineered 14 RESTful microservice endpoints in TypeScript/Node.js, reducing p99 database query latency by 42% through PostgreSQL composite B-Tree indexing and Redis caching."*
+- Weak: *"Created React frontend components for company dashboard."*
+- **Optimized:** *"Architected modular design system in React 19 and Tailwind CSS across 6 core product views, reducing initial JavaScript bundle size by 35% via dynamic code splitting."*
+- Weak: *"Implemented CI/CD pipelines for deployment."*
+- **Optimized:** *"Constructed multi-stage GitHub Actions CI/CD workflows, shortening team release cycles from 45 minutes to 8 minutes while integrating automated security scans."*
 
 ---
 
@@ -433,7 +323,7 @@ Contrary to popular myths, most systems do not unilaterally reject resumes witho
 Tailor the top 20% of your resume for high-priority target roles. Review the specific requisition's mandatory requirements and ensure the exact terminology used by the company (e.g., "Kubernetes" vs "K8s", "PostgreSQL" vs "Postgres") appears in your skills and project bullets.
 
 #### Q4: Can I test my resume parsing before applying?
-Yes. Use the free client-side **GetJobLink ATS Evaluator** at `/ats-checker`. It extracts the actual text stream from your PDF directly in your browser memory and highlights keyword gaps, layout risks, and formatting errors with zero server upload.
+Yes. Use the free client-side GetJobLink ATS Evaluator at `/ats-checker`. It extracts the actual text stream from your PDF directly in your browser memory and highlights keyword gaps, layout risks, and formatting errors with zero server upload.
 
 #### Q5: Should I include a photo or home address on my software engineering resume?
 In the US, Canada, UK, and India tech markets, never include a photograph, marital status, or full street address. Including personal photos introduces unintended unconscious bias and can violate corporate compliance policies. Include only City, State/Country, Email, Phone, LinkedIn, and GitHub.
@@ -443,7 +333,7 @@ Treat open-source maintainership and substantial client projects with equal prom
 """
 })
 
-# Guide 4
+# Guide 4: Interview Prep & System Design
 guides.append({
     "slug": "cracking-tech-interviews-dsa-system-design",
     "title": "Cracking Technical Interviews: From LeetCode Patterns to High-Scale System Design",
@@ -476,79 +366,26 @@ This guide details the exact communication frameworks and technical patterns tha
 
 Most candidates fail because they jump into typing code within the first 60 seconds without clarifying constraints. Follow this time-tested structure:
 
-```text
-[ Minutes 00 - 05 ]: Clarify Constraints, Input Formats, and Edge Cases
-[ Minutes 05 - 15 ]: Propose Brute-Force -> Discuss Optimal Tradeoffs (Time/Space)
-[ Minutes 15 - 35 ]: Write Modular, Idiomatic, Clean Code with Clear Variable Names
-[ Minutes 35 - 42 ]: Dry Run with Custom Edge Cases (Nulls, Duplicates, Overflow)
-[ Minutes 42 - 45 ]: Analyze Final Time & Space Complexity (Big-O Notation)
-```
+1. **Minutes 00 to 05 (Clarification):** Clarify constraints, input ranges, expected data types, and potential edge cases (null inputs, empty arrays, duplicate values).
+2. **Minutes 05 to 15 (Approach & Tradeoffs):** Propose a straightforward brute-force baseline, then articulate an optimized approach discussing Time and Space complexity tradeoffs.
+3. **Minutes 15 to 35 (Implementation):** Write clean, modular, idiomatic code with descriptive variable naming and clear separation of concerns.
+4. **Minutes 35 to 42 (Dry Run & Verification):** Trace execution systematically using a custom sample case, verifying pointer updates and boundary conditions before announcing completion.
+5. **Minutes 42 to 45 (Complexity Analysis):** State formal Big-O time and space bounds, addressing how the solution behaves at scale.
 
 #### Questions You Must Always Ask First:
-1. *"Can the input array contain negative numbers or duplicates?"*
-2. *"What are the maximum expected boundaries of N? Can it exceed standard integer memory limits?"*
-3. *"Should the function optimize strictly for time efficiency or memory constraints?"*
+- *"Can the input array contain negative numbers, zero, or duplicate keys?"*
+- *"What are the maximum expected boundaries of N? Can it exceed standard integer memory limits?"*
+- *"Should the function optimize strictly for execution time or memory constraints?"*
 
 ---
 
 ### 2. High-Frequency Algorithmic Patterns
 
 #### The Monotonic Stack Pattern:
-Used for "Next Greater Element", "Daily Temperatures", and "Largest Rectangle in Histogram". It reduces O(N²) nested loops to clean O(N) linear scans.
-
-```java
-// Monotonic Decreasing Stack Implementation in Java
-// Problem: Next Greater Element (O(N) Time, O(N) Space)
-import java.util.*;
-
-public class NextGreaterElement {
-    public static int[] findNextGreater(int[] nums) {
-        int n = nums.length;
-        int[] result = new int[n];
-        Arrays.fill(result, -1);
-        Deque<Integer> stack = new ArrayDeque<>(); // Stores indices
-        
-        for (int i = 0; i < n; i++) {
-            // While current number is greater than element at top index
-            while (!stack.isEmpty() && nums[i] > nums[stack.peek()]) {
-                int resolvedIndex = stack.pop();
-                result[resolvedIndex] = nums[i];
-            }
-            stack.push(i);
-        }
-        return result;
-    }
-}
-```
+Used for problems like Next Greater Element, Daily Temperatures, and Largest Rectangle in Histogram. A monotonic stack maintains elements in strictly increasing or decreasing order. When encountering an element that breaks the monotonic invariant, the stack pops elements and resolves their next greater relationship, reducing quadratic O(N²) nested loops to clean O(N) linear scans.
 
 #### Topological Sort Pattern (Directed Acyclic Graphs):
-Essential for dependency resolution problems like "Course Schedule" and build task ordering.
-
-```python
-# Topological Sort using Kahn's Algorithm (BFS) in Python 3
-from collections import deque
-
-def findOrder(numCourses: int, prerequisites: list[list[int]]) -> list[int]:
-    adj = {i: [] for i in range(numCourses)}
-    in_degree = [0] * numCourses
-    
-    for dest, src in prerequisites:
-        adj[src].append(dest)
-        in_degree[dest] += 1
-        
-    queue = deque([i for i in range(numCourses) if in_degree[i] == 0])
-    order = []
-    
-    while queue:
-        curr = queue.popleft()
-        order.append(curr)
-        for neighbor in adj[curr]:
-            in_degree[neighbor] -= 1
-            if in_degree[neighbor] == 0:
-                queue.append(neighbor)
-                
-    return order if len(order) == numCourses else []
-```
+Essential for dependency resolution problems like Course Schedule, build systems, and package managers. Using Kahn's algorithm (indegree tracking with BFS), you repeatedly dequeue nodes with zero unresolved prerequisites, generating a valid linear execution sequence.
 
 ---
 
@@ -556,31 +393,17 @@ def findOrder(numCourses: int, prerequisites: list[list[int]]) -> list[int]:
 
 In system design rounds, candidates are asked to architect services like URL Shorteners, Rate Limiters, or Notification Engines.
 
-```text
-                    ┌─────────────────┐
-                    │  Load Balancer  │
-                    │  (Nginx / ALB)  │
-                    └────────┬────────┘
-                             │ Round Robin
-               ┌─────────────┴─────────────┐
-               ▼                           ▼
-      ┌─────────────────┐         ┌─────────────────┐
-      │   API Server 1  │         │   API Server 2  │
-      └────────┬────────┘         └────────┬────────┘
-               │                           │
-               ├─────────────┬─────────────┤
-               ▼             ▼             ▼
-       ┌──────────────┐┌──────────────┐┌──────────────┐
-       │ Redis Cache  ││ Write DB     ││ Read Replica │
-       │ Cluster      ││ (Primary)    ││ (Followers)  │
-       └──────────────┘└──────────────┘└──────────────┘
-```
+#### Core Architectural Layers:
+- **Load Balancing Tier:** Nginx or Application Load Balancers distribute traffic across stateless application nodes using round-robin or least-connections algorithms.
+- **Application Server Tier:** Horizontally scaled stateless API services processing business logic and validation.
+- **In-Memory Caching Tier:** Redis clusters caching hot database records, rate-limiting tokens, and session objects to protect backend data stores.
+- **Database Persistence Tier:** Primary write instances with asynchronous read replicas, partitioned horizontally by customer ID or hash sharding.
 
 #### Key Architectural Tradeoffs to Mention:
-- **CAP Theorem:** Consistency vs Availability in network partitions.
-- **Cache Invalidation:** Write-Through vs Write-Back vs Cache-Aside.
-- **Database Scaling:** Vertical scaling vs Horizontal sharding with consistent hashing.
-- **Message Queues:** Asynchronous task processing using Apache Kafka or RabbitMQ.
+- **CAP Theorem:** Consistency vs Availability in the presence of network partitions.
+- **Cache Invalidation:** Write-Through vs Write-Back vs Cache-Aside patterns.
+- **Database Scaling:** Vertical capacity upgrades vs Horizontal sharding with consistent hashing rings.
+- **Message Queues:** Asynchronous decoupled message processing using Apache Kafka or RabbitMQ.
 
 ---
 
@@ -606,7 +429,7 @@ Avoid generic questions like *"What is the culture like?"* Instead, ask specific
 """
 })
 
-# Guide 5
+# Guide 5: Remote Tech Jobs
 guides.append({
     "slug": "remote-tech-jobs-global-application-strategy",
     "title": "Landing High-Paying US & European Remote Engineering Jobs from India & Worldwide",
@@ -637,20 +460,17 @@ However, international remote employment operates under distinct legal, cultural
 
 ### 1. Legal and Contractual Structures: EOR vs Contractor
 
-```text
-                  [ Global Hiring Company (US/EU) ]
-                                 │
-         ┌───────────────────────┴───────────────────────┐
-         ▼                                               ▼
-[ Structure A: Employer of Record ]             [ Structure B: Independent Contractor ]
-  - Employed via local entity (Deel, Remote)      - Direct B2B Service Agreement
-  - Full local statutory benefits & PF            - Direct wire transfers in USD/EUR
-  - Standard employment contract                  - Requires Section 44ADA tax filing
-```
+Global hiring companies typically hire international engineers through two primary legal models:
 
-#### The Tradeoffs:
-- **Employer of Record (EOR):** Offers local statutory benefits, provident fund (PF), and standard tax deduction at source (TDS), but companies often adjust gross compensation to match local market medians.
-- **Independent Contractor (B2B):** Maximizes take-home earnings. In India, contractors can utilize **Section 44ADA Presumptive Taxation**, declaring 50% of gross receipts as taxable profits for professional income up to ₹75 Lakhs annually.
+#### Structure A: Employer of Record (EOR)
+- **Mechanism:** Employed via third-party global entities such as Deel, Remote.com, or Oyster.
+- **Benefits:** Full statutory local employment benefits, mandatory provident fund contributions, and local tax deduction at source (TDS).
+- **Consideration:** Companies often adjust gross compensation to align with regional market medians.
+
+#### Structure B: Independent Contractor (B2B Agreement)
+- **Mechanism:** Direct service agreement between your individual legal entity or proprietorship and the overseas employer.
+- **Earnings:** Direct wire transfers in foreign currencies (USD/EUR) maximizing gross compensation.
+- **Taxation in India:** Contractors can utilize **Section 44ADA Presumptive Taxation**, declaring 50% of gross receipts as taxable profits for professional income up to ₹75 Lakhs annually.
 
 ---
 
@@ -689,7 +509,7 @@ In distributed companies spanning 8–12 time zones, instant responses on Slack 
 No. When working from your home country as an international contractor or through an Employer of Record, you do not require a US visa. You simply submit an IRS **Form W-8BEN** to certify your foreign tax resident status.
 
 #### Q2: How do I handle payment processing and currency conversion fees?
-Use modern multi-currency cross-border accounts such as **Wise Business, Payoneer, or direct SWIFT transfers** with foreign exchange fee transparency. Avoid legacy retail bank wire transfers that charge hidden 3–4% currency conversion markups.
+Use modern multi-currency cross-border accounts such as Wise Business, Payoneer, or direct SWIFT transfers with foreign exchange fee transparency. Avoid legacy retail bank wire transfers that charge hidden 3–4% currency conversion markups.
 
 #### Q3: How do I prove my technical credibility to an overseas recruiter who has never heard of my college or past company?
 Public proof of work is your credential. A well-maintained GitHub repository with clean documentation, live deployed production demos, and contributions to reputable open-source projects speak a universal technical language that transcends geographic origin.
@@ -705,7 +525,7 @@ As an independent contractor, you manage your own insurance and retirement. Purc
 """
 })
 
-# Guide 6
+# Guide 6: Java Spring Boot Roadmap
 guides.append({
     "slug": "java-spring-boot-backend-roadmap",
     "title": "Enterprise Java & Spring Boot 3.x Backend Roadmap: Microservices & High-Throughput Architecture",
@@ -736,77 +556,30 @@ Enterprise companies hire Java engineers who understand deep system tuning, tran
 
 ### 1. Modern Java 21+: Embracing Virtual Threads (Project Loom)
 
-Before Java 21, each request consumed an operating system thread (costing ~1MB of stack memory). Heavy traffic required complex reactive programming models (WebFlux) to prevent thread pool exhaustion.
+Before Java 21, each request consumed an operating system thread (costing approximately 1MB of stack memory). Heavy concurrent traffic required complex reactive programming models (WebFlux) to prevent thread pool exhaustion.
 
-**Virtual Threads** allow developers to write clean, blocking code that the JVM scales across millions of lightweight user-mode threads:
-
-```java
-// Configuring Virtual Threads in Spring Boot 3.2+ application.properties
-// spring.threads.virtual.enabled=true
-
-// Live example of launching 10,000 concurrent tasks with negligible memory footprint
-import java.util.concurrent.Executors;
-
-public class VirtualThreadDemo {
-    public static void main(String[] args) {
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            for (int i = 0; i < 10_000; i++) {
-                final int taskId = i;
-                executor.submit(() -> {
-                    Thread.sleep(100); // Non-blocking virtual suspension
-                    return "Completed task " + taskId;
-                });
-            }
-        } // Auto-closes and waits for all tasks to complete
-    }
-}
-```
+**Virtual Threads** allow developers to write clean, blocking code that the JVM scales across millions of lightweight user-mode threads with negligible memory footprint. Enabling virtual threads in Spring Boot allows standard synchronous request-per-thread code to achieve the throughput of complex reactive systems without callback complexity.
 
 ---
 
 ### 2. Solving the Hibernate N+1 Query Problem
 
-The most common performance disaster in Spring Data JPA applications is the **N+1 query problem**, where fetching N entities triggers N additional database queries:
+The most common performance disaster in Spring Data JPA applications is the **N+1 query problem**, where fetching N parent records triggers N additional individual database queries for lazily fetched child entities.
 
-```java
-// Entity Relationship
-@Entity
-public class JobPosting {
-    @Id @GeneratedValue
-    private Long id;
-    private String title;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "company_id")
-    private Company company;
-}
-
-// ❌ Flawed Repository Query (Triggers 1 + N queries)
-List<JobPosting> findAllByActiveTrue();
-
-// ✅ Optimized Repository Query using JOIN FETCH (Executes in 1 single query)
-@Query("SELECT j FROM JobPosting j JOIN FETCH j.company WHERE j.active = true")
-List<JobPosting> findAllActiveWithCompany();
-```
+#### Elimination Strategies:
+1. **JOIN FETCH Queries:** Use explicit JPQL `JOIN FETCH` clauses to retrieve parent and child entities in a single SQL query join.
+2. **Entity Graphs:** Apply `@EntityGraph` annotations to dynamically define eager fetch paths for specific repository operations while keeping entity relationships lazy by default.
+3. **Batch Fetching:** Configure `hibernate.default_batch_fetch_size=25` to batch lazy load lookups into IN-clause queries.
 
 ---
 
 ### 3. Event-Driven Microservices with Apache Kafka
 
-In mission-critical distributed systems, synchronous HTTP calls between microservices create fragile, cascading points of failure. High-throughput architectures rely on **Apache Kafka** with the **Outbox Pattern** for guaranteed message delivery:
+In mission-critical distributed systems, synchronous HTTP calls between microservices create fragile, cascading points of failure. High-throughput architectures rely on **Apache Kafka** with the **Transactional Outbox Pattern**:
 
-```text
-[ Client Request ] ──► [ Order Service ] ──► [ Local DB Transaction ]
-                                                     │ (Write Order + Outbox Event)
-                                                     ▼
-                                          [ Debezium / CDC Engine ]
-                                                     │
-                                                     ▼
-                                            [ Kafka Topic ]
-                                                     │
-                                                     ▼
-                                          [ Payment Service Consumer ]
-```
+1. **Transactional Outbox:** Save application state and pending domain events inside the same database transaction.
+2. **Change Data Capture (CDC):** A connector (such as Debezium) monitors the database transaction log and publishes outbox events reliably to Kafka topics.
+3. **Consumer Idempotency:** Consumer microservices track processed message UUIDs to guarantee exactly-once processing semantics even during network retries.
 
 ---
 
@@ -826,10 +599,10 @@ In mission-critical distributed systems, synchronous HTTP calls between microser
 For the vast majority of I/O-bound web services, **Spring MVC with Virtual Threads enabled** matches the throughput of reactive WebFlux while retaining simpler, readable, synchronous code and straightforward stack traces. WebFlux remains relevant primarily for true streaming backpressure architectures.
 
 #### Q2: How should I manage database connection pool sizing in production?
-Use **HikariCP** (the default in Spring Boot). A common mistake is allocating hundreds of connections. Formula: `connections = ((core_count * 2) + effective_spindle_count)`. A pool of 20–30 optimized connections typically outperforms a pool of 200 bloated connections due to reduced database CPU context switching.
+Use HikariCP (the default in Spring Boot). A common mistake is allocating hundreds of connections. Formula: `connections = ((core_count * 2) + effective_spindle_count)`. A pool of 20–30 optimized connections typically outperforms a pool of 200 bloated connections due to reduced database CPU context switching.
 
 #### Q3: What garbage collector is recommended for modern Java 21 microservices?
-For containers with less than 4GB RAM, **G1GC** is the standard default. For latency-critical financial services with heaps exceeding 16GB requiring sub-millisecond pause times, evaluate **ZGC (Z Garbage Collector)** with `-XX:+UseZGC`.
+For containers with less than 4GB RAM, **G1GC** is the standard default. For latency-critical financial services with heaps exceeding 16GB requiring sub-millisecond pause times, evaluate **ZGC (Z Garbage Collector)**.
 
 #### Q4: How do I prevent distributed transaction inconsistency across microservices?
 Avoid two-phase commit (2PC) protocols across HTTP boundaries. Adopt the **Saga Pattern** using choreographed or orchestrated events over Apache Kafka, backed by compensating transactions for rollback scenarios.
@@ -838,11 +611,11 @@ Avoid two-phase commit (2PC) protocols across HTTP boundaries. Adopt the **Saga 
 Many legacy Spring Cloud components (Eureka service discovery, Zuul gateway, Spring Cloud Config) are now superseded by native Kubernetes primitives (K8s Services, Ingress Controllers, ConfigMaps, and Secrets). Use Spring Boot primarily for application logic and let Kubernetes handle platform routing.
 
 #### Q6: What is the best way to secure Spring Boot 3 REST endpoints?
-Implement **Spring Security 6 with stateless OAuth2 / JWT Resource Server** configuration. Ensure CORS policies restrict origin domains explicitly, disable CSRF only for stateless API token endpoints, and enforce method-level role authorization via `@PreAuthorize("hasRole('ADMIN')")`.
+Implement **Spring Security 6 with stateless OAuth2 / JWT Resource Server** configuration. Ensure CORS policies restrict origin domains explicitly, disable CSRF only for stateless API token endpoints, and enforce method-level role authorization via annotations.
 """
 })
 
-# Guide 7
+# Guide 7: Off-Campus Placement Playbook
 guides.append({
     "slug": "off-campus-placement-internship-handbook",
     "title": "The Off-Campus Placement & Internship Playbook: Cold Outreach, Hackathons & Stealth Startups",
@@ -939,7 +712,7 @@ On the contrary: top off-campus product companies and remote startups often pay 
 """
 })
 
-# Guide 8
+# Guide 8: Cloud, DevOps & SRE Roadmap
 guides.append({
     "slug": "cloud-devops-sre-career-roadmap",
     "title": "Cloud, DevOps & SRE Roadmap: Kubernetes, Terraform, CI/CD & Observability",
@@ -979,98 +752,42 @@ This comprehensive guide details the core competencies, architectural manifests,
 
 ---
 
-### 2. Production Docker Multi-Stage Build
+### 2. Production Containerization Standards
 
-Building bloated 1GB+ Docker images containing build tools, test runners, and source files introduces severe security vulnerabilities and slow deployment times. Use **multi-stage builds** to ship lean production images under 80MB:
+Building bloated 1GB+ container images containing build compilers, test runners, and source assets introduces severe security vulnerabilities and slow deployment times. Senior engineers utilize **multi-stage builds** to ship lean production images under 80MB:
 
-```dockerfile
-# Stage 1: Build & Compilation Environment
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --quiet
-COPY . .
-RUN npm run build && npm prune --production
-
-# Stage 2: Hardened Minimal Production Runtime
-FROM node:20-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-
-# Security Hardening: Run as non-root user
-USER node
-
-# Copy only production artifacts and node_modules from builder
-COPY --chown=node:node --from=builder /app/package*.json ./
-COPY --chown=node:node --from=builder /app/node_modules ./node_modules
-COPY --chown=node:node --from=builder /app/dist ./dist
-
-EXPOSE 3000
-CMD ["node", "dist/index.js"]
-```
+#### Multi-Stage Container Pipeline:
+1. **Compilation Stage:** A heavy build environment containing package managers, development dependencies, and TypeScript compilers runs test suites and compiles optimized static assets.
+2. **Production Runtime Stage:** A minimal alpine base image containing only production dependencies and compiled artifacts.
+3. **Security Hardening:** Execute container processes under a non-root system user, drop default Linux capabilities, and ensure root filesystems are mounted read-only.
 
 ---
 
-### 3. Infrastructure as Code (IaC) with Terraform
+### 3. Declarative Infrastructure as Code (Terraform)
 
-Enterprise infrastructure must be reproducible, version-controlled, and audited. Managing cloud resources through the AWS Web Console creates unmaintainable configuration drift:
+Enterprise infrastructure must be reproducible, version-controlled, and audited. Managing cloud resources through web consoles creates unmaintainable configuration drift:
 
-```hcl
-# Main Terraform Architecture Configuration (AWS EKS Cluster Module)
-terraform {
-  required_version = ">= 1.7.0"
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-  backend "s3" {
-    bucket         = "gjl-terraform-state-prod"
-    key            = "eks/production/terraform.tfstate"
-    region         = "ap-south-1"
-    dynamodb_table = "terraform-state-locks" # Prevents concurrent state collisions
-    encrypt        = true
-  }
-}
-
-module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "5.1.0"
-
-  name = "production-k8s-vpc"
-  cidr = "10.0.0.0/16"
-
-  azs             = ["ap-south-1a", "ap-south-1b", "ap-south-1c"]
-  private_subnets = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
-  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
-
-  enable_nat_gateway   = true
-  single_nat_gateway   = false # Multi-AZ HA Redundancy
-  enable_dns_hostnames = true
-}
-```
+#### Enterprise Terraform Best Practices:
+- **Remote State Locking:** Store Terraform state files inside encrypted AWS S3 buckets backed by DynamoDB table state locking to prevent concurrent deployment collisions.
+- **Modular Architecture:** Isolate network topology (VPCs, subnets, NAT gateways) from compute clusters (EKS/ECS) and stateful databases (RDS).
+- **Automated Drift Detection:** Schedule daily automated pipeline checks to alert on unmanaged resource modifications.
 
 ---
 
 ### 4. The Modern Observability Stack (Metrics, Logs, Traces)
 
-```text
-[ Container Applications ] 
-       │ (OpenTelemetry Instrumentation)
-       ▼
-[ OpenTelemetry Collector ]
-       │
-       ├──► Metrics ──► [ Prometheus ] ──► [ Grafana Dashboards ]
-       ├──► Logs    ──► [ FluentBit ]  ──► [ Elasticsearch / Loki ]
-       └──► Traces  ──► [ Jaeger / Tempo Distributed Tracing ]
-```
+Distributed systems require unified telemetry to detect and resolve production anomalies before users are impacted:
+
+#### The 3 Pillars of Observability:
+1. **Metrics (Prometheus & Grafana):** Time-series numerical data tracking resource utilization, request counters, and latency percentiles.
+2. **Structured Logs (FluentBit & OpenSearch):** JSON-formatted contextual event logs featuring correlation IDs to trace individual user requests across microservice boundaries.
+3. **Distributed Tracing (OpenTelemetry & Jaeger):** Visualizing request journeys and microservice hops to identify hidden network bottlenecks and database latency spikes.
 
 #### The 4 Golden Signals of SRE Monitoring (Google SRE Book):
-1. **Latency:** The time it takes to service a request (split by 50th, 95th, and 99th percentiles).
-2. **Traffic:** A measure of how much demand is placed on the system (e.g., HTTP requests per second).
-3. **Errors:** The rate of requests that fail explicitly (HTTP 500 status codes) or implicitly.
-4. **Saturation:** How "full" the service is (CPU usage, memory allocation, database connection limits).
+- **Latency:** The time it takes to service a request (split by 50th, 95th, and 99th percentiles).
+- **Traffic:** A measure of how much demand is placed on the system (e.g., HTTP requests per second).
+- **Errors:** The rate of requests that fail explicitly (HTTP 500 status codes) or implicitly.
+- **Saturation:** How "full" the service is (CPU usage, memory allocation, database connection limits).
 
 ---
 
@@ -1080,16 +797,16 @@ module "vpc" {
 Certifications (such as AWS Solutions Architect Associate or CKA - Certified Kubernetes Administrator) validate foundational knowledge and help get your resume screened, but they are not a substitute for hands-on production proof of work. Building a working CI/CD pipeline deploying an EKS cluster with Terraform on GitHub carries far greater weight in technical interviews.
 
 #### Q2: What programming language should a DevOps engineer learn first?
-**Python** and **Go (Golang)** are the two dominant languages in infrastructure engineering. Python excels at rapid scripting, automation, and AWS Lambda functions; Go is the native language of Docker, Kubernetes, Terraform, and Prometheus, making it essential for senior platform engineers.
+Python and Go (Golang) are the two dominant languages in infrastructure engineering. Python excels at rapid scripting, automation, and AWS Lambda functions; Go is the native language of Docker, Kubernetes, Terraform, and Prometheus, making it essential for senior platform engineers.
 
 #### Q3: What is GitOps and how does it relate to Kubernetes?
-GitOps is a practice where Git repositories serve as the single source of truth for infrastructure and application states. Tools like **ArgoCD or Flux** continuously monitor your Git repository and automatically reconcile the live Kubernetes cluster state to match the declared manifests.
+GitOps is a practice where Git repositories serve as the single source of truth for infrastructure and application states. Tools like ArgoCD or Flux continuously monitor your Git repository and automatically reconcile the live Kubernetes cluster state to match the declared manifests.
 
 #### Q4: How do I practice cloud engineering without incurring massive AWS bills?
-Utilize **LocalStack** to mock AWS services locally on your machine. When deploying to real cloud providers, use AWS Free Tier, set up AWS Budgets with billing alarm triggers at $5, and always execute `terraform destroy` when your testing session ends.
+Utilize LocalStack to mock AWS services locally on your machine. When deploying to real cloud providers, use AWS Free Tier, set up AWS Budgets with billing alarm triggers at $5, and always execute resource teardown when your testing session ends.
 
 #### Q5: What is the difference between Blue/Green and Canary deployments?
-**Blue/Green deployments** run two identical production environments simultaneously, switching 100% of router traffic instantly once verification succeeds. **Canary deployments** roll out the new version to a tiny percentage of users (e.g., 2% -> 10% -> 50% -> 100%), monitoring error rates and latency metrics before expanding traffic.
+Blue/Green deployments run two identical production environments simultaneously, switching 100% of router traffic instantly once verification succeeds. Canary deployments roll out the new version to a tiny percentage of users (e.g., 2% -> 10% -> 50% -> 100%), monitoring error rates and latency metrics before expanding traffic.
 
 #### Q6: How do SREs manage on-call burnout and incident fatigue?
 Mature SRE teams enforce strict on-call rotation limits, ensure at least 50% of engineering time is dedicated to non-operational engineering (preventative automation, architectural hardening), and conduct blameless post-mortems after every major production outage to eliminate root causes.
@@ -1144,4 +861,4 @@ output_path = "src/data/careerGuidesData.js"
 with open(output_path, "w", encoding="utf-8") as f:
     f.write("\n".join(lines))
 
-print(f"✅ Generated {len(guides)} comprehensive career guides in {output_path}")
+print(f"✅ Generated {len(guides)} clean career guides without raw code blocks in {output_path}")

@@ -44,6 +44,41 @@ function markdownToHtml(md) {
   const html = [];
   let inList = false;
   let inCode = false;
+  let tableBuffer = [];
+
+  const flushTable = () => {
+    if (tableBuffer.length === 0) return;
+    const parsed = tableBuffer.map((r) => {
+      const trimmed = r.trim().replace(/^\|/, "").replace(/\|$/, "");
+      return trimmed.split("|").map((cell) => cell.trim());
+    });
+    tableBuffer = [];
+    if (parsed.length === 0) return;
+
+    const header = parsed[0];
+    let bodyRows = parsed.slice(1);
+    if (bodyRows.length > 0 && bodyRows[0].every((cell) => /^:?-+:?$/.test(cell.replace(/\s+/g, "")))) {
+      bodyRows = bodyRows.slice(1);
+    }
+
+    html.push('<div class="overflow-x-auto my-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">');
+    html.push('<table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs sm:text-sm text-left">');
+    html.push('<thead class="bg-slate-50 dark:bg-slate-800/80 font-bold text-slate-900 dark:text-white"><tr>');
+    header.forEach((col) => {
+      html.push(`<th class="px-4 py-3.5 tracking-tight border-b border-slate-200 dark:border-slate-800">${formatInline(col)}</th>`);
+    });
+    html.push('</tr></thead>');
+    html.push('<tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">');
+    bodyRows.forEach((row, rIdx) => {
+      const bg = rIdx % 2 === 0 ? "bg-white/40 dark:bg-slate-900/30" : "bg-slate-50/40 dark:bg-slate-800/20";
+      html.push(`<tr class="${bg}">`);
+      row.forEach((cell) => {
+        html.push(`<td class="px-4 py-3 text-slate-700 dark:text-slate-300 leading-normal align-top">${formatInline(cell)}</td>`);
+      });
+      html.push('</tr>');
+    });
+    html.push('</tbody></table></div>');
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i];
@@ -51,6 +86,7 @@ function markdownToHtml(md) {
 
     // Code blocks
     if (trimmed.startsWith("```")) {
+      flushTable();
       if (inCode) {
         html.push("</code></pre>");
         inCode = false;
@@ -64,6 +100,18 @@ function markdownToHtml(md) {
     if (inCode) {
       html.push(escapeHtml(rawLine) + "\n");
       continue;
+    }
+
+    // Table rows
+    if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+      if (inList) {
+        html.push("</ul>");
+        inList = false;
+      }
+      tableBuffer.push(trimmed);
+      continue;
+    } else if (tableBuffer.length > 0) {
+      flushTable();
     }
 
     // Unordered lists
@@ -104,6 +152,7 @@ function markdownToHtml(md) {
     }
   }
 
+  flushTable();
   if (inList) {
     html.push("</ul>");
   }
