@@ -19,6 +19,9 @@ import {
   Send,
   Link2,
   Check,
+  Bell,
+  BellOff,
+  Mail,
 } from "lucide-react";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { collection, query, orderBy, getDocs, deleteDoc, doc, addDoc, serverTimestamp, where } from "firebase/firestore";
@@ -37,6 +40,7 @@ export default function ProfilePage() {
     isAdmin,
     userProfile,
     updateUserProfile,
+    updateNotificationPreferences,
     saveUserResume,
     deleteUserResume,
     savedJobIds,
@@ -55,6 +59,13 @@ export default function ProfilePage() {
   const [experienceLevel, setExperienceLevel] = useState("0-1 years");
   const [skillsInput, setSkillsInput] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Email Notification & Reminder Preferences
+  const [dailyReminder, setDailyReminder] = useState(userProfile?.dailyReminder ?? true);
+  const [weeklyReminder, setWeeklyReminder] = useState(userProfile?.weeklyReminder ?? true);
+  const [emailNotifications, setEmailNotifications] = useState(userProfile?.emailNotifications ?? true);
+  const [reminderFrequency, setReminderFrequency] = useState(userProfile?.reminderFrequency || "daily");
+  const [savingNotifications, setSavingNotifications] = useState(false);
 
   // Resume Upload State
   const [uploadingResume, setUploadingResume] = useState(false);
@@ -100,8 +111,51 @@ export default function ProfilePage() {
       setTargetRole(userProfile.targetRole || "");
       setExperienceLevel(userProfile.experienceLevel || "0-1 years");
       setSkillsInput(userProfile.skills ? userProfile.skills.join(", ") : "");
+      setDailyReminder(userProfile.dailyReminder ?? true);
+      setWeeklyReminder(userProfile.weeklyReminder ?? true);
+      setEmailNotifications(userProfile.emailNotifications ?? true);
+      setReminderFrequency(userProfile.reminderFrequency || "daily");
     }
   }, [userProfile]);
+
+  const handleSaveNotifications = async (e) => {
+    if (e) e.preventDefault();
+    if (!currentUser) return;
+    setSavingNotifications(true);
+    try {
+      await updateNotificationPreferences({
+        dailyReminder,
+        weeklyReminder,
+        emailNotifications,
+        reminderFrequency,
+      });
+      showToast("Email notification preferences updated!");
+    } catch (err) {
+      showToast("Failed to update preferences: " + err.message, "error");
+    } finally {
+      setSavingNotifications(false);
+    }
+  };
+
+  const handleUnsubscribeAll = async () => {
+    if (!window.confirm("Unsubscribe from all daily and weekly job reminder emails?")) return;
+    setSavingNotifications(true);
+    try {
+      setDailyReminder(false);
+      setWeeklyReminder(false);
+      setEmailNotifications(false);
+      await updateNotificationPreferences({
+        dailyReminder: false,
+        weeklyReminder: false,
+        emailNotifications: false,
+      });
+      showToast("You have been unsubscribed from all email updates.");
+    } catch (err) {
+      showToast("Failed to unsubscribe: " + err.message, "error");
+    } finally {
+      setSavingNotifications(false);
+    }
+  };
 
   // Load Saved Jobs when on "saved" tab
   useEffect(() => {
@@ -554,6 +608,19 @@ export default function ProfilePage() {
         >
           <ThumbsUp className="w-3.5 h-3.5" />
           <span>Platform Feedback</span>
+        </button>
+
+        <button
+          onClick={() => navigate("/profile?tab=notifications")}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            activeTab === "notifications"
+              ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs"
+              : "text-slate-600 hover:text-slate-900 hover:bg-white/50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700/50"
+          }`}
+        >
+          <Bell className="w-3.5 h-3.5" />
+          <span>Job Reminders & Alerts</span>
+          {dailyReminder && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
         </button>
       </div>
 
@@ -1162,6 +1229,138 @@ export default function ProfilePage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* TAB 5: ALERTS & REMINDERS NOTIFICATIONS */}
+      {activeTab === "notifications" && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6 animate-in fade-in">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center space-x-2">
+              <Bell className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>Daily Job Reminders &amp; Email Updates</span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+              Configure how and when you receive verified job openings. You can customize your schedule or unsubscribe anytime.
+            </p>
+          </div>
+
+          <form onSubmit={handleSaveNotifications} className="space-y-6 max-w-2xl">
+            {/* Account Email Display */}
+            <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
+                    <span>{currentUser.email}</span>
+                    <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold px-1.5 py-0.2 rounded-full">
+                      Verified Account
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Notifications will be delivered to this verified Google address.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Toggle 1: Daily Job Updates */}
+            <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    Daily Job Openings Update
+                  </span>
+                  {dailyReminder && (
+                    <span className="text-[10px] bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 font-bold px-2 py-0.5 rounded-md">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Get a morning digest of verified tech job openings added in the last 24 hours matching your target roles.
+                </p>
+              </div>
+
+              <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+                <input
+                  type="checkbox"
+                  checked={dailyReminder}
+                  onChange={(e) => setDailyReminder(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+              </label>
+            </div>
+
+            {/* Toggle 2: Weekly Tech Digest */}
+            <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    Weekly Tech Jobs Digest (Monday)
+                  </span>
+                  {weeklyReminder && (
+                    <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-md">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Curated top 10 verified opportunities, salary benchmarks, and tech market hiring trends delivered every Monday.
+                </p>
+              </div>
+
+              <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+                <input
+                  type="checkbox"
+                  checked={weeklyReminder}
+                  onChange={(e) => setWeeklyReminder(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600"></div>
+              </label>
+            </div>
+
+            {/* Frequency Selector */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Preferred Reminder Frequency
+              </label>
+              <select
+                value={reminderFrequency}
+                onChange={(e) => setReminderFrequency(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+              >
+                <option value="daily">Daily Morning Openings (Recommended)</option>
+                <option value="weekly">Weekly Monday Digest Only</option>
+              </select>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="submit"
+                disabled={savingNotifications}
+                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow-xs transition-colors"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{savingNotifications ? "Saving..." : "Save Preferences"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleUnsubscribeAll}
+                disabled={savingNotifications || (!dailyReminder && !weeklyReminder && !emailNotifications)}
+                className="w-full sm:w-auto inline-flex items-center justify-center space-x-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-40 text-xs font-bold px-4 py-2.5 rounded-xl transition-colors"
+              >
+                <BellOff className="w-3.5 h-3.5" />
+                <span>Unsubscribe from All Emails</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

@@ -13,6 +13,7 @@ export default function NewsletterDigestModal({ isOpen, onClose }) {
   const [email, setEmail] = useState(currentUser?.email || "");
   const [rolePreference, setRolePreference] = useState("Software Engineer");
   const [experienceLevel, setExperienceLevel] = useState("Fresher (0 - 1 Years)");
+  const [frequency, setFrequency] = useState("daily");
   const [includeRemote, setIncludeRemote] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
@@ -41,7 +42,7 @@ export default function NewsletterDigestModal({ isOpen, onClose }) {
         rolePreference,
         experienceLevel,
         includeRemote,
-        frequency: "weekly",
+        frequency,
         active: true,
         source: "website_modal",
         createdAt: serverTimestamp(),
@@ -50,7 +51,11 @@ export default function NewsletterDigestModal({ isOpen, onClose }) {
       await setDoc(doc(db, "newsletter_subscribers", subscriberId), subscriberDoc, { merge: true });
 
       setSubscribed(true);
-      showToast("Successfully subscribed to the Weekly Tech Jobs Digest!");
+      showToast(
+        frequency === "daily"
+          ? "Successfully subscribed to Daily Tech Job Openings!"
+          : "Successfully subscribed to the Weekly Tech Jobs Digest!"
+      );
       setTimeout(() => {
         setSubscribed(false);
         onClose();
@@ -158,6 +163,20 @@ export default function NewsletterDigestModal({ isOpen, onClose }) {
                   <option>Senior (5+ Years)</option>
                 </select>
               </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Reminder Frequency
+              </label>
+              <select
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+              >
+                <option value="daily">Daily Morning Openings (Daily Update)</option>
+                <option value="weekly">Weekly Tech Jobs Digest (Monday)</option>
+              </select>
             </div>
 
             <div className="flex items-center space-x-2 pt-1">

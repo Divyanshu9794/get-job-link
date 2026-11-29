@@ -50,6 +50,9 @@ import {
   Download,
   Bell,
   XCircle,
+  Send,
+  Copy,
+  Check,
 } from "lucide-react";
 import { db } from "../firebase";
 import { useAuth, ADMIN_EMAIL } from "../context/AuthContext";
@@ -64,6 +67,7 @@ import SEO from "../components/SEO";
 import AdminHiringAnalytics from "../components/AdminHiringAnalytics";
 import AdminJobStagingHub from "../components/AdminJobStagingHub";
 import AdminPageUsageAnalytics from "../components/AdminPageUsageAnalytics";
+import { generateDigestEmailTemplate, filterJobsByTimeWindow } from "../utils/jobAlertEngine";
 
 const PAGE_SIZE = 50;
 
@@ -110,6 +114,7 @@ export default function AdminPage() {
   const [analyticsData, setAnalyticsData] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [totalUsersCount, setTotalUsersCount] = useState(0);
+  const [registeredUsers, setRegisteredUsers] = useState([]);
 
   // Direct Messages & Inquiries + Feedback State
   const [contactsList, setContactsList] = useState([]);
@@ -201,6 +206,7 @@ export default function AdminPage() {
       try {
         const snap = await getDocs(collection(db, "users"));
         setTotalUsersCount(snap.size);
+        setRegisteredUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       } catch (err) {
         console.warn("Could not load users count:", err);
       }
@@ -324,6 +330,124 @@ export default function AdminPage() {
     link.click();
     document.body.removeChild(link);
     showToast(`Exported ${subscribersList.length} subscribers to CSV!`);
+  };
+
+  // Dispatch Daily Update / Weekly Digest to Logged Users and Subscribers
+  const [dispatchingReminder, setDispatchingReminder] = useState(false);
+  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [dispatchSummary, setDispatchSummary] = useState(null);
+  const [copiedTemplate, setCopiedTemplate] = useState(false);
+
+  const handleSendReminderDigest = async (type = "daily") => {
+    if (!currentUser) return;
+    setDispatchingReminder(true);
+    try {
+      // 1. Gather all active recipients (both newsletter_subscribers and logged-in users)
+      const recipientMap = new Map(); // email -> recipient
+
+      // A: From newsletter_subscribers collection
+      subscribersList.forEach((sub) => {
+        if (sub.active !== false && sub.email) {
+          const email = sub.email.toLowerCase().trim();
+          if (type === "daily" || (sub.frequency || "weekly") === "weekly") {
+            recipientMap.set(email, {
+              email,
+              name: sub.displayName || sub.name || email.split("@")[0],
+              frequency: sub.frequency || "daily",
+              source: "newsletter_subscriber",
+            });
+          }
+        }
+      });
+
+      // B: From registered users who have dailyReminder !== false and emailNotifications !== false
+      registeredUsers.forEach((u) => {
+        if (u.email && u.emailNotifications !== false && u.dailyReminder !== false) {
+          const email = u.email.toLowerCase().trim();
+          if (!recipientMap.has(email)) {
+            recipientMap.set(email, {
+              email,
+              name: u.displayName || email.split("@")[0],
+              frequency: u.reminderFrequency || "daily",
+              source: "registered_user",
+            });
+          }
+        }
+      });
+
+      const recipients = Array.from(recipientMap.values());
+      if (recipients.length === 0) {
+        showToast("No active subscribers or logged-in users found for reminder dispatch.", "info");
+        setDispatchingReminder(false);
+        return;
+      }
+
+      // 2. Filter freshest verified jobs
+      let targetJobs = [];
+      if (type === "daily") {
+        targetJobs = filterJobsByTimeWindow(jobs, 48); // last 24-48 hours
+        if (targetJobs.length < 5) {
+          // Fallback to top 8 newest active jobs
+          targetJobs = [...jobs]
+            .sort((a, b) => (getJobTimestamp(b) || 0) - (getJobTimestamp(a) || 0))
+            .slice(0, 8);
+        } else {
+          targetJobs = targetJobs.slice(0, 8);
+        }
+      } else {
+        // Weekly top 10
+        targetJobs = filterJobsByTimeWindow(jobs, 7 * 24);
+        if (targetJobs.length < 6) {
+          targetJobs = [...jobs]
+            .sort((a, b) => (getJobTimestamp(b) || 0) - (getJobTimestamp(a) || 0))
+            .slice(0, 10);
+        } else {
+          targetJobs = targetJobs.slice(0, 10);
+        }
+      }
+
+      // 3. Generate template with 1-click unsubscribe
+      const sampleEmail = recipients[0].email;
+      const sampleName = recipients[0].name;
+      const template = generateDigestEmailTemplate({
+        type,
+        jobs: targetJobs,
+        subscriberEmail: sampleEmail,
+        recipientName: sampleName,
+      });
+
+      // 4. Record dispatch history in Firestore
+      const dispatchDoc = {
+        type: `${type}_reminder`,
+        recipientCount: recipients.length,
+        jobCount: targetJobs.length,
+        subject: template.subject,
+        jobsIncluded: targetJobs.map((j) => ({ id: j.id, title: j.title, company: j.company })),
+        recipientEmails: recipients.map((r) => r.email),
+        dispatchedAt: serverTimestamp(),
+        dispatchedBy: currentUser.email,
+        status: "recorded",
+      };
+
+      await addDoc(collection(db, "email_dispatches"), dispatchDoc);
+
+      setDispatchSummary({
+        type,
+        recipientCount: recipients.length,
+        jobCount: targetJobs.length,
+        template,
+        recipients,
+      });
+      setDispatchModalOpen(true);
+      showToast(
+        `Generated & recorded ${type === "daily" ? "Daily" : "Weekly"} update for ${recipients.length} active users!`
+      );
+    } catch (err) {
+      console.error("Reminder dispatch error:", err);
+      showToast("Error generating reminder: " + err.message, "error");
+    } finally {
+      setDispatchingReminder(false);
+    }
   };
 
   // Fetch GA4 Analytics via Secure Backend / Cloud Function
@@ -1922,6 +2046,28 @@ export default function AdminPage() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <button
+                type="button"
+                disabled={dispatchingReminder}
+                onClick={() => handleSendReminderDigest("daily")}
+                className="inline-flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors shadow-2xs"
+                title="Send verified jobs from past 24 hours to logged users and active daily subscribers"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{dispatchingReminder ? "Preparing..." : "Send Daily Update to Logged Users"}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={dispatchingReminder}
+                onClick={() => handleSendReminderDigest("weekly")}
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors shadow-2xs"
+                title="Send curated weekly digest to active subscribers"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Send Weekly Digest</span>
+              </button>
+
+              <button
                 onClick={handleExportSubscribersCsv}
                 className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-colors shadow-2xs border border-transparent dark:border-slate-700"
               >
@@ -2581,6 +2727,130 @@ export default function AdminPage() {
               >
                 {submitting ? "Deleting..." : `Delete ${selectedIds.size} Jobs`}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DISPATCH REMINDER SUMMARY & BROADCAST MODAL */}
+      {dispatchModalOpen && dispatchSummary && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 dark:bg-black/80 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center space-x-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <Send className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                    {dispatchSummary.type === "daily" ? "Daily Tech Job Openings Dispatch" : "Weekly Tech Digest Dispatch"}
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Recorded in Firestore • {dispatchSummary.recipientCount} Active Logged Users &amp; Subscribers
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setDispatchModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Quick Metrics Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Recipients</span>
+                <span className="text-lg font-black text-blue-600 dark:text-blue-400">
+                  {dispatchSummary.recipientCount} Users
+                </span>
+              </div>
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Verified Jobs Included</span>
+                <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                  {dispatchSummary.jobCount} Jobs
+                </span>
+              </div>
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 col-span-2 sm:col-span-1">
+                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">Unsubscribe Link</span>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block truncate">
+                  1-Click Included
+                </span>
+              </div>
+            </div>
+
+            {/* Email Subject */}
+            <div className="space-y-1 text-xs">
+              <label className="block font-bold text-slate-700 dark:text-slate-300">Email Subject Line</label>
+              <div className="p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono text-xs">
+                {dispatchSummary.template.subject}
+              </div>
+            </div>
+
+            {/* Email Preview */}
+            <div className="space-y-1 text-xs">
+              <label className="block font-bold text-slate-700 dark:text-slate-300">Message Content Preview</label>
+              <div className="max-h-60 overflow-y-auto p-4 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
+                {dispatchSummary.template.text}
+              </div>
+            </div>
+
+            {/* Actions: Send / Copy */}
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(dispatchSummary.recipients.map((r) => r.email).join(", "));
+                    setCopiedTemplate("emails");
+                    showToast("Copied all recipient emails to clipboard!");
+                    setTimeout(() => setCopiedTemplate(false), 2000);
+                  }}
+                  className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors"
+                >
+                  {copiedTemplate === "emails" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copy BCC Emails</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(dispatchSummary.template.text);
+                    setCopiedTemplate("text");
+                    showToast("Copied email text with job links to clipboard!");
+                    setTimeout(() => setCopiedTemplate(false), 2000);
+                  }}
+                  className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors"
+                >
+                  {copiedTemplate === "text" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>Copy Email Text</span>
+                </button>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <a
+                  href={`mailto:?bcc=${encodeURIComponent(
+                    dispatchSummary.recipients.map((r) => r.email).join(",")
+                  )}&subject=${encodeURIComponent(dispatchSummary.template.subject)}&body=${encodeURIComponent(
+                    dispatchSummary.template.text
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center space-x-1.5 shadow-xs"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send via Email Client</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setDispatchModalOpen(false)}
+                  className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-colors"
+                >
+                  Done
+                </button>
+              </div>
             </div>
           </div>
         </div>

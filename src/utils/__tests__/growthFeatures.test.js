@@ -28,6 +28,7 @@ import {
   filterJobsByTimeWindow,
   getDailyAlertMatches,
   getWeeklyDigestMatches,
+  generateDigestEmailTemplate,
 } from "../jobAlertEngine.js";
 
 import {
@@ -280,6 +281,28 @@ describe("Smart Job Alert Engine", () => {
     assert.equal(matches.length, 2);
     assert.equal(matches[0].id, "this_week");
     assert.equal(matches[1].id, "six_days_ago");
+  });
+
+  it("generates daily digest email template with direct job links and 1-click unsubscribe", () => {
+    const jobs = [
+      { id: "j_daily_1", title: "Full Stack Engineer", company: "Zomato", location: "Gurugram", experience: "1-3 Years", salary: "₹18,00,000" },
+      { id: "j_daily_2", title: "Frontend Developer", company: "Swiggy", location: "Bengaluru", experience: "Fresher", salary: "₹12,00,000" },
+    ];
+
+    const digest = generateDigestEmailTemplate({
+      type: "daily",
+      jobs,
+      subscriberEmail: "candidate@example.com",
+      recipientName: "Rahul",
+    });
+
+    assert.ok(digest.subject.includes("Daily Tech Openings"));
+    assert.equal(digest.jobCount, 2);
+    assert.ok(digest.text.includes("Hi Rahul"));
+    assert.ok(digest.text.includes("Full Stack Engineer at Zomato"));
+    assert.ok(digest.text.includes("https://getjoblink.in/job/j_daily_1"));
+    assert.ok(digest.text.includes("https://getjoblink.in/unsubscribe?email=candidate%40example.com"));
+    assert.ok(digest.html.includes("https://getjoblink.in/unsubscribe?email=candidate%40example.com"));
   });
 });
 

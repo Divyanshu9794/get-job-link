@@ -210,3 +210,131 @@ export function getWeeklyDigestMatches(subscriber = {}, jobs = []) {
   }).sort((a, b) => (getJobTimestamp(b) || 0) - (getJobTimestamp(a) || 0)).slice(0, 8);
 }
 
+/**
+ * Generates email content (subject, text, and html) for Daily Updates & Weekly Digests
+ * with direct job links and mandatory 1-click unsubscribe links.
+ */
+export function generateDigestEmailTemplate({
+  type = "daily",
+  jobs = [],
+  subscriberEmail = "",
+  recipientName = "",
+}) {
+  const isDaily = type === "daily";
+  const dateStr = new Date().toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+  const siteUrl = "https://getjoblink.in";
+  const unsubscribeUrl = `${siteUrl}/unsubscribe?email=${encodeURIComponent(subscriberEmail)}`;
+  const managePrefsUrl = `${siteUrl}/profile?tab=notifications`;
+
+  const titleText = isDaily
+    ? `Fresh Tech Job Openings — Daily Dispatch (${dateStr})`
+    : `Weekly Tech Jobs Digest & Market Trends (${dateStr})`;
+
+  const subject = isDaily
+    ? `[GetJobLink] 🚀 Fresh Daily Tech Openings for You (${jobs.length} Opportunities)`
+    : `[GetJobLink] 📈 Weekly Tech Jobs Digest (${jobs.length} Verified Roles)`;
+
+  const greeting = recipientName ? `Hi ${recipientName},` : "Hello,";
+
+  // Plain Text Version
+  const textLines = [
+    greeting,
+    "",
+    isDaily
+      ? `Here are the newest verified tech job openings added in the last 24 hours on GetJobLink:`
+      : `Here is your curated weekly tech jobs digest with the top verified openings on GetJobLink:`,
+    "",
+  ];
+
+  jobs.forEach((job, idx) => {
+    const jobUrl = `${siteUrl}/job/${job.id}`;
+    textLines.push(`${idx + 1}. ${job.title} at ${job.company}`);
+    textLines.push(`   📍 Location: ${job.location || "India"}`);
+    textLines.push(`   🎓 Experience: ${job.experience || "Not Disclosed"}`);
+    if (job.salary) textLines.push(`   💰 Compensation: ${job.salary}`);
+    textLines.push(`   🔗 View & Apply: ${jobUrl}`);
+    textLines.push("");
+  });
+
+  textLines.push("---");
+  textLines.push("GetJobLink • 100% Direct Application Links • No Recruiter Fees");
+  textLines.push(`Manage notification preferences: ${managePrefsUrl}`);
+  textLines.push(`Unsubscribe with 1 click: ${unsubscribeUrl}`);
+
+  const text = textLines.join("\n");
+
+  // HTML Version
+  const jobsHtml = jobs
+    .map((job) => {
+      const jobUrl = `${siteUrl}/job/${job.id}`;
+      return `
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 12px;">
+          <h3 style="margin: 0 0 6px 0; font-size: 15px; color: #0f172a;">
+            <a href="${jobUrl}" style="color: #2563eb; text-decoration: none; font-weight: 700;">${job.title}</a>
+          </h3>
+          <div style="font-size: 13px; color: #475569; margin-bottom: 8px;">
+            <strong>${job.company}</strong> • 📍 ${job.location || "India"} • 🎓 ${job.experience || "Not Disclosed"}
+            ${job.salary ? ` • 💰 <strong>${job.salary}</strong>` : ""}
+          </div>
+          <div style="margin-top: 10px;">
+            <a href="${jobUrl}" style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 6px 14px; font-size: 12px; font-weight: bold; border-radius: 8px; text-decoration: none;">View & Apply Direct &rarr;</a>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>${subject}</title>
+    </head>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; padding: 24px; color: #1e293b; margin: 0;">
+      <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+        <div style="background-color: #1e293b; padding: 24px; text-align: center;">
+          <h1 style="color: #ffffff; font-size: 20px; margin: 0; font-weight: 800;">GetJobLink</h1>
+          <p style="color: #94a3b8; font-size: 12px; margin: 4px 0 0 0;">${titleText}</p>
+        </div>
+        <div style="padding: 24px;">
+          <p style="font-size: 14px; margin-top: 0; color: #334155;">${greeting}</p>
+          <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
+            ${
+              isDaily
+                ? "Here are the newest verified tech job openings added in the last 24 hours matching active hiring requisitions:"
+                : "Here is your curated weekly tech digest with the highest-rated opportunities and salary benchmarks:"
+            }
+          </p>
+
+          ${jobsHtml}
+
+          <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: #94a3b8;">
+            <p style="margin: 0 0 8px 0;">You received this update because you are registered on GetJobLink.</p>
+            <p style="margin: 0;">
+              <a href="${managePrefsUrl}" style="color: #2563eb; text-decoration: underline;">Manage Alert Preferences</a> • 
+              <a href="${unsubscribeUrl}" style="color: #dc2626; text-decoration: underline;">1-Click Unsubscribe</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  return {
+    subject,
+    text,
+    html,
+    jobCount: jobs.length,
+    unsubscribeUrl,
+  };
+}
+
+

@@ -47,7 +47,7 @@ export function AuthProvider({ children }) {
         setCurrentUser(user);
         setIsAdmin(ADMIN_EMAILS.some((em) => em.toLowerCase() === user.email?.toLowerCase()));
 
-        // Ensure user document exists in Firestore
+        // Ensure user document exists in Firestore and enroll for daily updates
         try {
           const userRef = doc(db, "users", user.uid);
           const snap = await getDoc(userRef);
@@ -59,7 +59,53 @@ export function AuthProvider({ children }) {
               photoURL: user.photoURL || "",
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
+              lastLoginAt: serverTimestamp(),
+              dailyReminder: true,
+              weeklyReminder: true,
+              emailNotifications: true,
+              reminderFrequency: "daily",
             });
+          } else {
+            await setDoc(
+              userRef,
+              {
+                lastLoginAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              },
+              { merge: true }
+            );
+          }
+
+          // Automatically enroll logged user into newsletter_subscribers for daily/weekly reminders
+          if (user.email) {
+            const subscriberId = user.email.toLowerCase().replace(/[^a-z0-9]/g, "_");
+            const subRef = doc(db, "newsletter_subscribers", subscriberId);
+            const subSnap = await getDoc(subRef);
+            if (!subSnap.exists()) {
+              await setDoc(subRef, {
+                id: subscriberId,
+                email: user.email.trim().toLowerCase(),
+                uid: user.uid,
+                displayName: user.displayName || user.email.split("@")[0],
+                frequency: "daily",
+                active: true,
+                source: "user_login",
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+                lastLoginAt: serverTimestamp(),
+              });
+            } else {
+              // Update login time and sync uid without altering active status if user opted out
+              await setDoc(
+                subRef,
+                {
+                  uid: user.uid,
+                  displayName: user.displayName || user.email.split("@")[0],
+                  lastLoginAt: serverTimestamp(),
+                },
+                { merge: true }
+              );
+            }
           }
 
           // Realtime listener on user profile (with error callback to avoid uncaught listener error)
@@ -247,6 +293,42 @@ export function AuthProvider({ children }) {
     [currentUser]
   );
 
+  // Update user notification & reminder preferences (syncs both users and newsletter_subscribers)
+  const updateNotificationPreferences = useCallback(
+    async (prefs) => {
+      if (!currentUser) return;
+      const userRef = doc(db, "users", currentUser.uid);
+      await setDoc(
+        userRef,
+        {
+          ...prefs,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      if (currentUser.email) {
+        const subscriberId = currentUser.email.toLowerCase().replace(/[^a-z0-9]/g, "_");
+        const subRef = doc(db, "newsletter_subscribers", subscriberId);
+        const subDoc = {
+          updatedAt: serverTimestamp(),
+        };
+        if (prefs.emailNotifications !== undefined) {
+          subDoc.active = Boolean(prefs.emailNotifications);
+        }
+        if (prefs.reminderFrequency) {
+          subDoc.frequency = prefs.reminderFrequency;
+        } else if (prefs.dailyReminder) {
+          subDoc.frequency = "daily";
+        } else if (prefs.weeklyReminder) {
+          subDoc.frequency = "weekly";
+        }
+        await setDoc(subRef, subDoc, { merge: true });
+      }
+    },
+    [currentUser]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -260,6 +342,7 @@ export function AuthProvider({ children }) {
         toggleSaveJob,
         isJobSaved,
         updateUserProfile,
+        updateNotificationPreferences,
         saveUserResume,
         deleteUserResume,
         saveAtsEvaluation,
