@@ -1,5 +1,6 @@
 import { doc, setDoc, addDoc, collection, increment } from "firebase/firestore";
 import { db } from "../firebase.js";
+import { isAdminEmail } from "../config/adminConfig.js";
 
 // Mapping of route patterns to canonical feature metadata
 export const PAGE_REGISTRY = [
@@ -70,6 +71,11 @@ const DEBOUNCE_MS = 3000;
  */
 export async function recordPageUsage({ pathname, currentUser }) {
   if (typeof window === "undefined") return;
+
+  // Skip tracking entirely for admin accounts — admin navigation must never pollute user analytics
+  if (currentUser?.email && isAdminEmail(currentUser.email)) {
+    return;
+  }
 
   const meta = getPageMeta(pathname);
   const now = Date.now();

@@ -584,91 +584,279 @@ console.log("🚀 Starting GetJobLink Pre-rendering for SEO & AdSense...");
 const TRUST_PAGES = [
   {
     path: "about/index.html",
-    title: "About GetJobLink | Independent Tech Career Discovery",
-    desc: "Learn about GetJobLink's founding mission, developer-first philosophy, and commitment to verified, direct tech employment.",
-    heading: "About GetJobLink",
+    title: "About GetJobLink | Independent Tech Career Discovery & Engineering Publications",
+    desc: "Learn about GetJobLink's founding mission, developer-first philosophy, verified ATS architecture, and our commitment to transparent tech employment.",
+    heading: "About GetJobLink: Engineering-First Career Discovery",
     content: `
-      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-        GetJobLink is an independent engineering job discovery ecosystem founded and engineered by Divyanshu Singh. The platform addresses a persistent failure in modern tech recruitment: the proliferation of spammy job aggregators, ghost postings, and deceptive recruitment intermediaries that gate candidate access behind fees and paywalls.
-      </p>
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-6 mb-2">Our Core Principles</h3>
-      <ul class="list-disc list-inside space-y-2 text-xs text-slate-600 dark:text-slate-300">
-        <li><strong>100% Direct Application Links:</strong> Every posting links straight to the employer&apos;s verified career portal (Workday, Greenhouse, Lever, Taleo).</li>
-        <li><strong>Zero Fees for Candidates:</strong> Access to job discovery, ATS evaluation, and technical roadmaps will always remain completely free.</li>
-        <li><strong>Privacy-First Architecture:</strong> Resumes submitted to our client-side ATS Evaluator are parsed locally in browser memory without server-side storage.</li>
-      </ul>
+      <div class="space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          <strong>GetJobLink</strong> (https://getjoblink.in) is an independent engineering career intelligence platform founded and engineered by <strong>Divyanshu Singh</strong>. The project was initiated to solve a systemic failure in the contemporary technical employment ecosystem: the overwhelming proliferation of spammy programmatic job scrapers, ghost job listings, and deceptive intermediaries that gate candidate access behind hidden paywalls and placement fees.
+        </p>
+        
+        <p>
+          Unlike legacy aggregators that monetize candidate contact information or reroute applicants through multi-step affiliate funnels, GetJobLink is built with a singular product ethos: <em>connecting genuine software engineers directly to official employer career requisitions with zero middlemen and zero friction</em>.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">Our Core Architectural Principles</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-bold text-blue-600 dark:text-blue-400 text-sm">1. 100% Direct Application Routing</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400">
+              Every job opening cataloged on GetJobLink points directly to the employer's verified corporate Applicant Tracking System (ATS)—specifically Greenhouse, Lever, Workday, SmartRecruiters, or official corporate subdomains. We never host shadow applications.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-bold text-blue-600 dark:text-blue-400 text-sm">2. Absolute Zero Candidate Fees</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400">
+              Access to job discovery, the 2026 Salary Benchmark Engine, the client-side ATS Resume Evaluator, and our in-depth technical editorial publications will permanently remain 100% free for all engineers worldwide.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-bold text-blue-600 dark:text-blue-400 text-sm">3. Client-Side Privacy Architecture</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400">
+              Candidate resumes evaluated through our ATS checker are processed locally inside your web browser using WebAssembly and PDF.js. Your resume text, contact details, and career history are never uploaded to our servers or stored in remote databases.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-bold text-blue-600 dark:text-blue-400 text-sm">4. Authoritative Technical Editorial</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400">
+              We publish comprehensive, research-backed technical roadmaps, compensation benchmarks, and system design frameworks written specifically for practicing developers rather than generic SEO boilerplate.
+            </p>
+          </div>
+        </div>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">Platform Technology &amp; Engineering Stack</h2>
+        <p>
+          GetJobLink is engineered as a modern, ultra-fast web application designed to achieve sub-second perceived load times across all devices:
+        </p>
+        <ul class="list-disc list-inside space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+          <li><strong>Frontend:</strong> React 19, Vite, and modern Tailwind CSS with automatic system dark mode synchronization.</li>
+          <li><strong>Pre-rendering:</strong> Automated static HTML pre-rendering generating crawlable semantic markup and Schema.org structured data for all public routes.</li>
+          <li><strong>Data &amp; State:</strong> High-performance in-memory and session caching architecture with stale-while-revalidate semantics.</li>
+          <li><strong>Verification Pipeline:</strong> Automated and human-verified ATS requisition checks eliminating expired postings daily.</li>
+        </ul>
+
+        <div class="p-5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 space-y-2 mt-6">
+          <h3 class="text-sm font-bold text-blue-900 dark:text-blue-200">Editorial &amp; Verification Leadership</h3>
+          <p class="text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
+            Founded and directed by <strong>Divyanshu Singh</strong>, GetJobLink is maintained with strict editorial independence. For press inquiries, partnership proposals, or technical corrections, contact us directly at <a href="mailto:editorial@getjoblink.in" class="underline font-bold">editorial@getjoblink.in</a>.
+          </p>
+        </div>
+      </div>
     `
   },
   {
     path: "editorial-policy/index.html",
-    title: "Editorial Policy & Verification Standards | GetJobLink",
+    title: "Editorial Policy & Verification Standards | GetJobLink Technical Publications",
     desc: "Our curation standards, editorial principles, job verification procedures, and quality guidelines.",
-    heading: "Editorial Policy & Curation Standards",
+    heading: "Editorial Policy & Verification Standards",
     content: `
-      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-        Maintaining high value content requires strict curation criteria. This policy outlines how job openings and technical publications are vetted prior to indexing.
-      </p>
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-6 mb-2">Job Verification Standards</h3>
-      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        We exclusively index jobs hosted on legitimate corporate subdomains. Postings from unofficial social media threads without verified applicant tracking links are filtered out automatically. We verify employer domain authenticity, active requisition status, and direct candidate routing.
-      </p>
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-6 mb-2">Original Technical Editorial Content</h3>
-      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        Our career roadmaps and technical guides are authored by experienced software engineers. Every guide contains actionable code samples, architectural schematics, and realistic market assessments, adhering to Google&apos;s standards for helpful, people-first content.
-      </p>
-    `
-  },
-  {
-    path: "disclaimer/index.html",
-    title: "Zero-Fee & Legal Disclaimer | GetJobLink",
-    desc: "GetJobLink zero fee guarantee, non-affiliation disclosures, and recruitment safety guidelines.",
-    heading: "Zero-Fee Guarantee & Legal Disclaimer",
-    content: `
-      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-        GetJobLink provides direct hyperlinks to official employer career pages for informational convenience. We do not act as an employment agency, headhunter, or employer representative.
-      </p>
-      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-4">
-        <strong>Important Safety Notice:</strong> Legitimate technology companies never charge application fees, security deposits, or assessment processing fees. If any entity asks you for money in exchange for an interview or job offer, report it immediately.
-      </p>
-    `
-  },
-  {
-    path: "contact/index.html",
-    title: "Contact GetJobLink | Developer & Publisher Support",
-    desc: "Get in touch with the GetJobLink team for editorial feedback, broken link reports, or partnership inquiries.",
-    heading: "Contact & Editorial Support",
-    content: `
-      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-        Have feedback, noticed a filled job opening, or want to contribute a technical roadmap? Contact our editorial and technical engineering desk.
-      </p>
-      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-4">
-        Email: <a href="mailto:support@getjoblink.in" class="text-blue-600 font-bold underline">support@getjoblink.in</a>
-      </p>
+      <div class="space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          At <strong>GetJobLink</strong>, maintaining authoritative, high-value content is our highest operational priority. This Editorial Policy defines the standards governing our technical publications, compensation benchmark models, and job verification pipelines. We adhere to Google's Helpful Content and Quality Rater guidelines to ensure our platform delivers genuine, human-centric utility.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">1. Job Opportunity Verification Protocol</h2>
+        <p>
+          Every job opening cataloged on GetJobLink passes through a multi-tiered validation workflow prior to publication:
+        </p>
+        <ul class="list-disc list-inside space-y-2 text-xs text-slate-600 dark:text-slate-400">
+          <li><strong>Host Domain Authenticity:</strong> Requisitions must be hosted directly on official corporate domains (e.g., careers.uber.com, jobs.netflix.com) or certified enterprise ATS subdomains (boards.greenhouse.io, jobs.lever.co, myworkdayjobs.com).</li>
+          <li><strong>Direct Application Routing:</strong> We strictly reject third-party agency postings, staffing firm aggregators, or shadow application links that capture candidate resumes before forwarding.</li>
+          <li><strong>Active Requisition Probing:</strong> Requisitions are periodically validated against live ATS endpoints to detect filled or closed roles and prevent dead-link candidate frustration.</li>
+          <li><strong>Compensation Transparency:</strong> Where employers provide salary bands or when verified data is available from verified industry offers, compensation percentiles are indexed to empower candidate negotiations.</li>
+        </ul>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">2. Technical Editorial Standards</h2>
+        <p>
+          Our technical roadmaps, system design blueprints, and career guides are crafted to provide practical, production-tested guidance:
+        </p>
+        <ul class="list-disc list-inside space-y-2 text-xs text-slate-600 dark:text-slate-400">
+          <li><strong>Actionable Code &amp; Architecture:</strong> We prioritize verifiable code examples (in Python, TypeScript, Java, Go, and SQL) and architectural schematics over generic high-level summaries.</li>
+          <li><strong>Original Synthesis:</strong> Content is authored and reviewed by experienced software engineers. We prohibit automated copy-paste scraping and AI hallucination boilerplate.</li>
+          <li><strong>Regular Updating Cycles:</strong> Technical guides are reviewed quarterly and updated to reflect current framework releases (e.g., React 19, Java 21, Spring Boot 3.x, Kubernetes 1.30+).</li>
+        </ul>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">3. AI Disclosure &amp; Human Editorial Oversight</h2>
+        <p>
+          While modern software tools assist our team in data formatting and grammar checking, all technical recommendations, algorithmic solutions, and architectural tradeoff analyses are verified and approved by human engineering leads. We believe developer career advice requires human empathy, industry context, and real-world battle-tested experience.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">4. Corrections &amp; Feedback Policy</h2>
+        <p>
+          We are committed to absolute accuracy. If you notice an error in a technical guide, an expired job posting that slipped past our automated verification, or an inaccurate salary benchmark, email our desk at <a href="mailto:corrections@getjoblink.in" class="text-blue-600 underline font-bold">corrections@getjoblink.in</a>. All credible reports are reviewed and resolved within 48 business hours.
+        </p>
+      </div>
     `
   },
   {
     path: "privacy/index.html",
-    title: "Privacy Policy | GetJobLink",
-    desc: "Comprehensive privacy policy detailing data practices, zero-tracking commitments, and candidate security.",
-    heading: "Privacy Policy",
+    title: "Privacy Policy | GetJobLink Candidate Data & Cookie Disclosures",
+    desc: "Comprehensive privacy policy detailing data practices, Google AdSense cookie compliance, zero-tracking commitments, and candidate security.",
+    heading: "Privacy Policy & Cookie Disclosures",
     content: `
-      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-        GetJobLink values candidate privacy above all else. This privacy policy describes our minimal data collection practices.
-      </p>
-      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-4">
-        We do not sell personal information. ATS evaluations occur locally in your browser memory. We implement industry-standard encryption protocols and comply with digital privacy regulations.
-      </p>
+      <div class="space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          <em>Last Updated: February 28, 2026</em>
+        </p>
+        <p>
+          <strong>GetJobLink</strong> ("we," "our," or "us"), accessible via <strong>https://getjoblink.in</strong>, prioritizes the digital privacy and security of job seekers. This Privacy Policy details the types of information we collect, how it is processed, our zero-sale policy regarding candidate data, and our full compliance with Google AdSense advertising policies and international privacy frameworks (including GDPR, CCPA, and India's Digital Personal Data Protection Act).
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">1. Client-Side Resume Processing Guarantee</h2>
+        <p>
+          The <strong>GetJobLink ATS Resume Evaluator</strong> and <strong>Resume Builder</strong> operate on a privacy-by-design architecture:
+        </p>
+        <ul class="list-disc list-inside space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+          <li>When you evaluate a PDF resume, the file is parsed entirely inside your browser's local memory using WebAssembly and PDF.js.</li>
+          <li>Your resume text, contact details, past employers, and educational history are <strong>never uploaded to our servers</strong>, never stored in remote databases, and never transmitted to third-party recruitment agencies.</li>
+          <li>When you close the browser tab, your uploaded resume data is completely wiped from active memory.</li>
+        </ul>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">2. Google AdSense &amp; Advertising Cookies Compliance</h2>
+        <p>
+          We partner with Google AdSense to serve non-intrusive advertisements that fund our free engineering tools and editorial publications:
+        </p>
+        <ul class="list-disc list-inside space-y-2 text-xs text-slate-600 dark:text-slate-400">
+          <li><strong>Third-Party Vendor Cookies:</strong> Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites across the Internet.</li>
+          <li><strong>DoubleClick DART Cookie:</strong> Google's use of advertising cookies enables it and its partners to serve personalized or non-personalized advertisements based on your visit to GetJobLink and other sites.</li>
+          <li><strong>Opt-Out of Personalized Advertising:</strong> Users may opt out of personalized advertising by visiting <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-bold">Google Ads Settings</a>. Alternatively, you can opt out of third-party vendor cookies by visiting <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-bold">AboutAds.info</a>.</li>
+        </ul>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">3. Analytics &amp; Performance Logging</h2>
+        <p>
+          We utilize standard web logging and Google Analytics 4 with IP anonymization enabled to monitor aggregate traffic patterns, discover 404 broken links, and measure page loading performance. We do not correlate anonymous IP addresses with individual candidate identities.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">4. User Account Data &amp; Authentication</h2>
+        <p>
+          When you sign in using Google Authentication to participate in the Job Seekers' Lounge or save target jobs, we store only your public name, email address, and avatar URL provided by Google OAuth. We never request access to your private Google Drive, Gmail messages, or contacts. You may request account deletion at any time by contacting <a href="mailto:privacy@getjoblink.in" class="text-blue-600 underline font-bold">privacy@getjoblink.in</a>.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">5. Grievance Officer &amp; Contact Information</h2>
+        <p>
+          In accordance with Information Technology Rules, the name and contact details of our designated Privacy &amp; Grievance Officer are provided below:
+        </p>
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+          <p><strong>Officer:</strong> Divyanshu Singh</p>
+          <p><strong>Designation:</strong> Founder &amp; Privacy Officer, GetJobLink</p>
+          <p><strong>Email:</strong> <a href="mailto:privacy@getjoblink.in" class="text-blue-600 underline">privacy@getjoblink.in</a></p>
+          <p><strong>Location:</strong> Lucknow, Uttar Pradesh, India - 226010</p>
+        </div>
+      </div>
     `
   },
   {
     path: "terms/index.html",
-    title: "Terms of Service | GetJobLink",
-    desc: "Terms and conditions governing the use of GetJobLink career discovery services and tools.",
+    title: "Terms of Service | GetJobLink Candidate Agreement & Disclosures",
+    desc: "Terms and conditions governing the use of GetJobLink career discovery services, editorial guides, and technical tools.",
     heading: "Terms of Service",
     content: `
-      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-        By accessing GetJobLink, you agree to comply with our Terms of Service. All content, tools, and technical guides are provided for individual candidate career advancement.
-      </p>
+      <div class="space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          <em>Last Updated: February 28, 2026</em>
+        </p>
+        <p>
+          Welcome to <strong>GetJobLink</strong> (https://getjoblink.in). By accessing or utilizing our website, technical career guides, salary benchmark engine, or ATS resume evaluation tools, you acknowledge that you have read, understood, and agreed to be bound by these Terms of Service.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">1. Nature of the Service</h2>
+        <p>
+          GetJobLink operates strictly as an independent informational directory and technical career publication platform. We aggregate and link directly to official employer career requisitions for candidate convenience. <strong>GetJobLink is not an employment agency, headhunting firm, or recruitment broker.</strong> We do not conduct hiring interviews, make employment decisions, or collect candidate application fees.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">2. Zero-Fee Commitment</h2>
+        <p>
+          All candidate-facing features—including searching verified jobs, analyzing resumes with our ATS evaluator, browsing compensation percentiles, and reading career roadmaps—are provided free of charge. You agree never to pay any third party claiming to represent GetJobLink for interview guarantees or placement services.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">3. Intellectual Property Rights</h2>
+        <p>
+          All original editorial articles, research benchmarks, code snippets, graphics, and architectural designs published on GetJobLink are the intellectual property of GetJobLink and its founder, protected under applicable copyright and intellectual property laws. Third-party company names, trademarks, and logos (e.g., Google, Microsoft, Amazon, Workday, Greenhouse) referenced on the platform remain the property of their respective trademark holders and are utilized solely for descriptive identification purposes.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">4. Disclaimer of Warranties &amp; Limitation of Liability</h2>
+        <p>
+          GetJobLink makes reasonable efforts to verify that listed job opportunities are active and direct. However, job availability, compensation terms, and hiring decisions are subject to rapid change by hiring employers. All services and publications are provided on an "as is" and "as available" basis without warranties of any kind. GetJobLink shall not be liable for any indirect, incidental, or consequential damages arising from reliance upon platform content.
+        </p>
+      </div>
+    `
+  },
+  {
+    path: "contact/index.html",
+    title: "Contact GetJobLink | Editorial Desk, Support & Feedback",
+    desc: "Get in touch with the GetJobLink team for editorial feedback, broken link reports, publisher inquiries, or developer support.",
+    heading: "Contact & Editorial Support",
+    content: `
+      <div class="space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          We welcome direct communication from candidates, engineering hiring managers, technical writers, and publisher partners. Whether you have feedback on a career guide, noticed an expired requisition, or wish to contribute a roadmap, reach out to our desk.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm">General &amp; Candidate Support</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Questions regarding ATS checker parsing, bug reports, or feature suggestions.
+            </p>
+            <p class="text-xs font-mono pt-2">
+              <a href="mailto:support@getjoblink.in" class="text-blue-600 dark:text-blue-400 font-bold underline">support@getjoblink.in</a>
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 shadow-2xs">
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm">Editorial &amp; Press Desk</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Technical corrections, roadmap contributions, compensation benchmark inquiries, or media citations.
+            </p>
+            <p class="text-xs font-mono pt-2">
+              <a href="mailto:editorial@getjoblink.in" class="text-blue-600 dark:text-blue-400 font-bold underline">editorial@getjoblink.in</a>
+            </p>
+          </div>
+        </div>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">Response Time Commitment</h2>
+        <p>
+          Our technical desk operates Monday through Saturday, 09:00 to 18:00 IST. We commit to reviewing and responding to all candidate inquiries, broken link reports, and partnership messages within <strong>24 to 48 business hours</strong>.
+        </p>
+
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+          <p class="font-bold text-slate-800 dark:text-slate-200">Office &amp; Engineering Headquarters</p>
+          <p class="text-slate-500 dark:text-slate-400">GetJobLink Digital Publishing</p>
+          <p class="text-slate-500 dark:text-slate-400">Lucknow, Uttar Pradesh, India - 226010</p>
+        </div>
+      </div>
+    `
+  },
+  {
+    path: "disclaimer/index.html",
+    title: "Zero-Fee Guarantee & Legal Disclaimer | GetJobLink",
+    desc: "GetJobLink zero fee guarantee, non-affiliation disclosures, recruitment fraud prevention, and safety guidelines.",
+    heading: "Zero-Fee Guarantee & Recruitment Disclaimer",
+    content: `
+      <div class="space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          <strong>GetJobLink</strong> is dedicated to candidate protection and ethical hiring transparency. This disclaimer outlines our zero-fee commitment, employer relationships, and critical safety guidelines to protect job seekers from employment fraud.
+        </p>
+
+        <div class="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 space-y-2">
+          <h2 class="font-black text-amber-900 dark:text-amber-200 text-sm uppercase tracking-wider">Critical Candidate Safety Notice</h2>
+          <p class="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
+            <strong>Legitimate technology employers never charge application fees, training charges, security deposits, or laptop processing fees.</strong> If any individual or recruitment agency asks you for payment in exchange for interview scheduling, offer letters, or placement guarantees, cease communication immediately and report the scam.
+          </p>
+        </div>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">Direct Requisition Links</h2>
+        <p>
+          Hyperlinks published on GetJobLink redirect candidates directly to third-party employer career websites and verified applicant tracking systems. GetJobLink does not act as an agent, broker, or employer representative for any listed organization. All hiring decisions, interview criteria, and employment offers remain the exclusive prerogative of the respective hiring entities.
+        </p>
+
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-4 border-t border-slate-100 dark:border-slate-800">Trademark Disclosures</h2>
+        <p>
+          All corporate trademarks, logos, and brand emblems displayed on GetJobLink are the registered intellectual property of their respective corporate owners. Their mention on this platform is strictly for factual identification of active hiring requisitions and does not imply sponsorship, endorsement, or formal affiliation.
+        </p>
+      </div>
     `
   }
 ];

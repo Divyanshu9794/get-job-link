@@ -10,9 +10,9 @@ import {
   deleteDoc,
   serverTimestamp,
 } from "firebase/firestore";
+import { ADMIN_EMAILS, ADMIN_EMAIL, isAdminEmail } from "../config/adminConfig.js";
 
-export const ADMIN_EMAILS = ["sdivyanshu352@gmail.com", "getjoblink647@gmail.com"];
-export const ADMIN_EMAIL = ADMIN_EMAILS[0];
+export { ADMIN_EMAILS, ADMIN_EMAIL, isAdminEmail };
 
 const AuthContext = createContext({
   currentUser: null,

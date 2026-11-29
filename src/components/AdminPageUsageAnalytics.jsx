@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { db } from "../firebase";
 import { PAGE_REGISTRY } from "../utils/pageUsageTracker";
+import { ADMIN_EMAILS } from "../context/AuthContext";
 
 // Icon resolver helper for registry icons
 function renderPageIcon(iconName, className = "w-4 h-4") {
@@ -115,6 +116,12 @@ export default function AdminPageUsageAnalytics({ showToast }) {
       usersSnap.forEach((docSnap) => {
         const data = docSnap.data();
         const email = data.email || "";
+
+        // Skip admin accounts — admin activity must never appear in user analytics
+        if (email && ADMIN_EMAILS.some((ae) => ae.toLowerCase() === email.toLowerCase())) {
+          return;
+        }
+
         const displayName = data.displayName || (email ? email.split("@")[0] : "User");
 
         // Synthesize pageUsage map (including inferring from existing profile fields)
@@ -187,7 +194,11 @@ export default function AdminPageUsageAnalytics({ showToast }) {
           limit(30)
         );
         const viewsSnap = await getDocs(viewsQuery);
-        setRecentLiveViews(viewsSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        // Filter out admin emails from the live stream
+        const filtered = viewsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((v) => !ADMIN_EMAILS.some((ae) => ae.toLowerCase() === (v.email || "").toLowerCase()));
+        setRecentLiveViews(filtered);
       } catch (err) {
         console.warn("Could not read user_page_views:", err);
       }

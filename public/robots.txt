@@ -20,6 +20,14 @@ Allow: /hiring-radar
 Allow: /hiring-radar/
 Allow: /career-guides
 Allow: /career-guides/
+Allow: /salary-benchmark
+Allow: /companies
+Allow: /companies/
+Allow: /opportunity-map
+Allow: /opportunity-forecast
+Allow: /hiring-leaderboard
+Allow: /job-drops
+Allow: /collections
 Allow: /resume
 Allow: /ats-checker
 Allow: /about
