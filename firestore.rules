@@ -186,5 +186,10 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if isAdmin();
     }
+
+    // 18. Email Dispatches & Reminders Log (Admin only)
+    match /email_dispatches/{dispatchId} {
+      allow read, write: if isAdmin();
+    }
   }
 }

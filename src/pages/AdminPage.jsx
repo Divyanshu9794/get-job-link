@@ -416,20 +416,24 @@ export default function AdminPage() {
         recipientName: sampleName,
       });
 
-      // 4. Record dispatch history in Firestore
-      const dispatchDoc = {
-        type: `${type}_reminder`,
-        recipientCount: recipients.length,
-        jobCount: targetJobs.length,
-        subject: template.subject,
-        jobsIncluded: targetJobs.map((j) => ({ id: j.id, title: j.title, company: j.company })),
-        recipientEmails: recipients.map((r) => r.email),
-        dispatchedAt: serverTimestamp(),
-        dispatchedBy: currentUser.email,
-        status: "recorded",
-      };
+      // 4. Record dispatch history in Firestore (resilient: never block modal if audit log fails)
+      try {
+        const dispatchDoc = {
+          type: `${type}_reminder`,
+          recipientCount: recipients.length,
+          jobCount: targetJobs.length,
+          subject: template.subject,
+          jobsIncluded: targetJobs.map((j) => ({ id: j.id, title: j.title, company: j.company })),
+          recipientEmails: recipients.map((r) => r.email),
+          dispatchedAt: serverTimestamp(),
+          dispatchedBy: currentUser?.email || "admin",
+          status: "recorded",
+        };
 
-      await addDoc(collection(db, "email_dispatches"), dispatchDoc);
+        await addDoc(collection(db, "email_dispatches"), dispatchDoc);
+      } catch (logErr) {
+        console.warn("Could not record dispatch audit to Firestore:", logErr.message);
+      }
 
       setDispatchSummary({
         type,
@@ -440,7 +444,7 @@ export default function AdminPage() {
       });
       setDispatchModalOpen(true);
       showToast(
-        `Generated & recorded ${type === "daily" ? "Daily" : "Weekly"} update for ${recipients.length} active users!`
+        `Generated ${type === "daily" ? "Daily" : "Weekly"} update for ${recipients.length} active users!`
       );
     } catch (err) {
       console.error("Reminder dispatch error:", err);
