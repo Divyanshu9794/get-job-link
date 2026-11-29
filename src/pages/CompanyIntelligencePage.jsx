@@ -3,11 +3,6 @@ import { useParams, Link } from "react-router-dom";
 import {
   doc,
   getDoc,
-  collection,
-  getDocs,
-  query,
-  orderBy,
-  limit,
 } from "firebase/firestore";
 import {
   Building2,
@@ -31,6 +26,7 @@ import {
   getApplyUrl,
   formatDisplaySalary,
 } from "../utils/jobClassification";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import SEO from "../components/SEO";
 
 export default function CompanyIntelligencePage() {
@@ -46,46 +42,40 @@ export default function CompanyIntelligencePage() {
     // 1. Instant hydration from cached jobs session (0ms perceived load)
     let hasLoadedFromCache = false;
     try {
-      const cached =
-        sessionStorage.getItem("gjl_companies_jobs_cache") ||
-        sessionStorage.getItem("gjl_foryou_jobs_cache");
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        const list = Array.isArray(parsed) ? parsed : parsed.list;
-        if (Array.isArray(list) && list.length > 0) {
-          const cachedMatched = [];
-          list.forEach((job) => {
-            const norm = normalizeCompanyName(job.company);
-            const slug = createCompanySlug(norm);
-            if (slug === companySlug) {
-              cachedMatched.push(job);
-            }
-          });
+      const list = getCachedActiveJobsSync();
+      if (Array.isArray(list) && list.length > 0) {
+        const cachedMatched = [];
+        list.forEach((job) => {
+          const norm = normalizeCompanyName(job.company);
+          const slug = createCompanySlug(norm);
+          if (slug === companySlug) {
+            cachedMatched.push(job);
+          }
+        });
 
-          if (cachedMatched.length > 0) {
-            cachedMatched.sort((a, b) => {
-              const tA = a.createdAt?.seconds ? a.createdAt.seconds * 1000 : a.createdAt || 0;
-              const tB = b.createdAt?.seconds ? b.createdAt.seconds * 1000 : b.createdAt || 0;
-              return tB - tA;
-            });
-            setCompanyJobs(cachedMatched);
-            const fullAgg = processHiringRadarData(cachedMatched);
-            const derived =
-              (fullAgg?.companyDict && fullAgg.companyDict[companySlug]) ||
-              fullAgg?.companies?.find((c) => c.slug === companySlug) ||
-              fullAgg?.companies?.[0] || {
-                companyName: cachedMatched[0]?.company || companySlug.replace(/-/g, " "),
-                slug: companySlug,
-                activeJobs: cachedMatched.length,
-                locations: Array.from(new Set(cachedMatched.map((j) => j.location).filter(Boolean))),
-                topSkills: [],
-                recentJobs: cachedMatched,
-              };
-            if (derived) {
-              setCompany(derived);
-              setLoading(false);
-              hasLoadedFromCache = true;
-            }
+        if (cachedMatched.length > 0) {
+          cachedMatched.sort((a, b) => {
+            const tA = a.createdAt?.seconds ? a.createdAt.seconds * 1000 : a.createdAt || 0;
+            const tB = b.createdAt?.seconds ? b.createdAt.seconds * 1000 : b.createdAt || 0;
+            return tB - tA;
+          });
+          setCompanyJobs(cachedMatched);
+          const fullAgg = processHiringRadarData(cachedMatched);
+          const derived =
+            (fullAgg?.companyDict && fullAgg.companyDict[companySlug]) ||
+            fullAgg?.companies?.find((c) => c.slug === companySlug) ||
+            fullAgg?.companies?.[0] || {
+              companyName: cachedMatched[0]?.company || companySlug.replace(/-/g, " "),
+              slug: companySlug,
+              activeJobs: cachedMatched.length,
+              locations: Array.from(new Set(cachedMatched.map((j) => j.location).filter(Boolean))),
+              topSkills: [],
+              recentJobs: cachedMatched,
+            };
+          if (derived) {
+            setCompany(derived);
+            setLoading(false);
+            hasLoadedFromCache = true;
           }
         }
       }
@@ -102,21 +92,10 @@ export default function CompanyIntelligencePage() {
       if (!companySlug) return;
 
       try {
-        // Parallel fetch: check pre-aggregated doc AND recent jobs simultaneously
-        const [compRes, jobsRes] = await Promise.allSettled([
+        // Parallel fetch: check pre-aggregated doc AND shared jobs cache
+        const [compRes, allJobsRes] = await Promise.allSettled([
           getDoc(doc(db, "company_analytics", companySlug)),
-          (async () => {
-            try {
-              const q = query(
-                collection(db, "jobs"),
-                orderBy("createdAt", "desc"),
-                limit(400)
-              );
-              return await getDocs(q);
-            } catch {
-              return await getDocs(query(collection(db, "jobs"), limit(300)));
-            }
-          })(),
+          fetchActiveJobsShared(400),
         ]);
 
         if (!isMounted) return;
@@ -130,20 +109,8 @@ export default function CompanyIntelligencePage() {
           }
         }
 
-        let snap = jobsRes.status === "fulfilled" ? jobsRes.value : null;
-        if (snap) {
-          const allJobs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-          // Save to session cache so future company clicks are instant
-          try {
-            sessionStorage.setItem(
-              "gjl_companies_jobs_cache",
-              JSON.stringify({ timestamp: Date.now(), list: allJobs })
-            );
-          } catch (e) {
-            console.debug("Cache store skipped:", e);
-          }
-
+        const allJobs = allJobsRes.status === "fulfilled" && Array.isArray(allJobsRes.value) ? allJobsRes.value : [];
+        if (allJobs.length > 0) {
           const matchedJobs = [];
           allJobs.forEach((data) => {
             const norm = normalizeCompanyName(data.company);

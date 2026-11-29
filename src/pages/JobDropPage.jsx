@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { collection, query, where, orderBy, limit, getDocs } from "firebase/firestore";
 import {
   Zap,
   Clock,
@@ -12,10 +11,10 @@ import {
   ChevronRight,
   Flame,
 } from "lucide-react";
-import { db } from "../firebase";
 import JobCard from "../components/JobCard";
 import SEO from "../components/SEO";
 import { computeDailyJobDrop } from "../utils/careerIntelligence";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import { useToast } from "../context/ToastContext";
 
 export default function JobDropPage() {
@@ -44,21 +43,23 @@ export default function JobDropPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch verified opportunities from Firestore
+  // Fetch verified opportunities from shared jobs cache
   useEffect(() => {
     let isMounted = true;
-    async function fetchDropData() {
+
+    // 0ms instant cache hydration
+    const cached = getCachedActiveJobsSync();
+    if (cached && cached.length > 0) {
+      setJobs(cached);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+
+    async function fetchDropData() {
       try {
-        const q = query(
-          collection(db, "jobs"),
-          where("createdAt", ">=", 0),
-          orderBy("createdAt", "desc"),
-          limit(160)
-        );
-        const snap = await getDocs(q);
-        const records = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        if (isMounted) {
+        const records = await fetchActiveJobsShared(200);
+        if (isMounted && records && records.length > 0) {
           setJobs(records);
         }
       } catch (err) {

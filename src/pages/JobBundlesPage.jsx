@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { collection, query, where, orderBy, limit, getDocs } from "firebase/firestore";
 import {
   Package,
   Share2,
@@ -8,10 +7,10 @@ import {
   ChevronRight,
   Filter,
 } from "lucide-react";
-import { db } from "../firebase";
 import JobCard from "../components/JobCard";
 import SEO from "../components/SEO";
 import { CURATED_COLLECTION_TEMPLATES } from "../utils/careerIntelligence";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import { useToast } from "../context/ToastContext";
 
 export default function JobBundlesPage() {
@@ -32,21 +31,25 @@ export default function JobBundlesPage() {
     return CURATED_COLLECTION_TEMPLATES[0];
   }, [collectionSlug]);
 
-  // Fetch jobs for bundles
+  // Fetch jobs for bundles from shared cache
   useEffect(() => {
     let isMounted = true;
-    async function loadJobs() {
+
+    // 0ms instant cache hydration
+    const cached = getCachedActiveJobsSync();
+    if (cached && cached.length > 0) {
+      setJobs(cached);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+
+    async function loadJobs() {
       try {
-        const q = query(
-          collection(db, "jobs"),
-          where("createdAt", ">=", 0),
-          orderBy("createdAt", "desc"),
-          limit(200)
-        );
-        const snap = await getDocs(q);
-        const records = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        if (isMounted) setJobs(records);
+        const records = await fetchActiveJobsShared(200);
+        if (isMounted && records && records.length > 0) {
+          setJobs(records);
+        }
       } catch (err) {
         console.error("Error fetching jobs for bundles:", err);
       } finally {

@@ -451,11 +451,11 @@ export default function CommunityPage() {
                         {postComments.map((comment) => (
                           <div
                             key={comment.id}
-                            className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs transition-colors"
+                            className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-xs transition-colors"
                           >
                             <div className="flex items-center justify-between mb-1.5 text-[11px]">
                               <div className="flex items-center space-x-1.5">
-                                <span className="font-bold text-slate-900 dark:text-white">
+                                <span className="font-bold text-blue-600 dark:text-blue-400">
                                   {comment.authorName}
                                 </span>
                                 {comment.isVerifiedGoogle && (
@@ -464,9 +464,9 @@ export default function CommunityPage() {
                                   </span>
                                 )}
                               </div>
-                              <span className="text-slate-400">{comment.timeAgo}</span>
+                              <span className="text-slate-500 dark:text-slate-400">{comment.timeAgo}</span>
                             </div>
-                            <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                            <p className="text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
                               {comment.content}
                             </p>
                           </div>
@@ -478,8 +478,8 @@ export default function CommunityPage() {
 
                     {/* Inline Reply Form (Protected by Sign In) */}
                     {!currentUser ? (
-                      <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
-                        <span className="text-slate-600 dark:text-slate-300 font-medium">
+                      <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-xs">
+                        <span className="text-slate-700 dark:text-slate-200 font-medium">
                           Sign in with your Google account to reply to this discussion.
                         </span>
                         <button
@@ -506,7 +506,7 @@ export default function CommunityPage() {
                             onChange={(e) =>
                               setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
                             }
-                            className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                            className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-400"
                           />
                           <button
                             type="submit"

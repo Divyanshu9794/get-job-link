@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import {
   TrendingUp,
   ChevronRight,
@@ -15,9 +14,9 @@ import {
   Layers,
   Sparkles,
 } from "lucide-react";
-import { db } from "../firebase";
 import SEO from "../components/SEO";
 import { classifyJobDomain } from "../utils/careerIntelligence";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 
 export default function OpportunityForecastPage() {
   const [jobs, setJobs] = useState([]);
@@ -25,23 +24,20 @@ export default function OpportunityForecastPage() {
 
   useEffect(() => {
     let isMounted = true;
+
+    // 0ms instant cache hydration
+    const cached = getCachedActiveJobsSync();
+    if (cached && cached.length > 0) {
+      setJobs(cached);
+    }
+
     async function loadForecastJobs() {
       try {
-        let snap = null;
-        try {
-          const q = query(
-            collection(db, "jobs"),
-            orderBy("createdAt", "desc"),
-            limit(400)
-          );
-          snap = await getDocs(q);
-        } catch {
-          snap = await getDocs(query(collection(db, "jobs"), limit(300)));
-        }
-
+        const records = await fetchActiveJobsShared(400);
         if (!isMounted) return;
-        const records = snap?.docs?.map((d) => ({ id: d.id, ...d.data() })) || [];
-        setJobs(records);
+        if (records && records.length > 0) {
+          setJobs(records);
+        }
       } catch (err) {
         console.error("Failed to load forecast data:", err);
       }

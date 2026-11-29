@@ -1,17 +1,16 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import {
   Trophy,
   ChevronRight,
   ArrowRight,
   Search,
 } from "lucide-react";
-import { db } from "../firebase";
 import SEO from "../components/SEO";
 import { isRemoteJob, isFresherJob } from "../utils/jobClassification";
 import { classifyJobDomain, TECH_DOMAINS } from "../utils/careerIntelligence";
 import { createCompanySlug } from "../utils/hiringRadarAnalytics";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 
 export default function HiringLeaderboardPage() {
   const [jobs, setJobs] = useState([]);
@@ -21,22 +20,22 @@ export default function HiringLeaderboardPage() {
 
   useEffect(() => {
     let isMounted = true;
-    async function loadLeaderboardJobs() {
+
+    // 0ms instant cache hydration
+    const cached = getCachedActiveJobsSync();
+    if (cached && cached.length > 0) {
+      setJobs(cached);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+
+    async function loadLeaderboardJobs() {
       try {
-        let snap = null;
-        try {
-          const q = query(
-            collection(db, "jobs"),
-            orderBy("createdAt", "desc"),
-            limit(300)
-          );
-          snap = await getDocs(q);
-        } catch {
-          snap = await getDocs(query(collection(db, "jobs"), limit(300)));
+        const records = await fetchActiveJobsShared(400);
+        if (isMounted && records && records.length > 0) {
+          setJobs(records);
         }
-        const records = snap?.docs?.map((d) => ({ id: d.id, ...d.data() })) || [];
-        if (isMounted) setJobs(records);
       } catch (err) {
         console.error("Failed to load leaderboard data:", err);
       } finally {

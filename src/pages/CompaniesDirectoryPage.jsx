@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import {
   Building2,
   Search,
@@ -8,11 +7,11 @@ import {
   ArrowRight,
   Heart,
 } from "lucide-react";
-import { db } from "../firebase";
 import SEO from "../components/SEO";
 import { getCompanyColor, getCompanyInitials, isRemoteJob } from "../utils/jobClassification";
 import { createCompanySlug } from "../utils/hiringRadarAnalytics";
 import { classifyJobDomain, TECH_DOMAINS } from "../utils/careerIntelligence";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import { useToast } from "../context/ToastContext";
 
 export default function CompaniesDirectoryPage() {
@@ -34,49 +33,21 @@ export default function CompaniesDirectoryPage() {
   useEffect(() => {
     let isMounted = true;
 
-    // 1. Instant perceived load from session cache (0ms perceived latency)
-    try {
-      const cached =
-        sessionStorage.getItem("gjl_companies_jobs_cache") ||
-        sessionStorage.getItem("gjl_foryou_jobs_cache");
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        const list = Array.isArray(parsed) ? parsed : parsed.list;
-        if (Array.isArray(list) && list.length > 0) {
-          setJobs(list);
-          setLoading(false);
-        }
-      }
-    } catch (e) {
-      console.warn("Session cache error:", e);
+    // 1. Instant perceived load from shared cache (0ms perceived latency)
+    const cached = getCachedActiveJobsSync();
+    if (cached && cached.length > 0) {
+      setJobs(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
     }
 
     async function loadDirectory() {
       try {
-        let snap = null;
-        try {
-          const q = query(
-            collection(db, "jobs"),
-            orderBy("createdAt", "desc"),
-            limit(400)
-          );
-          snap = await getDocs(q);
-        } catch {
-          snap = await getDocs(query(collection(db, "jobs"), limit(300)));
-        }
-
+        const records = await fetchActiveJobsShared(400);
         if (!isMounted) return;
-        const records = snap?.docs?.map((d) => ({ id: d.id, ...d.data() })) || [];
-        if (records.length > 0) {
+        if (records && records.length > 0) {
           setJobs(records);
-          try {
-            sessionStorage.setItem(
-              "gjl_companies_jobs_cache",
-              JSON.stringify({ timestamp: Date.now(), list: records })
-            );
-          } catch (e) {
-            console.debug("Cache write skipped:", e);
-          }
         }
       } catch (err) {
         console.error("Failed to load companies directory:", err);

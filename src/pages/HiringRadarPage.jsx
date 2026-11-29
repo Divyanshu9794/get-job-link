@@ -1,13 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
-  collection,
   doc,
   getDoc,
-  getDocs,
-  query,
-  orderBy,
-  limit,
 } from "firebase/firestore";
 import {
   TrendingUp,
@@ -25,6 +20,7 @@ import {
 import { db } from "../firebase";
 import { processHiringRadarData } from "../utils/hiringRadarAnalytics.js";
 import { getCompanyColor, getCompanyInitials } from "../utils/jobClassification";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import SEO from "../components/SEO";
 
 export default function HiringRadarPage() {
@@ -43,7 +39,14 @@ export default function HiringRadarPage() {
     let isMounted = true;
 
     async function loadRadarData() {
-      setLoading(true);
+      // 0. Instant hydration from cached shared jobs (0ms perceived load)
+      const cached = getCachedActiveJobsSync();
+      if (cached && cached.length > 0) {
+        setRadarData(processHiringRadarData(cached));
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
       setError(null);
       try {
         // 1. Try to read pre-aggregated overview document
@@ -62,24 +65,12 @@ export default function HiringRadarPage() {
           }
         }
 
-        // 2. Fallback: Query jobs collection safely and process live
-        let jobsSnap = null;
-        try {
-          const q = query(
-            collection(db, "jobs"),
-            orderBy("createdAt", "desc"),
-            limit(400)
-          );
-          jobsSnap = await getDocs(q);
-        } catch {
-          // If orderBy index is not ready, query without orderBy
-          jobsSnap = await getDocs(query(collection(db, "jobs"), limit(300)));
-        }
+        // 2. Fetch using shared high-performance cache (revalidates or uses memory cache)
+        const jobsList = await fetchActiveJobsShared(400);
 
         if (!isMounted) return;
 
-        const jobsList = jobsSnap?.docs?.map((d) => ({ id: d.id, ...d.data() })) || [];
-        const processed = processHiringRadarData(jobsList);
+        const processed = processHiringRadarData(jobsList || []);
 
         if (isMounted) {
           setRadarData(processed);

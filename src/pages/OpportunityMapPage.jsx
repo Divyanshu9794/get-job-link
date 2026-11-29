@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { collection, query, where, orderBy, limit, getDocs } from "firebase/firestore";
 import {
   Compass,
   MapPin,
@@ -17,12 +16,12 @@ import {
   Shield,
   RotateCcw,
 } from "lucide-react";
-import { db } from "../firebase";
 import {
   TECH_DOMAINS,
   buildOpportunityClusters,
   classifyJobDomain,
 } from "../utils/careerIntelligence";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import JobCard from "../components/JobCard";
 import SEO from "../components/SEO";
 
@@ -47,18 +46,23 @@ export default function OpportunityMapPage() {
 
   useEffect(() => {
     let isMounted = true;
-    async function fetchMapJobs() {
+
+    // 0ms instant cache hydration
+    const cached = getCachedActiveJobsSync();
+    if (cached && cached.length > 0) {
+      setJobs(cached);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+
+    async function fetchMapJobs() {
       try {
-        const q = query(
-          collection(db, "jobs"),
-          where("createdAt", ">=", 0),
-          orderBy("createdAt", "desc"),
-          limit(350)
-        );
-        const snap = await getDocs(q);
+        const records = await fetchActiveJobsShared(350);
         if (!isMounted) return;
-        setJobs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        if (records && records.length > 0) {
+          setJobs(records);
+        }
       } catch (err) {
         console.error("Opportunity Map fetch error:", err);
       } finally {
