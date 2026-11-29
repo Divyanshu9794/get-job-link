@@ -907,6 +907,25 @@ const TRUST_PAGES = [
         </p>
       </div>
     `
+  },
+  {
+    path: "typing-speed-test/index.html",
+    title: "Free Typing Speed Test for Developers & Tech Candidates | GetJobLink",
+    desc: "Test your Words Per Minute (WPM) and typing accuracy with real-world software engineering terminology, code concepts, and technical prompts.",
+    heading: "Typing Speed Test for Developers & Tech Candidates",
+    content: `
+      <div class="space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p>
+          Benchmark your keyboard typing velocity (Words Per Minute) and accuracy with real-world software engineering terminology, system design patterns, and coding interview prompts.
+        </p>
+        <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-3">
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Why Typing Velocity Matters for Software Engineers</h2>
+          <p>
+            When developer typing speed exceeds 60 WPM, translating mental code architecture into editor buffers becomes seamless, avoiding distraction while coding. Fast typing also accelerates asynchronous pull request documentation, RFC authoring, and 45-minute live coding interview rounds.
+          </p>
+        </div>
+      </div>
+    `
   }
 ];
 
@@ -938,8 +957,9 @@ TRUST_PAGES.forEach((tp) => {
   writeStaticFile(tp.path, rendered);
 });
 
-// Also create aliases for /privacy-policy and /terms-and-conditions
+// Also create aliases for /privacy-policy, /terms-and-conditions, and /typing-test
 writeStaticFile("privacy-policy/index.html", fs.readFileSync(path.join(DIST_DIR, "privacy/index.html"), "utf-8"));
 writeStaticFile("terms-and-conditions/index.html", fs.readFileSync(path.join(DIST_DIR, "terms/index.html"), "utf-8"));
+writeStaticFile("typing-test/index.html", fs.readFileSync(path.join(DIST_DIR, "typing-speed-test/index.html"), "utf-8"));
 
 console.log("✨ Pre-rendering successfully completed for all pages!");

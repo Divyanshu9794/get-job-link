@@ -86,6 +86,98 @@ const SEO_CATEGORIES = {
     },
     topSkills: ["Problem Solving", "C++ / Java / Python", "Basic Web Development", "Git", "Algorithms"],
   },
+  "frontend-developer": {
+    title: "Frontend Developer Jobs: React, Vue, Angular & UI/UX Roles",
+    heading: "Frontend Engineer & UI Development Opportunities",
+    metaDescription: "Verified Frontend Developer jobs in India and Remote. React, TypeScript, Vue.js, responsive web UI, and modern client performance.",
+    intro: "Discover high-growth frontend engineering positions. Build modern user interfaces, optimize Core Web Vitals, and apply directly through authentic employer career portals.",
+    filterFn: (job) => {
+      const title = (job.title || "").toLowerCase();
+      const skills = Array.isArray(job.skills) ? job.skills.join(" ").toLowerCase() : String(job.skills || "").toLowerCase();
+      return title.includes("frontend") || title.includes("front-end") || title.includes("ui engineer") || skills.includes("frontend") || skills.includes("html");
+    },
+    topSkills: ["React.js", "TypeScript", "CSS3 / Tailwind", "Next.js", "State Management", "Web Performance"],
+  },
+  "python-developer": {
+    title: "Python Developer Jobs: Django, FastAPI, Flask & Backend Roles",
+    heading: "Python Developer & Software Engineer Openings",
+    metaDescription: "Verified Python Developer jobs across India tech hubs and remote teams. Django, FastAPI, backend microservices, automation, and AI/ML data engineering.",
+    intro: "Browse verified Python developer requisitions. From high-throughput backend services and web APIs to data pipelines and automation tools, apply directly with zero recruiter fees.",
+    filterFn: (job) => {
+      const title = (job.title || "").toLowerCase();
+      const skills = Array.isArray(job.skills) ? job.skills.join(" ").toLowerCase() : String(job.skills || "").toLowerCase();
+      return title.includes("python") || skills.includes("python") || title.includes("django") || title.includes("fastapi");
+    },
+    topSkills: ["Python 3", "FastAPI / Django", "PostgreSQL", "Docker", "REST APIs", "Celery / Redis"],
+  },
+  "data-analyst": {
+    title: "Data Analyst Jobs: SQL, Python, Tableau & Business Intelligence",
+    heading: "Data Analyst & Business Intelligence Opportunities",
+    metaDescription: "Explore verified Data Analyst and BI Developer jobs in India and globally. SQL querying, analytical modeling, dashboard development, and insights.",
+    intro: "Find verified Data Analyst positions at product startups and global capability centers. Work with SQL databases, Python analytics, Tableau dashboards, and data pipelines.",
+    filterFn: (job) => {
+      const title = (job.title || "").toLowerCase();
+      const skills = Array.isArray(job.skills) ? job.skills.join(" ").toLowerCase() : String(job.skills || "").toLowerCase();
+      return title.includes("data analyst") || title.includes("analytics") || title.includes("bi developer") || skills.includes("sql") && title.includes("analyst");
+    },
+    topSkills: ["SQL", "Python", "Tableau / Power BI", "Excel", "Data Modeling", "Statistical Analysis"],
+  },
+  experienced: {
+    title: "Experienced Software Engineer Jobs: Senior SDE, Tech Lead & Architect",
+    heading: "Experienced Software Engineer & Senior Tech Roles",
+    metaDescription: "Verified high-growth senior software engineering roles (3+ to 10+ years). Distributed architectures, system design, tech leadership, and competitive packages.",
+    intro: "Explore senior, staff, and tech lead engineering openings requiring 3+ years of production experience. Apply directly to verified tier-1 startups and multinational tech enterprises.",
+    filterFn: (job) => {
+      const exp = (job.experience || "").toLowerCase();
+      const title = (job.title || "").toLowerCase();
+      return exp.includes("3") || exp.includes("5") || exp.includes("senior") || title.includes("senior") || title.includes("lead") || title.includes("staff");
+    },
+    topSkills: ["Distributed Systems", "Microservices", "System Design", "Cloud Architecture (AWS)", "Leadership", "PostgreSQL"],
+  },
+  bengaluru: {
+    title: "Tech Jobs in Bengaluru (Bangalore): Product Startups & MNC Openings",
+    heading: "Bengaluru Tech Jobs & Software Engineering Roles",
+    metaDescription: "Find verified developer and software engineering jobs in Bengaluru (Silicon Valley of India). Direct career portal links, startup & MNC hiring with salary transparency.",
+    intro: "Bengaluru remains the heart of India's technology ecosystem. Explore verified direct application openings across Koramangala, Indiranagar, Bellandur, Whitefield, and Electronic City.",
+    filterFn: (job) => {
+      const loc = (job.location || "").toLowerCase();
+      return loc.includes("bengaluru") || loc.includes("bangalore");
+    },
+    topSkills: ["Full Stack", "React", "Node.js", "Java", "Python", "System Design"],
+  },
+  hyderabad: {
+    title: "Tech Jobs in Hyderabad: HITEC City & Gachibowli Software Openings",
+    heading: "Hyderabad Tech Jobs & Software Engineer Opportunities",
+    metaDescription: "Verified software engineering jobs in Hyderabad. Global Capability Centers, product firms, and tech startups in HITEC City, Gachibowli, and Financial District.",
+    intro: "Hyderabad is home to major enterprise tech headquarters and thriving product teams. Discover genuine openings with direct employer application links.",
+    filterFn: (job) => {
+      const loc = (job.location || "").toLowerCase();
+      return loc.includes("hyderabad") || loc.includes("secunderabad") || loc.includes("telangana");
+    },
+    topSkills: ["Java Spring Boot", "Cloud (AWS/Azure)", "React.js", "Microservices", "DevOps", "Python"],
+  },
+  pune: {
+    title: "Tech Jobs in Pune: Hinjewadi & Magarpatta Software Openings",
+    heading: "Pune Tech Jobs & Software Development Roles",
+    metaDescription: "Explore verified software developer and IT jobs in Pune. Hinjewadi IT Park, Magarpatta, Baner, and Kharadi tech hubs with 100% direct company links.",
+    intro: "Pune is one of India's premier engineering hubs for enterprise software, automotive tech, and fintech startups. Browse verified openings updated daily.",
+    filterFn: (job) => {
+      const loc = (job.location || "").toLowerCase();
+      return loc.includes("pune") || loc.includes("hinjewadi") || loc.includes("maharashtra");
+    },
+    topSkills: ["Java", "Frontend Development", "Cloud Technologies", "QA Automation", "Python", "SQL"],
+  },
+  "delhi-ncr": {
+    title: "Tech Jobs in Delhi NCR: Gurugram & Noida Software Openings",
+    heading: "Delhi NCR Tech Jobs (Gurugram & Noida)",
+    metaDescription: "Find verified software engineering and tech jobs across Gurugram, Noida, and Delhi. Direct company application links with zero recruiter fees.",
+    intro: "Delhi NCR hosts India's leading fintech, consumer tech, and unicorn product firms across Cyber City, Golf Course Road, and Sector 62. Apply direct to active requisitions.",
+    filterFn: (job) => {
+      const loc = (job.location || "").toLowerCase();
+      return loc.includes("delhi") || loc.includes("gurugram") || loc.includes("gurgaon") || loc.includes("noida") || loc.includes("ncr");
+    },
+    topSkills: ["Node.js", "React", "Python", "Go", "AWS", "Product Engineering"],
+  },
 };
 
 export default function SeoJobCategoryPage() {

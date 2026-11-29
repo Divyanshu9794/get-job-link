@@ -45,6 +45,7 @@ const CommunityPage = lazy(() => import("./pages/CommunityPage"));
 const OpportunityUnlockerPage = lazy(() => import("./pages/OpportunityUnlockerPage"));
 const OpportunityForecastPage = lazy(() => import("./pages/OpportunityForecastPage"));
 const SalaryBenchmarkPage = lazy(() => import("./pages/SalaryBenchmarkPage"));
+const TypingSpeedTestPage = lazy(() => import("./pages/TypingSpeedTestPage"));
 
 function PageLoading() {
   return (
@@ -118,6 +119,8 @@ export default function App() {
                   <Route path="/resume" element={<ResumePage />} />
                   <Route path="/ats-checker" element={<AtsCheckerPage />} />
                   <Route path="/salary-benchmark" element={<SalaryBenchmarkPage />} />
+                  <Route path="/typing-speed-test" element={<TypingSpeedTestPage />} />
+                  <Route path="/typing-test" element={<TypingSpeedTestPage />} />
 
                   {/* User Profile & Saved Jobs */}
                   <Route path="/profile" element={<ProfilePage />} />
