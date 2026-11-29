@@ -5,6 +5,9 @@ import {
   getDoc,
   collection,
   getDocs,
+  query,
+  orderBy,
+  limit,
 } from "firebase/firestore";
 import {
   Building2,
@@ -40,67 +43,129 @@ export default function CompanyIntelligencePage() {
   useEffect(() => {
     let isMounted = true;
 
-    async function loadCompanyData() {
-      if (!companySlug) return;
-      setLoading(true);
-      setError(null);
+    // 1. Instant hydration from cached jobs session (0ms perceived load)
+    let hasLoadedFromCache = false;
+    try {
+      const cached =
+        sessionStorage.getItem("gjl_companies_jobs_cache") ||
+        sessionStorage.getItem("gjl_foryou_jobs_cache");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        const list = Array.isArray(parsed) ? parsed : parsed.list;
+        if (Array.isArray(list) && list.length > 0) {
+          const cachedMatched = [];
+          list.forEach((job) => {
+            const norm = normalizeCompanyName(job.company);
+            const slug = createCompanySlug(norm);
+            if (slug === companySlug) {
+              cachedMatched.push(job);
+            }
+          });
 
-      try {
-        // 1. Try to read pre-aggregated company document from Firestore
-        let compSnap = null;
-        try {
-          compSnap = await getDoc(doc(db, "company_analytics", companySlug));
-        } catch (e) {
-          console.warn("Could not read company_analytics document:", e);
-        }
-
-        if (compSnap && compSnap.exists()) {
-          const compData = compSnap.data();
-          if (isMounted) {
-            setCompany(compData);
-            if (compData.recentJobs && compData.recentJobs.length > 0) {
-              setCompanyJobs(compData.recentJobs);
+          if (cachedMatched.length > 0) {
+            cachedMatched.sort((a, b) => {
+              const tA = a.createdAt?.seconds ? a.createdAt.seconds * 1000 : a.createdAt || 0;
+              const tB = b.createdAt?.seconds ? b.createdAt.seconds * 1000 : b.createdAt || 0;
+              return tB - tA;
+            });
+            setCompanyJobs(cachedMatched);
+            const fullAgg = processHiringRadarData(cachedMatched);
+            const derived = fullAgg.companyDict[companySlug] || fullAgg.companies[0];
+            if (derived) {
+              setCompany(derived);
+              setLoading(false);
+              hasLoadedFromCache = true;
             }
           }
         }
+      }
+    } catch (e) {
+      console.warn("Company cache read error:", e);
+    }
 
-        // 2. Query jobs collection for all active jobs belonging to this company
-        const snap = await getDocs(collection(db, "jobs"));
+    if (!hasLoadedFromCache) {
+      setLoading(true);
+    }
+    setError(null);
+
+    async function loadCompanyData() {
+      if (!companySlug) return;
+
+      try {
+        // Parallel fetch: check pre-aggregated doc AND recent jobs simultaneously
+        const [compRes, jobsRes] = await Promise.allSettled([
+          getDoc(doc(db, "company_analytics", companySlug)),
+          (async () => {
+            try {
+              const q = query(
+                collection(db, "jobs"),
+                orderBy("createdAt", "desc"),
+                limit(400)
+              );
+              return await getDocs(q);
+            } catch {
+              return await getDocs(query(collection(db, "jobs"), limit(300)));
+            }
+          })(),
+        ]);
+
         if (!isMounted) return;
 
-        const matchedJobs = [];
-        snap.docs.forEach((d) => {
-          const data = { id: d.id, ...d.data() };
-          const norm = normalizeCompanyName(data.company);
-          const slug = createCompanySlug(norm);
-          if (slug === companySlug) {
-            matchedJobs.push(data);
+        let compData = null;
+        if (compRes.status === "fulfilled" && compRes.value?.exists?.()) {
+          compData = compRes.value.data();
+          setCompany(compData);
+          if (compData.recentJobs && compData.recentJobs.length > 0) {
+            setCompanyJobs(compData.recentJobs);
           }
-        });
+        }
 
-        // Sort descending by date
-        matchedJobs.sort((a, b) => {
-          const tA = a.createdAt?.seconds ? a.createdAt.seconds * 1000 : a.createdAt || 0;
-          const tB = b.createdAt?.seconds ? b.createdAt.seconds * 1000 : b.createdAt || 0;
-          return tB - tA;
-        });
+        let snap = jobsRes.status === "fulfilled" ? jobsRes.value : null;
+        if (snap) {
+          const allJobs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-        if (isMounted) {
-          setCompanyJobs(matchedJobs);
-          // If company wasn't in pre-aggregated collection, derive it live from matched jobs
-          if (!compSnap || !compSnap.exists()) {
+          // Save to session cache so future company clicks are instant
+          try {
+            sessionStorage.setItem(
+              "gjl_companies_jobs_cache",
+              JSON.stringify({ timestamp: Date.now(), list: allJobs })
+            );
+          } catch (e) {
+            console.debug("Cache store skipped:", e);
+          }
+
+          const matchedJobs = [];
+          allJobs.forEach((data) => {
+            const norm = normalizeCompanyName(data.company);
+            const slug = createCompanySlug(norm);
+            if (slug === companySlug) {
+              matchedJobs.push(data);
+            }
+          });
+
+          // Sort descending by date
+          matchedJobs.sort((a, b) => {
+            const tA = a.createdAt?.seconds ? a.createdAt.seconds * 1000 : a.createdAt || 0;
+            const tB = b.createdAt?.seconds ? b.createdAt.seconds * 1000 : b.createdAt || 0;
+            return tB - tA;
+          });
+
+          if (isMounted) {
             if (matchedJobs.length > 0) {
-              const fullAgg = processHiringRadarData(matchedJobs);
-              const derived = fullAgg.companyDict[companySlug] || fullAgg.companies[0];
-              setCompany(derived);
-            } else {
+              setCompanyJobs(matchedJobs);
+              if (!compData) {
+                const fullAgg = processHiringRadarData(matchedJobs);
+                const derived = fullAgg.companyDict[companySlug] || fullAgg.companies[0];
+                setCompany(derived);
+              }
+            } else if (!compData && !hasLoadedFromCache) {
               setError("No hiring data found for this company on GetJobLink.");
             }
           }
         }
       } catch (err) {
         console.error("Error loading company intelligence:", err);
-        if (isMounted) {
+        if (isMounted && !hasLoadedFromCache) {
           setError("Failed to load company profile. Please try refreshing.");
         }
       } finally {
