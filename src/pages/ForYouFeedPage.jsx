@@ -179,7 +179,9 @@ export default function ForYouFeedPage() {
       const title = (job.title || "").toLowerCase();
       const comp = (job.company || "").toLowerCase();
       const loc = (job.location || "").toLowerCase();
-      const skills = (job.skills || "").toLowerCase();
+      const skills = Array.isArray(job.skills)
+        ? job.skills.join(" ").toLowerCase()
+        : String(job.skills || "").toLowerCase();
       return title.includes(term) || comp.includes(term) || loc.includes(term) || skills.includes(term);
     });
 

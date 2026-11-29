@@ -43,7 +43,7 @@ const SEO_CATEGORIES = {
     intro: "Explore curated frontend opportunities requiring React.js, TypeScript, Next.js, and modern state management. Connect directly with product teams building high-performance web applications.",
     filterFn: (job) => {
       const title = (job.title || "").toLowerCase();
-      const skills = (job.skills || "").toLowerCase();
+      const skills = Array.isArray(job.skills) ? job.skills.join(" ").toLowerCase() : String(job.skills || "").toLowerCase();
       const jd = (job.jd || "").toLowerCase();
       return title.includes("react") || title.includes("frontend") || skills.includes("react") || jd.includes("react.js");
     },
@@ -56,7 +56,7 @@ const SEO_CATEGORIES = {
     intro: "Discover backend developer roles focused on building scalable APIs, distributed microservices, event streaming, and resilient database architectures across modern tech employers.",
     filterFn: (job) => {
       const title = (job.title || "").toLowerCase();
-      const skills = (job.skills || "").toLowerCase();
+      const skills = Array.isArray(job.skills) ? job.skills.join(" ").toLowerCase() : String(job.skills || "").toLowerCase();
       return title.includes("backend") || title.includes("node") || title.includes("java") || title.includes("python") || skills.includes("backend");
     },
     topSkills: ["Node.js", "Java Spring Boot", "Python / Django", "PostgreSQL", "Kafka", "Docker & Kubernetes"],

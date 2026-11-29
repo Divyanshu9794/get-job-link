@@ -102,7 +102,8 @@ export const TECH_DOMAINS = [
  */
 export function classifyJobDomain(job) {
   if (!job) return "fullstack";
-  const text = `${job.title || ""} ${job.domain || ""} ${job.skills || ""} ${(job.jd || "").slice(0, 400)}`.toLowerCase();
+  const skillsText = Array.isArray(job.skills) ? job.skills.join(" ") : (job.skills || "");
+  const text = `${job.title || ""} ${job.domain || ""} ${skillsText} ${(job.jd || "").slice(0, 400)}`.toLowerCase();
 
   for (const domain of TECH_DOMAINS) {
     if (domain.keywords.some((kw) => text.includes(kw))) {
@@ -205,7 +206,8 @@ export const CURATED_COLLECTION_TEMPLATES = [
     badge: "High Demand",
     color: "from-cyan-600 to-blue-600",
     filter: (j) => {
-      const text = `${j.title || ""} ${j.skills || ""}`.toLowerCase();
+      const skillsText = Array.isArray(j.skills) ? j.skills.join(" ") : (j.skills || "");
+      const text = `${j.title || ""} ${skillsText}`.toLowerCase();
       return text.includes("react") || text.includes("next.js") || text.includes("frontend");
     },
   },

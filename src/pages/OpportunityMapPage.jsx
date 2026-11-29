@@ -99,7 +99,8 @@ export default function OpportunityMapPage() {
       }
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
-        const text = `${job.title || ""} ${job.company || ""} ${job.skills || ""} ${job.location || ""}`.toLowerCase();
+        const skillsText = Array.isArray(job.skills) ? job.skills.join(" ") : (job.skills || "");
+        const text = `${job.title || ""} ${job.company || ""} ${skillsText} ${job.location || ""}`.toLowerCase();
         if (!text.includes(term)) return false;
       }
       return true;

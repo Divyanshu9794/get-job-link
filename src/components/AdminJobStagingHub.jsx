@@ -293,11 +293,12 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
       }
 
       // Search across all unapproved jobs (title, company, skills, location, and description)
+      const skillsText = Array.isArray(job.skills) ? job.skills.join(" ").toLowerCase() : String(job.skills || "").toLowerCase();
       const matchSearch =
         !term ||
         (job.title || "").toLowerCase().includes(term) ||
         (job.company || "").toLowerCase().includes(term) ||
-        (job.skills || "").toLowerCase().includes(term) ||
+        skillsText.includes(term) ||
         (job.location || "").toLowerCase().includes(term) ||
         (job.jd || "").toLowerCase().includes(term);
 
