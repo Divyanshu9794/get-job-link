@@ -19,6 +19,16 @@ import {
   Share2,
   Copy,
   Check,
+  FileText,
+  Sparkles,
+  QrCode,
+  MessageSquare,
+  Zap,
+  ChevronRight,
+  Flame,
+  ShieldCheck,
+  Layers,
+  LogIn,
 } from "lucide-react";
 import { db } from "../firebase";
 import JobCard from "../components/JobCard";
@@ -87,8 +97,10 @@ export default function JobListingPage() {
   const [totalCount, setTotalCount] = useState(BASELINE_TOTALS[category]);
   const [hasMore, setHasMore] = useState(true);
 
-  // Admin-only LinkedIn batch sharing state & controls
-  const { isAdmin } = useAuth();
+  const isHomePage = location.pathname === "/";
+
+  // Auth context for personalized retention & admin tools
+  const { currentUser, loginWithGoogle, isAdmin } = useAuth();
   const { showToast } = useToast();
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [quickCopied, setQuickCopied] = useState(false);
@@ -543,33 +555,50 @@ export default function JobListingPage() {
     window.scrollTo({ top: 300, behavior: "smooth" });
   };
 
-  // Header info based on category
-  const categoryHeader = {
-    india: {
-      title: "Indian Tech Jobs",
-      badge: "India Openings",
-      description: "Direct company opportunities across Bangalore, Hyderabad, Pune, NCR, and India.",
-      seoTitle: "Indian Tech Jobs | Verified Daily Openings in Bengaluru, Hyderabad & NCR",
-      seoDesc: "Discover daily verified tech jobs across India's top tech hubs. Direct ATS application links to startups, MNCs, and Global Capability Centers with zero application fees.",
-      canonical: "/jobs/india",
-    },
-    world: {
-      title: "International Jobs",
-      badge: "Worldwide Roles",
-      description: "Global tech opportunities in the United States, Europe, UK, Singapore, and worldwide.",
-      seoTitle: "International Tech Jobs | Global Software Engineering Roles",
-      seoDesc: "Verified international software engineering and tech opportunities across the US, UK, Germany, Canada, and global markets with direct employer application links.",
-      canonical: "/jobs/world",
-    },
-    remote: {
-      title: "Remote Jobs Worldwide",
-      badge: "100% Remote",
-      description: "Distributed and work-from-anywhere positions across engineering, product, and tech.",
-      seoTitle: "Remote Tech Jobs Worldwide | Verified Work-From-Anywhere Roles",
-      seoDesc: "Curated 100% remote software developer and tech positions. Direct company application links for distributed teams offering global compensation and flexible hours.",
-      canonical: "/jobs/remote",
-    },
-  }[category];
+  // Header info based on category & homepage status
+  const categoryHeader = useMemo(() => {
+    if (isHomePage) {
+      return {
+        title: "Engineering Opportunities & Career Intelligence",
+        badge: "770+ Direct ATS Openings",
+        description:
+          "Direct official application links to Greenhouse, Lever, and Workday postings. Zero recruiter middlemen, automated resume skill matching, and free developer career tools.",
+        seoTitle: "GetJobLink — Verified Tech Jobs, ATS Resume Builder & Career Intelligence",
+        seoDesc:
+          "Discover daily verified tech jobs, AI resume matching, 1-page & 2-page ATS resume builder, free ATS keyword scanner, and direct employer application links.",
+        canonical: "/",
+      };
+    }
+    return {
+      india: {
+        title: "Indian Tech Jobs",
+        badge: "India Openings",
+        description: "Direct company opportunities across Bangalore, Hyderabad, Pune, NCR, and India.",
+        seoTitle: "Indian Tech Jobs | Verified Daily Openings in Bengaluru, Hyderabad & NCR",
+        seoDesc:
+          "Discover daily verified tech jobs across India's top tech hubs. Direct ATS application links to startups, MNCs, and Global Capability Centers with zero application fees.",
+        canonical: "/jobs/india",
+      },
+      world: {
+        title: "International Jobs",
+        badge: "Worldwide Roles",
+        description: "Global tech opportunities in the United States, Europe, UK, Singapore, and worldwide.",
+        seoTitle: "International Tech Jobs | Global Software Engineering Roles",
+        seoDesc:
+          "Verified international software engineering and tech opportunities across the US, UK, Germany, Canada, and global markets with direct employer application links.",
+        canonical: "/jobs/world",
+      },
+      remote: {
+        title: "Remote Jobs Worldwide",
+        badge: "100% Remote",
+        description: "Distributed and work-from-anywhere positions across engineering, product, and tech.",
+        seoTitle: "Remote Tech Jobs Worldwide | Verified Work-From-Anywhere Roles",
+        seoDesc:
+          "Curated 100% remote software developer and tech positions. Direct company application links for distributed teams offering global compensation and flexible hours.",
+        canonical: "/jobs/remote",
+      },
+    }[category];
+  }, [isHomePage, category]);
 
   // Organization & WebSite JSON-LD Schema for Homepage
   const homeJsonLd = useMemo(() => {
@@ -610,75 +639,396 @@ export default function JobListingPage() {
         jsonLd={homeJsonLd}
       />
 
-      {/* Category Hero / Title Section */}
-      <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-8 sm:py-10 transition-colors duration-150">
+      {/* Hero / Value Proposition Section */}
+      <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-8 sm:py-12 transition-colors duration-150">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center space-x-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center space-x-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-pulse" />
                   <span>{categoryHeader.badge}</span>
                 </div>
-                <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-0.5 rounded-full">
+                <span className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-1 rounded-full">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
                   </span>
-                  <span>Live Feed Active</span>
+                  <span>100% Direct Official ATS</span>
+                </span>
+                <span className="hidden sm:inline-flex items-center space-x-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-full">
+                  <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                  <span>Zero Recruiter Spam</span>
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                {categoryHeader.title}
+
+              <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                {isHomePage ? (
+                  <>
+                    Direct Verified Tech Jobs &{" "}
+                    <span className="text-blue-600 dark:text-blue-400">AI Career Intelligence</span>
+                  </>
+                ) : (
+                  categoryHeader.title
+                )}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
-                {categoryHeader.description}
+
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                {isHomePage
+                  ? "Skip recruiter gatekeepers and fake postings. Apply directly on official Greenhouse, Lever & Workday portals. Access free ATS resume tools, auto-matched jobs, and real interview insights."
+                  : categoryHeader.description}
               </p>
+
+              {/* High-Impact Action CTAs for Home Retention */}
+              {isHomePage && (
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <Link
+                    to="/for-you"
+                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all active:scale-95"
+                  >
+                    <Zap className="w-4 h-4 fill-white" />
+                    <span>Match My Resume</span>
+                  </Link>
+                  <Link
+                    to="/resume"
+                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span>ATS Resume Builder</span>
+                  </Link>
+                  <Link
+                    to="/ats-checker"
+                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                    <span>Audit ATS Score</span>
+                  </Link>
+                </div>
+              )}
             </div>
 
             {/* Category Quick Pill Selector */}
-            <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 shrink-0 self-start md:self-auto">
-              <Link
-                to="/jobs/india"
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                  category === "india"
-                    ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <MapPin className="w-3.5 h-3.5" />
-                <span>India</span>
-              </Link>
-              <Link
-                to="/jobs/world"
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                  category === "world"
-                    ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <Globe className="w-3.5 h-3.5" />
-                <span>World</span>
-              </Link>
-              <Link
-                to="/jobs/remote"
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                  category === "remote"
-                    ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-2xs"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <Globe className="w-3.5 h-3.5" />
-                <span>Remote</span>
-              </Link>
+            <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
+              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden lg:block">
+                Region Filter
+              </div>
+              <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 shrink-0">
+                <Link
+                  to="/jobs/india"
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                    category === "india"
+                      ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>India</span>
+                </Link>
+                <Link
+                  to="/jobs/world"
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                    category === "world"
+                      ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>World</span>
+                </Link>
+                <Link
+                  to="/jobs/remote"
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                    category === "remote"
+                      ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Remote</span>
+                </Link>
+              </div>
             </div>
           </div>
+
+          {/* Interactive Career Retention Launchpad (4-Pillars Grid on Homepage) */}
+          {isHomePage && (
+            <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-center justify-between mb-3.5">
+                <div className="flex items-center space-x-2">
+                  <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Free Technical Career Toolkit
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
+                  Tools designed to maximize interview callbacks
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <Link
+                  to="/resume"
+                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-blue-500/50 dark:hover:border-blue-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                      1-Page & 2-Page
+                    </span>
+                  </div>
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    ATS Resume Builder
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Build ATS-optimized resumes formatted strictly for Greenhouse & Lever screeners.
+                  </p>
+                </Link>
+
+                <Link
+                  to="/ats-checker"
+                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-purple-500/50 dark:hover:border-purple-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                      Free Audit
+                    </span>
+                  </div>
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                    ATS Keyword Scanner
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Upload your resume to check keyword density, score, and missing skills.
+                  </p>
+                </Link>
+
+                <Link
+                  to="/passport"
+                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
+                      <QrCode className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                      Instant QR
+                    </span>
+                  </div>
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                    Job Seeker Passport
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Your verified technical identity. Zero recruiter spam with instant QR code.
+                  </p>
+                </Link>
+
+                <Link
+                  to="/community"
+                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-amber-500/50 dark:hover:border-amber-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
+                      <MessageSquare className="w-4 h-4" />
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                      Real OA Prep
+                    </span>
+                  </div>
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white mb-1 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                    Candidate Lounge
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Read genuine OA insights, interview round breakdowns, and salary benchmarks.
+                  </p>
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       {/* Main Content Area */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
+        {/* Retention Account Callout */}
+        {!currentUser ? (
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/80 to-purple-50/90 dark:from-blue-950/40 dark:via-indigo-950/30 dark:to-purple-950/40 border border-blue-200/70 dark:border-blue-800/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center space-x-3">
+              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Zap className="w-4 h-4 fill-white" />
+              </div>
+              <div className="text-xs">
+                <span className="font-bold text-slate-900 dark:text-white block sm:inline">
+                  Unlock Personalized Match Intelligence & Bookmark Roles
+                </span>
+                <span className="text-slate-600 dark:text-slate-300 block sm:inline sm:ml-1.5">
+                  Sign in with Google to auto-sync your resume skills and track applications.
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={loginWithGoogle}
+              className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95 shrink-0 self-start sm:self-auto"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign in with Google</span>
+            </button>
+          </div>
+        ) : (
+          <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-between text-xs text-emerald-900 dark:text-emerald-200">
+            <div className="flex items-center space-x-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>
+                Signed in as{" "}
+                <span className="font-bold">{currentUser.displayName || currentUser.email}</span>{" "}
+                • Match Intelligence & Verified Passport Active
+              </span>
+            </div>
+            <Link
+              to="/for-you"
+              className="font-bold text-emerald-700 dark:text-emerald-300 hover:underline inline-flex items-center space-x-1"
+            >
+              <span>View Matched Jobs</span>
+              <ChevronRight className="w-3 h-3" />
+            </Link>
+          </div>
+        )}
+
         <TrustBanner />
+
+        {/* 1-Click Fast Discovery Chips Bar */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span>Fast Filters:</span>
+            {(filters.experience || filters.domain || filters.workMode) && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="text-blue-600 dark:text-blue-400 hover:underline font-bold"
+              >
+                Clear all filters
+              </button>
+            )}
+          </div>
+          <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
+            <button
+              type="button"
+              onClick={() =>
+                handleFilterChange({
+                  ...filters,
+                  experience:
+                    filters.experience === "Fresher (0 - 1 Years)"
+                      ? ""
+                      : "Fresher (0 - 1 Years)",
+                })
+              }
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
+                filters.experience === "Fresher (0 - 1 Years)"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              🎓 Freshers (0-1 Yrs)
+            </button>
+
+            <Link
+              to="/jobs/remote"
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
+                category === "remote"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              🌐 100% Remote Global
+            </Link>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleFilterChange({
+                  ...filters,
+                  domain: filters.domain === "ai-ml" ? "" : "ai-ml",
+                })
+              }
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
+                filters.domain === "ai-ml"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              🤖 AI / ML & GenAI
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleFilterChange({
+                  ...filters,
+                  domain: filters.domain === "backend" ? "" : "backend",
+                })
+              }
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
+                filters.domain === "backend"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              ⚡ Distributed Backend
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleFilterChange({
+                  ...filters,
+                  domain: filters.domain === "frontend" ? "" : "frontend",
+                })
+              }
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
+                filters.domain === "frontend"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              🎨 Full Stack & React
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                handleFilterChange({
+                  ...filters,
+                  domain: filters.domain === "infra" ? "" : "infra",
+                })
+              }
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
+                filters.domain === "infra"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              ☁️ Cloud & Kubernetes
+            </button>
+
+            <Link
+              to="/job-drops"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100"
+            >
+              📦 Daily Job Drops
+            </Link>
+
+            <Link
+              to="/hiring-radar"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60 hover:bg-blue-100"
+            >
+              📡 Hiring Signal Radar
+            </Link>
+          </div>
+        </div>
 
         {/* Search & Filters */}
         <JobFilters
