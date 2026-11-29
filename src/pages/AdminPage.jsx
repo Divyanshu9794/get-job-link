@@ -63,6 +63,7 @@ import {
 import SEO from "../components/SEO";
 import AdminHiringAnalytics from "../components/AdminHiringAnalytics";
 import AdminJobStagingHub from "../components/AdminJobStagingHub";
+import AdminPageUsageAnalytics from "../components/AdminPageUsageAnalytics";
 
 const PAGE_SIZE = 50;
 
@@ -914,6 +915,18 @@ export default function AdminPage() {
           </button>
 
           <button
+            onClick={() => setAdminSection("page_usage")}
+            className={`inline-flex items-center space-x-2 text-xs font-bold px-4 py-2.5 rounded-xl transition-all ${
+              adminSection === "page_usage"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>User Page Usage ({totalUsersCount})</span>
+          </button>
+
+          <button
             onClick={() => setAdminSection("messages")}
             className={`inline-flex items-center space-x-2 text-xs font-bold px-4 py-2.5 rounded-xl transition-all ${
               adminSection === "messages"
@@ -1707,7 +1720,10 @@ export default function AdminPage() {
       ) : adminSection === "hiring_analytics" ? (
         /* HIRING RADAR & COMPANY ANALYTICS HUB */
         <AdminHiringAnalytics jobs={jobs} isAdmin={isAdmin} showToast={showToast} />
-      ) : (
+      ) : adminSection === "page_usage" ? (
+        /* USER PAGE USAGE & FEATURE ANALYTICS */
+        <AdminPageUsageAnalytics showToast={showToast} />
+      ) : adminSection === "messages" ? (
         /* DIRECT MESSAGES & INQUIRIES SECTION */
         <div className="space-y-6 animate-in fade-in">
           {/* Header Controls */}
@@ -1883,7 +1899,7 @@ export default function AdminPage() {
             </div>
           )}
         </div>
-      )}
+      ) : null}
 
       {/* SUBSCRIBERS & NOTIFICATION ALERTS DASHBOARD */}
       {adminSection === "subscribers" && (

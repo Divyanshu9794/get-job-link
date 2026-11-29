@@ -7,6 +7,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import FloatingFeedbackWidget from "./components/FloatingFeedbackWidget";
 import ErrorBoundary from "./components/ErrorBoundary";
+import PageUsageTracker from "./components/PageUsageTracker";
 
 // Critical landing page loaded synchronously for immediate render
 import JobListingPage from "./pages/JobListingPage";
@@ -56,6 +57,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <PageUsageTracker />
         <ThemeProvider>
           <ToastProvider>
             <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-150 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">

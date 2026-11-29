@@ -173,5 +173,18 @@ service cloud.firestore {
     match /staging_jobs/{stagingJobId} {
       allow read, write: if isAdmin();
     }
+
+    // 16. User Page Views & Navigation Analytics
+    match /user_page_views/{viewId} {
+      allow create: if true;
+      allow read, delete, update: if isAdmin();
+    }
+
+    // 17. Aggregated Site Page Analytics
+    match /site_page_analytics/{pageId} {
+      allow create, update: if true;
+      allow read: if true;
+      allow delete: if isAdmin();
+    }
   }
 }
