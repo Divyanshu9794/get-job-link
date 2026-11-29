@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { collection, query, where, orderBy, limit, getDocs } from "firebase/firestore";
+import { collection, query, orderBy, limit, getDocs } from "firebase/firestore";
 import {
   Trophy,
   ChevronRight,
@@ -11,6 +11,7 @@ import { db } from "../firebase";
 import SEO from "../components/SEO";
 import { isRemoteJob, isFresherJob } from "../utils/jobClassification";
 import { classifyJobDomain, TECH_DOMAINS } from "../utils/careerIntelligence";
+import { createCompanySlug } from "../utils/hiringRadarAnalytics";
 
 export default function HiringLeaderboardPage() {
   const [jobs, setJobs] = useState([]);
@@ -23,14 +24,18 @@ export default function HiringLeaderboardPage() {
     async function loadLeaderboardJobs() {
       setLoading(true);
       try {
-        const q = query(
-          collection(db, "jobs"),
-          where("createdAt", ">=", 0),
-          orderBy("createdAt", "desc"),
-          limit(250)
-        );
-        const snap = await getDocs(q);
-        const records = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        let snap = null;
+        try {
+          const q = query(
+            collection(db, "jobs"),
+            orderBy("createdAt", "desc"),
+            limit(300)
+          );
+          snap = await getDocs(q);
+        } catch {
+          snap = await getDocs(query(collection(db, "jobs"), limit(300)));
+        }
+        const records = snap?.docs?.map((d) => ({ id: d.id, ...d.data() })) || [];
         if (isMounted) setJobs(records);
       } catch (err) {
         console.error("Failed to load leaderboard data:", err);
@@ -107,7 +112,7 @@ export default function HiringLeaderboardPage() {
 
     if (filterQuery.trim()) {
       const q = filterQuery.toLowerCase();
-      return list.filter((c) => c.company.toLowerCase().includes(q));
+      return list.filter((c) => String(c.company || "").toLowerCase().includes(q));
     }
     return list;
   }, [leaderboardTab, analytics, filterQuery]);
@@ -293,7 +298,7 @@ export default function HiringLeaderboardPage() {
                         </td>
                         <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white">
                           <Link
-                            to={`/companies/${encodeURIComponent(c.company.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}`}
+                            to={`/companies/${createCompanySlug(c.company)}`}
                             className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                           >
                             {c.company}

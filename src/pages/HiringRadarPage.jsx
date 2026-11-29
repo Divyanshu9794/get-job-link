@@ -113,9 +113,9 @@ export default function HiringRadarPage() {
       const q = searchTerm.toLowerCase();
       list = list.filter(
         (c) =>
-          c.companyName.toLowerCase().includes(q) ||
-          c.topSkills?.some((s) => s.toLowerCase().includes(q)) ||
-          c.locations?.some((l) => l.toLowerCase().includes(q))
+          String(c.companyName || "").toLowerCase().includes(q) ||
+          c.topSkills?.some((s) => String(s || "").toLowerCase().includes(q)) ||
+          c.locations?.some((l) => String(l || "").toLowerCase().includes(q))
       );
     }
 
@@ -123,10 +123,10 @@ export default function HiringRadarPage() {
     if (workModeFilter !== "all") {
       list = list.filter((c) => {
         if (workModeFilter === "remote") {
-          return c.recentJobs?.some((j) => j.isRemote) || c.locations?.some((l) => l.toLowerCase().includes("remote"));
+          return c.recentJobs?.some((j) => j.isRemote) || c.locations?.some((l) => String(l || "").toLowerCase().includes("remote"));
         }
         if (workModeFilter === "hybrid") {
-          return c.locations?.some((l) => l.toLowerCase().includes("hybrid"));
+          return c.locations?.some((l) => String(l || "").toLowerCase().includes("hybrid"));
         }
         return true;
       });
@@ -135,14 +135,16 @@ export default function HiringRadarPage() {
     // Sorting
     list.sort((a, b) => {
       if (sortBy === "velocity") {
-        if (b.jobsLast7d !== a.jobsLast7d) return b.jobsLast7d - a.jobsLast7d;
-        return b.jobsLast30d - a.jobsLast30d;
+        if (b.jobsLast7d !== a.jobsLast7d) return (b.jobsLast7d || 0) - (a.jobsLast7d || 0);
+        return (b.jobsLast30d || 0) - (a.jobsLast30d || 0);
       }
       if (sortBy === "active") {
-        return b.activeJobs - a.activeJobs;
+        return (b.activeJobs || 0) - (a.activeJobs || 0);
       }
       if (sortBy === "recent") {
-        return b.lastJobAddedAt - a.lastJobAddedAt;
+        const tA = a.lastJobAddedAt?.seconds ? a.lastJobAddedAt.seconds * 1000 : (a.lastJobAddedAt || 0);
+        const tB = b.lastJobAddedAt?.seconds ? b.lastJobAddedAt.seconds * 1000 : (b.lastJobAddedAt || 0);
+        return tB - tA;
       }
       return 0;
     });

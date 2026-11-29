@@ -181,7 +181,7 @@ export default function JobListingPage() {
       const inCompany = job.company?.toLowerCase().includes(q);
       const inLocation = job.location?.toLowerCase().includes(q);
       const inSkills = Array.isArray(job.skills)
-        ? job.skills.some((s) => s.toLowerCase().includes(q))
+        ? job.skills.some((s) => String(s || "").toLowerCase().includes(q))
         : typeof job.skills === "string" && job.skills.toLowerCase().includes(q);
       const inDesc = (job.jd || job.description || "").toLowerCase().includes(q);
 

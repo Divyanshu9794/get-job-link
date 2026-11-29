@@ -21,10 +21,12 @@ export default function CareerGuidesPage() {
   const filteredGuides = useMemo(() => {
     return CAREER_GUIDES.filter((guide) => {
       const matchesCategory = selectedCategory === "All" || guide.category === selectedCategory;
+      const q = searchTerm.toLowerCase().trim();
       const matchesSearch =
-        guide.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        guide.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        guide.tags.some((t) => t.toLowerCase().includes(searchTerm.toLowerCase()));
+        !q ||
+        guide.title.toLowerCase().includes(q) ||
+        guide.description.toLowerCase().includes(q) ||
+        guide.tags?.some((t) => String(t || "").toLowerCase().includes(q));
       return matchesCategory && matchesSearch;
     });
   }, [selectedCategory, searchTerm]);

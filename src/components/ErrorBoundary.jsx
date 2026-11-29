@@ -16,6 +16,12 @@ export default class ErrorBoundary extends React.Component {
   }
 
   handleReload = () => {
+    try {
+      sessionStorage.removeItem("gjl_companies_jobs_cache");
+      sessionStorage.removeItem("gjl_foryou_jobs_cache");
+    } catch {
+      // ignore
+    }
     this.setState({ hasError: false, error: null });
     window.location.reload();
   };

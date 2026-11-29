@@ -136,10 +136,11 @@ export default function CompaniesDirectoryPage() {
   }, [jobs]);
 
   const filteredCompanies = useMemo(() => {
+    const term = searchTerm.toLowerCase().trim();
     return companies.filter((c) => {
       const matchSearch =
-        !searchTerm.trim() ||
-        c.name.toLowerCase().includes(searchTerm.toLowerCase().trim());
+        !term ||
+        String(c.name || "").toLowerCase().includes(term);
       const matchDomain =
         selectedDomain === "all" || c.domains.has(selectedDomain);
       return matchSearch && matchDomain;

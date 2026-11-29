@@ -70,7 +70,17 @@ export default function CompanyIntelligencePage() {
             });
             setCompanyJobs(cachedMatched);
             const fullAgg = processHiringRadarData(cachedMatched);
-            const derived = fullAgg.companyDict[companySlug] || fullAgg.companies[0];
+            const derived =
+              (fullAgg?.companyDict && fullAgg.companyDict[companySlug]) ||
+              fullAgg?.companies?.find((c) => c.slug === companySlug) ||
+              fullAgg?.companies?.[0] || {
+                companyName: cachedMatched[0]?.company || companySlug.replace(/-/g, " "),
+                slug: companySlug,
+                activeJobs: cachedMatched.length,
+                locations: Array.from(new Set(cachedMatched.map((j) => j.location).filter(Boolean))),
+                topSkills: [],
+                recentJobs: cachedMatched,
+              };
             if (derived) {
               setCompany(derived);
               setLoading(false);
@@ -155,7 +165,17 @@ export default function CompanyIntelligencePage() {
               setCompanyJobs(matchedJobs);
               if (!compData) {
                 const fullAgg = processHiringRadarData(matchedJobs);
-                const derived = fullAgg.companyDict[companySlug] || fullAgg.companies[0];
+                const derived =
+                  (fullAgg?.companyDict && fullAgg.companyDict[companySlug]) ||
+                  fullAgg?.companies?.find((c) => c.slug === companySlug) ||
+                  fullAgg?.companies?.[0] || {
+                    companyName: matchedJobs[0]?.company || companySlug.replace(/-/g, " "),
+                    slug: companySlug,
+                    activeJobs: matchedJobs.length,
+                    locations: Array.from(new Set(matchedJobs.map((j) => j.location).filter(Boolean))),
+                    topSkills: [],
+                    recentJobs: matchedJobs,
+                  };
                 setCompany(derived);
               }
             } else if (!compData && !hasLoadedFromCache) {
