@@ -50,6 +50,37 @@ const POPULAR_LOCATIONS = [
   "Remote",
 ];
 
+function mergeCustomItems(existing, rawInput, knownOptions = []) {
+  const parts = String(rawInput || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (parts.length === 0) return existing;
+
+  const next = [...existing];
+  for (const part of parts) {
+    const matchedKnown = knownOptions.find(
+      (opt) => opt.toLowerCase() === part.toLowerCase()
+    );
+    const canonical = matchedKnown || part;
+    const alreadyExists = next.some(
+      (item) => item.toLowerCase() === canonical.toLowerCase()
+    );
+    if (!alreadyExists) {
+      next.push(canonical);
+    }
+  }
+  return next;
+}
+
+function combineOptionsWithCustom(popularList, selectedList) {
+  const customItems = (selectedList || []).filter(
+    (item) => !popularList.some((pop) => pop.toLowerCase() === item.toLowerCase())
+  );
+  return [...popularList, ...customItems];
+}
+
 export default function PreferencesModal({ isOpen, onClose, onSaved }) {
   const { currentUser, userProfile, updateUserProfile } = useAuth();
   const { showToast } = useToast();
@@ -92,44 +123,60 @@ export default function PreferencesModal({ isOpen, onClose, onSaved }) {
   if (!isOpen) return null;
 
   const toggleArrayItem = (setter, item) => {
-    setter((prev) =>
-      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]
-    );
+    setter((prev) => {
+      const exists = prev.some((i) => i.toLowerCase() === item.toLowerCase());
+      return exists
+        ? prev.filter((i) => i.toLowerCase() !== item.toLowerCase())
+        : [...prev, item];
+    });
   };
 
   const handleAddCustomRole = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!roleInput.trim()) return;
-    if (!roles.includes(roleInput.trim())) {
-      setRoles([...roles, roleInput.trim()]);
-    }
+    setRoles((prev) => mergeCustomItems(prev, roleInput, POPULAR_ROLES));
     setRoleInput("");
   };
 
   const handleAddCustomSkill = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!skillInput.trim()) return;
-    if (!skills.includes(skillInput.trim())) {
-      setSkills([...skills, skillInput.trim()]);
-    }
+    setSkills((prev) => mergeCustomItems(prev, skillInput, POPULAR_SKILLS));
     setSkillInput("");
   };
 
   const handleAddCustomLocation = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!locationInput.trim()) return;
-    if (!locations.includes(locationInput.trim())) {
-      setLocations([...locations, locationInput.trim()]);
-    }
+    setLocations((prev) => mergeCustomItems(prev, locationInput, POPULAR_LOCATIONS));
     setLocationInput("");
   };
 
   const handleSave = async () => {
     setSaving(true);
+
+    // Flush any unsubmitted text typed into the inputs before saving
+    const finalRoles = mergeCustomItems(roles, roleInput, POPULAR_ROLES);
+    const finalSkills = mergeCustomItems(skills, skillInput, POPULAR_SKILLS);
+    const finalLocations = mergeCustomItems(locations, locationInput, POPULAR_LOCATIONS);
+
+    if (roleInput.trim()) {
+      setRoles(finalRoles);
+      setRoleInput("");
+    }
+    if (skillInput.trim()) {
+      setSkills(finalSkills);
+      setSkillInput("");
+    }
+    if (locationInput.trim()) {
+      setLocations(finalLocations);
+      setLocationInput("");
+    }
+
     const prefsData = {
-      preferredRoles: roles,
-      skills,
-      preferredLocations: locations,
+      preferredRoles: finalRoles,
+      skills: finalSkills,
+      preferredLocations: finalLocations,
       experienceLevel,
       workMode,
       jobType,
@@ -196,12 +243,21 @@ export default function PreferencesModal({ isOpen, onClose, onSaved }) {
         <div className="space-y-5 text-xs">
           {/* 1. Target Roles */}
           <div className="space-y-2">
-            <label className="block font-bold text-slate-800 dark:text-slate-200">
-              Target Job Roles (Select or type custom)
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block font-bold text-slate-800 dark:text-slate-200">
+                Target Job Roles (Select or type custom)
+              </label>
+              {roles.length > 0 && (
+                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400">
+                  {roles.length} selected
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
-              {POPULAR_ROLES.map((role) => {
-                const isSelected = roles.includes(role);
+              {combineOptionsWithCustom(POPULAR_ROLES, roles).map((role) => {
+                const isSelected = roles.some(
+                  (r) => r.toLowerCase() === role.toLowerCase()
+                );
                 return (
                   <button
                     key={role}
@@ -218,32 +274,53 @@ export default function PreferencesModal({ isOpen, onClose, onSaved }) {
                 );
               })}
             </div>
-            <form onSubmit={handleAddCustomRole} className="flex gap-2 pt-1">
+            <div className="flex gap-2 pt-1">
               <input
                 type="text"
                 placeholder="Add other role (e.g. AI Engineer)..."
                 value={roleInput}
                 onChange={(e) => setRoleInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddCustomRole();
+                  }
+                }}
                 className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs"
               />
               <button
-                type="submit"
-                className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold border border-slate-200 dark:border-slate-700 flex items-center space-x-1"
+                type="button"
+                onClick={handleAddCustomRole}
+                disabled={!roleInput.trim()}
+                className={`px-3 py-2 rounded-xl font-bold border flex items-center space-x-1 transition-colors ${
+                  roleInput.trim()
+                    ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                }`}
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
               </button>
-            </form>
+            </div>
           </div>
 
           {/* 2. Top Skills */}
           <div className="space-y-2">
-            <label className="block font-bold text-slate-800 dark:text-slate-200">
-              Technical Skills &amp; Stack
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block font-bold text-slate-800 dark:text-slate-200">
+                Technical Skills &amp; Stack
+              </label>
+              {skills.length > 0 && (
+                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  {skills.length} selected
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
-              {POPULAR_SKILLS.map((skill) => {
-                const isSelected = skills.includes(skill);
+              {combineOptionsWithCustom(POPULAR_SKILLS, skills).map((skill) => {
+                const isSelected = skills.some(
+                  (s) => s.toLowerCase() === skill.toLowerCase()
+                );
                 return (
                   <button
                     key={skill}
@@ -260,22 +337,34 @@ export default function PreferencesModal({ isOpen, onClose, onSaved }) {
                 );
               })}
             </div>
-            <form onSubmit={handleAddCustomSkill} className="flex gap-2 pt-1">
+            <div className="flex gap-2 pt-1">
               <input
                 type="text"
                 placeholder="Add custom skill (e.g. Flutter, Golang)..."
                 value={skillInput}
                 onChange={(e) => setSkillInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddCustomSkill();
+                  }
+                }}
                 className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs"
               />
               <button
-                type="submit"
-                className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold border border-slate-200 dark:border-slate-700 flex items-center space-x-1"
+                type="button"
+                onClick={handleAddCustomSkill}
+                disabled={!skillInput.trim()}
+                className={`px-3 py-2 rounded-xl font-bold border flex items-center space-x-1 transition-colors ${
+                  skillInput.trim()
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                }`}
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
               </button>
-            </form>
+            </div>
           </div>
 
           {/* 3. Experience & Job Type */}
@@ -330,12 +419,21 @@ export default function PreferencesModal({ isOpen, onClose, onSaved }) {
 
           {/* 4. Preferred Locations */}
           <div className="space-y-2">
-            <label className="block font-bold text-slate-800 dark:text-slate-200">
-              Preferred Locations
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block font-bold text-slate-800 dark:text-slate-200">
+                Preferred Locations
+              </label>
+              {locations.length > 0 && (
+                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                  {locations.length} selected
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
-              {POPULAR_LOCATIONS.map((loc) => {
-                const isSelected = locations.includes(loc);
+              {combineOptionsWithCustom(POPULAR_LOCATIONS, locations).map((loc) => {
+                const isSelected = locations.some(
+                  (l) => l.toLowerCase() === loc.toLowerCase()
+                );
                 return (
                   <button
                     key={loc}
@@ -352,21 +450,34 @@ export default function PreferencesModal({ isOpen, onClose, onSaved }) {
                 );
               })}
             </div>
-            <form onSubmit={handleAddCustomLocation} className="flex gap-2 pt-1">
+            <div className="flex gap-2 pt-1">
               <input
                 type="text"
                 placeholder="Or add another location/city..."
                 value={locationInput}
                 onChange={(e) => setLocationInput(e.target.value)}
-                className="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddCustomLocation();
+                  }
+                }}
+                className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 text-xs"
               />
               <button
-                type="submit"
-                className="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold"
+                type="button"
+                onClick={handleAddCustomLocation}
+                disabled={!locationInput.trim()}
+                className={`px-3 py-2 rounded-xl font-bold border flex items-center space-x-1 transition-colors ${
+                  locationInput.trim()
+                    ? "bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                }`}
               >
-                Add
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add</span>
               </button>
-            </form>
+            </div>
           </div>
         </div>
 
