@@ -9,15 +9,18 @@ export default function SEO({
   description,
   canonicalUrl,
   ogType = "website",
+  ogImage = "https://getjoblink.in/logo.jpeg",
   noIndex = false,
   jsonLd = null,
 }) {
   const fullTitle = title
-    ? `${title} | GetJobLink`
-    : "GetJobLink | Clean Daily Tech Jobs & Verified Career Portals";
+    ? /getjoblink/i.test(title)
+      ? title
+      : `${title} | GetJobLink`
+    : "Verified Daily Tech Jobs & ATS Career Tools | GetJobLink";
 
   const defaultDescription =
-    "Verified daily tech jobs across India and worldwide. 100% direct company application links with free ATS resume score evaluations and role-specific career guides.";
+    "Verified daily tech jobs in India & worldwide. Apply via 100% direct company links, plus free ATS resume score checks and engineering guides.";
 
   const metaDesc = description || defaultDescription;
   const canonical = canonicalUrl
@@ -46,10 +49,12 @@ export default function SEO({
     setMetaTag("property", "og:description", metaDesc);
     setMetaTag("property", "og:type", ogType);
     setMetaTag("property", "og:url", canonical);
+    setMetaTag("property", "og:image", ogImage);
     setMetaTag("property", "og:site_name", "GetJobLink");
     setMetaTag("name", "twitter:card", "summary_large_image");
     setMetaTag("name", "twitter:title", fullTitle);
     setMetaTag("name", "twitter:description", metaDesc);
+    setMetaTag("name", "twitter:image", ogImage);
 
     // Robots meta tag
     if (noIndex) {
@@ -86,7 +91,7 @@ export default function SEO({
       const existing = document.getElementById("page-json-ld");
       if (existing) existing.remove();
     };
-  }, [fullTitle, metaDesc, canonical, ogType, noIndex, jsonLd]);
+  }, [fullTitle, metaDesc, canonical, ogType, ogImage, noIndex, jsonLd]);
 
   return null;
 }

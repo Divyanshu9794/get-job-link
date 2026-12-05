@@ -577,9 +577,9 @@ export default function JobListingPage() {
         badge: "770+ Direct ATS Openings",
         description:
           "Direct official application links to Greenhouse, Lever, and Workday postings. Zero recruiter middlemen, automated resume skill matching, and free developer career tools.",
-        seoTitle: "GetJobLink — Verified Tech Jobs, ATS Resume Builder & Career Intelligence",
+        seoTitle: "Verified Daily Tech Jobs & ATS Career Tools",
         seoDesc:
-          "Discover daily verified tech jobs, AI resume matching, 1-page & 2-page ATS resume builder, free ATS keyword scanner, and direct employer application links.",
+          "Verified daily tech jobs in India & worldwide. Apply via 100% direct company links, plus free ATS resume score checks and engineering guides.",
         canonical: "/",
       };
     }

@@ -185,24 +185,44 @@ function formatInline(str) {
 function renderPage({ title, description, canonicalUrl, bodyHtml, jsonLd }) {
   let html = baseTemplate;
 
-  // Replace Title
+  // Replace Title & Social Titles
   if (title) {
     html = html.replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
+    html = html.replace(
+      /<meta\s+property="og:title"\s+content=".*?"\s*\/?>/,
+      `<meta property="og:title" content="${escapeHtml(title)}" />`
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:title"\s+content=".*?"\s*\/?>/,
+      `<meta name="twitter:title" content="${escapeHtml(title)}" />`
+    );
   }
 
-  // Replace Description
+  // Replace Description & Social Descriptions
   if (description) {
     html = html.replace(
       /<meta\s+name="description"\s+content=".*?"\s*\/?>/,
       `<meta name="description" content="${escapeHtml(description)}" />`
     );
+    html = html.replace(
+      /<meta\s+property="og:description"\s+content=".*?"\s*\/?>/,
+      `<meta property="og:description" content="${escapeHtml(description)}" />`
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:description"\s+content=".*?"\s*\/?>/,
+      `<meta name="twitter:description" content="${escapeHtml(description)}" />`
+    );
   }
 
-  // Replace Canonical Link
+  // Replace Canonical & Social URL
   if (canonicalUrl) {
     html = html.replace(
       /<link\s+rel="canonical"\s+href=".*?"\s*\/?>/,
       `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`
+    );
+    html = html.replace(
+      /<meta\s+property="og:url"\s+content=".*?"\s*\/?>/,
+      `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`
     );
   }
 
@@ -374,8 +394,8 @@ console.log("🚀 Starting GetJobLink Pre-rendering for SEO & AdSense...");
   };
 
   const rendered = renderPage({
-    title: "GetJobLink | Clean Daily Tech Jobs, Salary Benchmarks & Career Roadmaps",
-    description: "Verified daily tech jobs across India and worldwide. 100% direct company application links with free ATS resume score evaluations and authoritative career guides.",
+    title: "Verified Daily Tech Jobs & ATS Career Tools | GetJobLink",
+    description: "Verified daily tech jobs in India & worldwide. Apply via 100% direct company links, plus free ATS resume score checks and engineering guides.",
     canonicalUrl: "https://getjoblink.in/",
     bodyHtml: homepageHtml,
     jsonLd: faqJsonLd
