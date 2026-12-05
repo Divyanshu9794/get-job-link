@@ -17,6 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CAREER_GUIDES } from "../src/data/careerGuidesData.js";
 import { BENCHMARK_ROLES } from "../src/data/salaryBenchmarkData.js";
+import { SEO_CATEGORIES } from "../src/data/seoCategories.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -394,11 +395,34 @@ console.log("🚀 Starting GetJobLink Pre-rendering for SEO & AdSense...");
   };
 
   const rendered = renderPage({
-    title: "Verified Daily Tech Jobs & ATS Career Tools | GetJobLink",
-    description: "Verified daily tech jobs in India & worldwide. Apply via 100% direct company links, plus free ATS resume score checks and engineering guides.",
+    title: "Verified Daily Tech Jobs in India & Remote | GetJobLink",
+    description: "Find verified daily tech jobs in India, remote, and worldwide. Apply via 100% direct company ATS links, plus free ATS resume checks and roadmaps.",
     canonicalUrl: "https://getjoblink.in/",
     bodyHtml: homepageHtml,
-    jsonLd: faqJsonLd
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        faqJsonLd,
+        {
+          "@type": "WebSite",
+          "@id": "https://getjoblink.in/#website",
+          url: "https://getjoblink.in",
+          name: "GetJobLink",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://getjoblink.in/jobs/india?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://getjoblink.in/#organization",
+          name: "GetJobLink",
+          url: "https://getjoblink.in",
+          logo: "https://getjoblink.in/logo.jpeg"
+        }
+      ]
+    }
   });
 
   fs.writeFileSync(templatePath, rendered, "utf-8");
@@ -981,5 +1005,87 @@ TRUST_PAGES.forEach((tp) => {
 writeStaticFile("privacy-policy/index.html", fs.readFileSync(path.join(DIST_DIR, "privacy/index.html"), "utf-8"));
 writeStaticFile("terms-and-conditions/index.html", fs.readFileSync(path.join(DIST_DIR, "terms/index.html"), "utf-8"));
 writeStaticFile("typing-test/index.html", fs.readFileSync(path.join(DIST_DIR, "typing-speed-test/index.html"), "utf-8"));
+
+// 6. Pre-render Primary Regional Feeds & Programmatic SEO Category Hubs
+const CORE_FEEDS = [
+  {
+    route: "jobs/india",
+    title: "Indian Tech Jobs | Verified Daily Openings in Bengaluru, Hyderabad & NCR | GetJobLink",
+    description: "Discover daily verified tech jobs across India's top tech hubs. Direct ATS application links to startups, MNCs, and GCCs with zero application fees.",
+    heading: "Indian Tech Jobs — Verified Direct ATS Openings",
+    intro: "Direct company career requisitions across Bengaluru, Hyderabad, Pune, Delhi NCR, and Chennai with 100% direct official apply links and zero recruiter middlemen.",
+  },
+  {
+    route: "jobs/remote",
+    title: "Remote Tech Jobs Worldwide | Verified Work-From-Anywhere Roles | GetJobLink",
+    description: "Curated 100% remote software developer and engineering positions. Direct company application links for distributed teams with global pay.",
+    heading: "100% Remote Software Engineering Jobs Worldwide",
+    intro: "Explore distributed and work-from-anywhere engineering roles across startups and global technology companies hiring directly via official ATS portals.",
+  },
+  {
+    route: "jobs/world",
+    title: "International Tech Jobs | Global Software Engineering Roles | GetJobLink",
+    description: "Verified international software engineering opportunities across US, UK, Europe, Canada & Singapore with direct employer application links.",
+    heading: "International & Worldwide Software Engineering Jobs",
+    intro: "Direct official career links to international technology positions across North America, Europe, and APAC.",
+  },
+];
+
+CORE_FEEDS.forEach((feed) => {
+  const html = `
+    <main class="max-w-6xl mx-auto px-6 py-12 space-y-6">
+      <nav aria-label="Breadcrumb" class="text-xs text-slate-500"><a href="/">Home</a> &rsaquo; <span>${escapeHtml(feed.heading)}</span></nav>
+      <h1 class="text-3xl font-black text-slate-900 dark:text-white">${escapeHtml(feed.heading)}</h1>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(feed.intro)}</p>
+      <div class="flex flex-wrap gap-2 pt-2 text-xs">
+        <a href="/jobs/fresher" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">Fresher SDE Jobs</a>
+        <a href="/jobs/software-engineer" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">Software Engineer</a>
+        <a href="/jobs/full-stack-developer" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">Full-Stack Developer</a>
+        <a href="/jobs/remote" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">Remote Jobs</a>
+        <a href="/ats-checker" class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950 font-bold text-blue-700">ATS Score Evaluator</a>
+      </div>
+    </main>
+  `;
+  const rendered = renderPage({
+    title: feed.title,
+    description: feed.description,
+    canonicalUrl: `https://getjoblink.in/${feed.route}`,
+    bodyHtml: html,
+  });
+  writeStaticFile(`${feed.route}/index.html`, rendered);
+});
+
+Object.values(SEO_CATEGORIES).forEach((cat) => {
+  const relatedLinks = (cat.relatedSlugs || [])
+    .map((s) => SEO_CATEGORIES[s])
+    .filter(Boolean)
+    .map((r) => `<a href="/jobs/${escapeHtml(r.slug)}" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs">${escapeHtml(r.shortLabel)}</a>`)
+    .join("");
+
+  const html = `
+    <main class="max-w-6xl mx-auto px-6 py-12 space-y-6">
+      <nav aria-label="Breadcrumb" class="text-xs text-slate-500"><a href="/">Home</a> &rsaquo; <a href="/jobs/india">Jobs</a> &rsaquo; <span>${escapeHtml(cat.shortLabel)}</span></nav>
+      <h1 class="text-3xl font-black text-slate-900 dark:text-white">${escapeHtml(cat.heading)}</h1>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(cat.intro)}</p>
+      <div class="flex flex-wrap gap-2">${cat.topSkills.map((s) => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">${escapeHtml(s)}</span>`).join("")}</div>
+      <div class="flex flex-wrap gap-2 pt-4">${relatedLinks}</div>
+    </main>
+  `;
+
+  const rendered = renderPage({
+    title: /getjoblink/i.test(cat.title) ? cat.title : `${cat.title} | GetJobLink`,
+    description: cat.metaDescription,
+    canonicalUrl: `https://getjoblink.in/jobs/${cat.slug}`,
+    bodyHtml: html,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: cat.heading,
+      description: cat.metaDescription,
+      url: `https://getjoblink.in/jobs/${cat.slug}`,
+    },
+  });
+  writeStaticFile(`jobs/${cat.slug}/index.html`, rendered);
+});
 
 console.log("✨ Pre-rendering successfully completed for all pages!");

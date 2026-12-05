@@ -272,6 +272,8 @@ export default function Navbar() {
               <img
                 src={logoImg}
                 alt="GetJobLink Logo"
+                width="32"
+                height="32"
                 className="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 dark:border-slate-700 group-hover:scale-105 transition-transform"
               />
               <div className="flex flex-col">

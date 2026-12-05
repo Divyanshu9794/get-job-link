@@ -255,6 +255,7 @@ export default function ForYouFeedPage() {
         title="For You: Personalized Tech Job Feed"
         description="Personalized tech job recommendations tailored to your skills, experience level, and preferred roles. 100% verified direct links with transparent match scores."
         canonicalUrl="/for-you"
+        noIndex={true}
       />
 
       {/* Hero Preferences Header */}

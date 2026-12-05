@@ -10,7 +10,6 @@ Allow: /
 
 User-agent: *
 Allow: /
-Allow: /for-you
 Allow: /jobs/
 Allow: /jobs/india
 Allow: /jobs/world
@@ -39,19 +38,24 @@ Allow: /terms-and-conditions
 Allow: /disclaimer
 Allow: /editorial-policy
 
-# Disallow private user accounts and admin dashboard
+# Disallow private user accounts, personalized feeds, and admin dashboard
 Disallow: /admin
 Disallow: /admin/
 Disallow: /profile
 Disallow: /profile/
 Disallow: /alerts
 Disallow: /unsubscribe
+Disallow: /for-you
 
-# Disallow deep internal query parameter combinations to prevent duplicate crawl loops
+# Disallow deep internal query parameter & tracking variations to prevent duplicate crawl loops
 Disallow: /*?*q=
 Disallow: /*?*exp=
+Disallow: /*?*type=
 Disallow: /*?*mode=
 Disallow: /*?*country=
 Disallow: /*?*domain=
+Disallow: /*?*date=
+Disallow: /*?*sort=
+Disallow: /*?*utm_
 
 Sitemap: https://getjoblink.in/sitemap.xml

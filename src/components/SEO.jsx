@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { normalizeCanonicalUrl } from "../utils/seoHelpers";
 
 /**
  * Lightweight, robust SEO component for React 19 SPAs.
@@ -17,17 +18,15 @@ export default function SEO({
     ? /getjoblink/i.test(title)
       ? title
       : `${title} | GetJobLink`
-    : "Verified Daily Tech Jobs & ATS Career Tools | GetJobLink";
+    : "Verified Daily Tech Jobs in India & Remote | GetJobLink";
 
   const defaultDescription =
     "Verified daily tech jobs in India & worldwide. Apply via 100% direct company links, plus free ATS resume score checks and engineering guides.";
 
   const metaDesc = description || defaultDescription;
-  const canonical = canonicalUrl
-    ? `https://getjoblink.in${canonicalUrl}`
-    : typeof window !== "undefined"
-    ? `https://getjoblink.in${window.location.pathname}`
-    : "https://getjoblink.in";
+  const fallbackPathname =
+    typeof window !== "undefined" ? window.location.pathname : "/";
+  const canonical = normalizeCanonicalUrl(canonicalUrl, fallbackPathname);
 
   useEffect(() => {
     // 1. Update document title

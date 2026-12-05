@@ -23,6 +23,7 @@ import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import SEO from "../components/SEO";
+import { trackCreateJobAlert } from "../utils/gaAnalytics";
 
 export default function JobAlertsPage() {
   const { currentUser } = useAuth();
@@ -156,6 +157,9 @@ export default function JobAlertsPage() {
     }
 
     setSubmitting(false);
+    if (!editingAlert) {
+      trackCreateJobAlert(formData.role || formData.title, formData.frequency);
+    }
     showToast(editingAlert ? "Job alert updated!" : "New job alert created!");
     setModalOpen(false);
     setEditingAlert(null);
@@ -251,6 +255,7 @@ export default function JobAlertsPage() {
         title="Smart Job Alerts: Realtime Tech Opportunities"
         description="Never miss matching software engineer and developer openings. Create personalized job alerts by role, skills, location, and experience with zero recruiter spam."
         canonicalUrl="/alerts"
+        noIndex={true}
       />
 
       {/* Header */}

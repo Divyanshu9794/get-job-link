@@ -304,12 +304,59 @@ export function isFresherExperience(rawExp) {
   );
 }
 
+const SENIOR_TITLE_GUARD =
+  /\b(senior|sr\.?|staff|principal|lead|architect|director|manager|head of|vp|vice president|distinguished|fellow|iii|iv)\b/i;
+
 /**
  * Checks whether a job object denotes a fresher / entry-level position.
+ * Guards against senior/principal titles accidentally tagged with ambiguous default experience.
  */
 export function isFresherJob(job) {
   if (!job) return false;
+  if (SENIOR_TITLE_GUARD.test(String(job.title || ""))) {
+    return false;
+  }
   return isFresherExperience(job.experience);
+}
+
+/**
+ * Validates that a job record has genuine minimum fields and a safe direct HTTP(S) apply URL.
+ */
+export function isValidDirectApplyUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed === "#" || /^javascript:|^data:|^vbscript:/i.test(trimmed)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+    if (!["http:", "https:"].includes(parsed.protocol)) return false;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || !host.includes(".") || host === "example.com" || host === "localhost") {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function validateJobRecord(job) {
+  const errors = [];
+  if (!job || typeof job !== "object") {
+    return { valid: false, errors: ["Invalid job payload"] };
+  }
+  if (!String(job.title || "").trim() || String(job.title).trim().length < 2) {
+    errors.push("Job title is required.");
+  }
+  if (!String(job.company || "").trim() || String(job.company).trim().length < 2) {
+    errors.push("Company name is required.");
+  }
+  const applyUrl = job.url || job.applyUrl || job.applicationUrl || "";
+  if (!isValidDirectApplyUrl(applyUrl)) {
+    errors.push("Valid direct HTTP/HTTPS company application URL is required.");
+  }
+  return { valid: errors.length === 0, errors };
 }
 
 /**

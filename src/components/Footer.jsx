@@ -22,6 +22,9 @@ export default function Footer() {
               <img
                 src={logoImg}
                 alt="GetJobLink Logo"
+                width="36"
+                height="36"
+                loading="lazy"
                 className="w-9 h-9 object-contain rounded-xl border border-slate-700 shadow-xs"
               />
               <span className="text-xl font-black tracking-tight text-white">
@@ -222,13 +225,28 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/jobs/full-stack-developer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
+                  Full-Stack Engineer Jobs
+                </Link>
+              </li>
+              <li>
                 <Link to="/jobs/backend-developer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Backend Engineer Jobs
                 </Link>
               </li>
               <li>
+                <Link to="/jobs/java-developer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
+                  Java &amp; Spring Boot Jobs
+                </Link>
+              </li>
+              <li>
                 <Link to="/jobs/python-developer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Python Developer Jobs
+                </Link>
+              </li>
+              <li>
+                <Link to="/jobs/devops-engineer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
+                  DevOps &amp; SRE Jobs
                 </Link>
               </li>
               <li>

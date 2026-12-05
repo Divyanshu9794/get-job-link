@@ -26,7 +26,7 @@ import {
   Send,
   X,
 } from "lucide-react";
-import { doc, getDoc, collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getDocs, collection, query, orderBy, limit, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import {
   isRemoteJob,
@@ -37,7 +37,6 @@ import {
   getJobDescription,
   getJobSkills,
   formatDisplaySalary,
-  getJobTimestamp,
 } from "../utils/jobClassification";
 import {
   getRoleSpecificAtsTips,
@@ -56,7 +55,14 @@ import {
   trackApplyClick,
   trackSaveJob,
   trackAtsCheckerUsage,
+  trackReturnToJob,
+  trackResumeUpload,
 } from "../utils/gaAnalytics";
+import {
+  buildJobPostingJsonLd,
+  buildBreadcrumbJsonLd,
+  isJobExpired,
+} from "../utils/seoHelpers";
 
 export default function JobDetailPage() {
   const { jobId } = useParams();
@@ -71,6 +77,7 @@ export default function JobDetailPage() {
   } = useAuth();
 
   const [job, setJob] = useState(null);
+  const [relatedJobs, setRelatedJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -105,6 +112,32 @@ export default function JobDetailPage() {
           const loadedJob = { id: docSnap.id, ...docSnap.data() };
           setJob(loadedJob);
           trackJobDetailView(loadedJob);
+
+          // Fetch related active jobs for internal linking
+          try {
+            const relQ = query(
+              collection(db, "jobs"),
+              orderBy("createdAt", "desc"),
+              limit(25)
+            );
+            const relSnap = await getDocs(relQ);
+            if (isMounted) {
+              const targetIsRemote = isRemoteJob(loadedJob);
+              const targetCat = String(loadedJob.category || "").toLowerCase();
+              const candidates = relSnap.docs
+                .map((d) => ({ id: d.id, ...d.data() }))
+                .filter((r) => r.id !== loadedJob.id && !isJobExpired(r))
+                .filter((r) => {
+                  if (targetIsRemote) return isRemoteJob(r);
+                  if (targetCat) return String(r.category || "").toLowerCase() === targetCat;
+                  return true;
+                })
+                .slice(0, 4);
+              setRelatedJobs(candidates);
+            }
+          } catch {
+            // Non-blocking related jobs fetch
+          }
         } else {
           setError("Job listing not found or no longer active.");
         }
@@ -208,6 +241,8 @@ export default function JobDetailPage() {
 
     setExtractingPdf(true);
     try {
+      const ext = file?.name?.split(".").pop()?.toLowerCase() || "pdf";
+      trackResumeUpload(ext, "job_detail");
       const text = await extractPdfText(file);
       setResumeText(text);
       setUsingDefaultResume(false);
@@ -305,55 +340,70 @@ export default function JobDetailPage() {
   const isRemote = job ? isRemoteJob(job) : false;
   const description = job ? getJobDescription(job) : "";
 
-  // Schema.org JobPosting Structured Data
-  const jobPostingJsonLd = useMemo(() => {
-    if (!job) return null;
-    return {
-      "@context": "https://schema.org",
-      "@type": "JobPosting",
-      title: job.title || "Software Engineering Role",
-      description: description.replace(/<[^>]*>/g, ""),
-      datePosted: (() => {
-        if (job.date) return job.date;
-        const ts = getJobTimestamp(job);
-        if (ts) {
-          try {
-            return new Date(ts).toISOString().split("T")[0];
-          } catch {
-            return "2026-01-01";
-          }
-        }
-        return "2026-01-01";
-      })(),
-      employmentType:
-        job.jobType?.toUpperCase() === "INTERNSHIP"
-          ? "INTERN"
-          : job.jobType?.toUpperCase() === "CONTRACT"
-          ? "CONTRACTOR"
-          : "FULL_TIME",
-      hiringOrganization: {
-        "@type": "Organization",
-        name: job.company || "Direct Employer",
-        sameAs: "https://getjoblink.in",
-      },
-      jobLocation: {
-        "@type": "Place",
-        address: {
-          "@type": "PostalAddress",
-          addressLocality: job.location || "Bengaluru",
-          addressCountry: "IN",
-        },
-      },
-      jobLocationType: isRemote ? "TELECOMMUTE" : undefined,
-      applicantLocationRequirements: isRemote
-        ? {
-            "@type": "Country",
-            name: "India",
-          }
-        : undefined,
-      directApply: true,
+  // Track when user returns to job tab after applying externally
+  useEffect(() => {
+    if (!job?.id) return;
+    let appliedTs = null;
+    const handleApplyMark = (e) => {
+      if (e?.detail?.jobId === job.id) {
+        appliedTs = Date.now();
+      }
     };
-  }, [job, description, isRemote]);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible" && appliedTs) {
+        const awaySec = Math.round((Date.now() - appliedTs) / 1000);
+        if (awaySec >= 2) {
+          trackReturnToJob(job, awaySec);
+          appliedTs = null;
+        }
+      }
+    };
+    window.addEventListener("gjl_post_apply_nudge", handleApplyMark);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("gjl_post_apply_nudge", handleApplyMark);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [job]);
+
+  // Schema.org JobPosting + BreadcrumbList Structured Data (omits JobPosting for expired/invalid roles)
+  const expired = useMemo(() => (job ? isJobExpired(job) : false), [job]);
+
+  const jobDetailJsonLd = useMemo(() => {
+    if (!job) return null;
+    const categoryLabel = isRemote
+      ? "Remote Tech Jobs"
+      : String(job.category || "").toLowerCase() === "world"
+      ? "International Jobs"
+      : "India Tech Jobs";
+    const categoryUrl = isRemote
+      ? "/jobs/remote"
+      : String(job.category || "").toLowerCase() === "world"
+      ? "/jobs/world"
+      : "/jobs/india";
+
+    const breadcrumb = buildBreadcrumbJsonLd([
+      { name: "Home", url: "/" },
+      { name: categoryLabel, url: categoryUrl },
+      { name: job.title || "Job Details", url: `/job/${job.id}` },
+    ]);
+
+    const jobPosting = expired
+      ? null
+      : buildJobPostingJsonLd(job, {
+          isRemote,
+          description,
+          applyUrl: getApplyUrl(job),
+        });
+
+    if (jobPosting && breadcrumb) {
+      return {
+        "@context": "https://schema.org",
+        "@graph": [jobPosting, breadcrumb],
+      };
+    }
+    return breadcrumb || jobPosting || null;
+  }, [job, description, isRemote, expired]);
 
   if (loading) {
     return (
@@ -411,14 +461,40 @@ export default function JobDetailPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-      {/* Dynamic SEO Meta & JobPosting JSON-LD */}
+      {/* Dynamic SEO Meta & JobPosting + BreadcrumbList JSON-LD */}
       <SEO
         title={`${job.title} at ${job.company}`}
         description={`Apply directly for ${job.title} at ${job.company} (${job.location || "India"}). Direct application link, verified ATS keywords, and required skills.`}
         canonicalUrl={`/job/${job.id}`}
         ogType="article"
-        jsonLd={jobPostingJsonLd}
+        noIndex={expired}
+        jsonLd={jobDetailJsonLd}
       />
+
+      {expired && (
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start space-x-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                This position may have expired or closed
+              </p>
+              <p className="text-xs text-amber-800 dark:text-amber-300">
+                This requisition is no longer actively promoted in search results. Explore active verified roles below.
+              </p>
+            </div>
+          </div>
+          <Link
+            to={isRemote ? "/jobs/remote" : "/jobs/india"}
+            className="inline-flex items-center px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0"
+          >
+            Browse Active Jobs
+          </Link>
+        </div>
+      )}
 
       {/* Back Button & Top Navigation */}
       <div className="flex items-center justify-between mb-6">
@@ -1127,6 +1203,60 @@ export default function JobDetailPage() {
           </div>
         </div>
       )}
+      {/* Related Active Jobs & Category Links (SEO Internal Linking) */}
+      <section className="mt-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              Explore Related Verified Opportunities
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Active direct ATS openings and curated engineering roles matching similar stacks
+            </p>
+          </div>
+          <Link
+            to={isRemote ? "/jobs/remote" : "/jobs/india"}
+            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center space-x-1"
+          >
+            <span>View All {isRemote ? "Remote" : "India"} Jobs</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {relatedJobs.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {relatedJobs.map((rel) => (
+              <Link
+                key={rel.id}
+                to={`/job/${rel.id}`}
+                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 bg-slate-50/70 dark:bg-slate-800/40 transition-colors flex flex-col justify-between gap-2"
+              >
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                    {rel.title}
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                    {rel.company} • {rel.location || "India"}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-xs text-blue-600 dark:text-blue-400 font-semibold">
+                  <span>{rel.experience || "Experience Not Specified"}</span>
+                  <span>View Role &rarr;</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2 text-xs">
+          <Link to="/jobs/india/software-engineer" className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-blue-600 font-semibold">Software Engineer Jobs</Link>
+          <Link to="/jobs/india/fresher" className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-blue-600 font-semibold">Fresher SDE Roles</Link>
+          <Link to="/jobs/remote" className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-blue-600 font-semibold">Remote Tech Jobs</Link>
+          <Link to="/ats-checker" className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:underline font-semibold">Check ATS Match Score</Link>
+          <Link to="/salary-benchmark" className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-blue-600 font-semibold">2026 Salary Benchmarks</Link>
+        </div>
+      </section>
+
       {/* Share Job Modal */}
       <ShareJobModal
         job={job}

@@ -387,7 +387,8 @@ export default function PassportPage() {
       <SEO
         title={`${passport.displayName || "Job Seeker"} - Professional Career Passport | GetJobLink`}
         description="Shareable verified candidate passport with skills, experience, project credentials, and privacy controls."
-        canonicalUrl={`https://getjoblink.in/passport/${passportUserId || ""}`}
+        canonicalUrl={`/passport/${passportUserId || ""}`}
+        noIndex={!passportUserId || passport?.isPublic === false}
       />
 
       {/* Header Banner */}

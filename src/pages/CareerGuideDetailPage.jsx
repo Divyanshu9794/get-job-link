@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
+import NotFoundPage from "./NotFoundPage";
+import { buildBreadcrumbJsonLd } from "../utils/seoHelpers";
 import {
   ArrowLeft,
   Clock,
@@ -20,7 +22,13 @@ export default function CareerGuideDetailPage() {
   const guide = useMemo(() => getGuideBySlug(slug), [slug]);
 
   if (!guide) {
-    return <Navigate to="/career-guides" replace />;
+    return (
+      <NotFoundPage
+        title="Career Guide Not Found (404)"
+        heading="We couldn't find that career guide"
+        message="The engineering guide URL you opened does not exist. Explore all published career roadmaps and interview playbooks."
+      />
+    );
   }
 
   const handleShare = () => {
@@ -58,6 +66,18 @@ export default function CareerGuideDetailPage() {
     mainEntityOfPage: `https://getjoblink.in/career-guides/${guide.slug}`,
   };
 
+  const guideGraphJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      articleJsonLd,
+      buildBreadcrumbJsonLd([
+        { name: "Home", url: "/" },
+        { name: "Career Guides", url: "/career-guides" },
+        { name: guide.title, url: `/career-guides/${guide.slug}` },
+      ]),
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 antialiased pb-16 transition-colors duration-200">
       <SEO
@@ -65,7 +85,7 @@ export default function CareerGuideDetailPage() {
         description={guide.description}
         canonicalUrl={`/career-guides/${guide.slug}`}
         ogType="article"
-        jsonLd={articleJsonLd}
+        jsonLd={guideGraphJsonLd}
       />
 
       {/* Top Breadcrumb & Actions */}
@@ -116,6 +136,8 @@ export default function CareerGuideDetailPage() {
               <img
                 src={guide.author.avatar}
                 alt={guide.author.name}
+                width="40"
+                height="40"
                 className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700"
               />
               <div className="text-xs leading-snug">
@@ -185,6 +207,30 @@ export default function CareerGuideDetailPage() {
             </Link>
           </div>
         </article>
+
+        {/* Contextual Live Job Categories & Career Tools Links */}
+        <section className="mt-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3">
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+            Apply This Guide to Verified Open Roles
+          </h2>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Link to="/jobs/india/fresher" className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600">
+              Fresher SDE Jobs in India
+            </Link>
+            <Link to="/jobs/india/software-engineer" className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600">
+              Software Engineer Openings
+            </Link>
+            <Link to="/jobs/remote" className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 font-bold text-emerald-700 dark:text-emerald-300 hover:underline">
+              Remote Tech Jobs Worldwide
+            </Link>
+            <Link to="/jobs/full-stack-developer" className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600">
+              Full-Stack Developer Jobs
+            </Link>
+            <Link to="/salary-benchmark" className="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 font-bold text-blue-700 dark:text-blue-300 hover:underline">
+              2026 Tech Salary Benchmarks
+            </Link>
+          </div>
+        </section>
 
         {/* Related Guides Section */}
         {otherGuides.length > 0 && (

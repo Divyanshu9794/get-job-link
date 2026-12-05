@@ -43,7 +43,7 @@ import SEO from "../components/SEO";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import LinkedInBatchShareModal from "../components/LinkedInBatchShareModal";
-import { appendUtmParams } from "../utils/gaAnalytics";
+import { appendUtmParams, trackHomepageView, trackJobListView, trackSearchJobs, trackFilterJobs } from "../utils/gaAnalytics";
 import {
   isIndiaJob,
   isWorldJob,
@@ -52,6 +52,7 @@ import {
   getJobTimestamp,
   formatDisplaySalary,
 } from "../utils/jobClassification";
+import { isJobExpired, buildBreadcrumbJsonLd } from "../utils/seoHelpers";
 
 const PAGE_SIZE = 50;
 
@@ -138,6 +139,18 @@ export default function JobListingPage() {
     setTotalCount(BASELINE_TOTALS[category] || 776);
   }, [category]);
 
+  // Track homepage & category list views cleanly
+  useEffect(() => {
+    if (isHomePage) {
+      trackHomepageView(category);
+    } else {
+      trackJobListView({
+        listName: location.pathname,
+        category,
+      });
+    }
+  }, [isHomePage, category, location.pathname]);
+
   // When search or filters change, reset to page 1 and clear cache
   const handleFilterChange = (newFilters) => {
     setFilters(newFilters);
@@ -170,6 +183,9 @@ export default function JobListingPage() {
 
   // Helper filter matching
   const matchJob = useCallback((job) => {
+    // Exclude expired or closed jobs from public feed
+    if (isJobExpired(job)) return false;
+
     // 1. Category check
     if (category === "india" && !isIndiaJob(job)) return false;
     if (category === "world" && !isWorldJob(job)) return false;
@@ -453,6 +469,24 @@ export default function JobListingPage() {
     return pageCache[currentPage] || [];
   }, [pageCache, currentPage]);
 
+  // Debounced search & filter analytics (zero PII)
+  const prevFilterSigRef = useRef("");
+  useEffect(() => {
+    const q = searchTerm.trim();
+    if (!q) return;
+    const timer = setTimeout(() => {
+      trackSearchJobs(q, currentJobs.length, location.pathname);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [searchTerm, currentJobs.length, location.pathname]);
+
+  useEffect(() => {
+    const sig = JSON.stringify(filters);
+    if (sig === prevFilterSigRef.current) return;
+    prevFilterSigRef.current = sig;
+    trackFilterJobs(filters, currentJobs.length, category);
+  }, [filters, currentJobs.length, category]);
+
   // Toggle individual job selection for admin LinkedIn batch sharing
   const handleToggleSelectJob = useCallback((jobId) => {
     setSelectedJobIds((prev) => {
@@ -573,13 +607,13 @@ export default function JobListingPage() {
   const categoryHeader = useMemo(() => {
     if (isHomePage) {
       return {
-        title: "Engineering Opportunities & Career Intelligence",
-        badge: "770+ Direct ATS Openings",
+        title: "Verified Daily Tech Jobs in India & Remote",
+        badge: "Verified Daily Openings",
         description:
           "Direct official application links to Greenhouse, Lever, and Workday postings. Zero recruiter middlemen, automated resume skill matching, and free developer career tools.",
-        seoTitle: "Verified Daily Tech Jobs & ATS Career Tools",
+        seoTitle: "Verified Daily Tech Jobs in India & Remote",
         seoDesc:
-          "Verified daily tech jobs in India & worldwide. Apply via 100% direct company links, plus free ATS resume score checks and engineering guides.",
+          "Find verified daily tech jobs in India, remote, and worldwide. Apply via 100% direct company ATS links, plus free ATS resume checks and roadmaps.",
         canonical: "/",
       };
     }
@@ -637,11 +671,23 @@ export default function JobListingPage() {
           name: "GetJobLink",
           url: "https://getjoblink.in",
           logo: "https://getjoblink.in/logo.jpeg",
-          sameAs: ["https://twitter.com/getjoblink"],
+          sameAs: [
+            "https://x.com/GetJobLink",
+            "https://github.com/Divyanshu9794/get-job-link",
+            "https://linkedin.com/in/divyanshu-singh-3b433119b/",
+          ],
         },
+        ...(isHomePage
+          ? []
+          : [
+              buildBreadcrumbJsonLd([
+                { name: "Home", url: "/" },
+                { name: categoryHeader.title, url: categoryHeader.canonical },
+              ]),
+            ]),
       ],
     };
-  }, []);
+  }, [isHomePage, categoryHeader]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased pb-16 transition-colors duration-150">
@@ -1313,6 +1359,40 @@ export default function JobListingPage() {
               <span>Explore Benchmark Engine</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
+          </div>
+
+          {/* Curated Programmatic Category Internal Links */}
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+              Browse Verified Roles by Specialization &amp; Tech Hub
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {[
+                { to: "/jobs/fresher", label: "Fresher SDE Jobs" },
+                { to: "/jobs/software-engineer", label: "Software Engineer Jobs" },
+                { to: "/jobs/frontend-developer", label: "Frontend Developer" },
+                { to: "/jobs/react-developer", label: "React.js Developer" },
+                { to: "/jobs/full-stack-developer", label: "Full-Stack Engineer" },
+                { to: "/jobs/backend-developer", label: "Backend Engineer" },
+                { to: "/jobs/java-developer", label: "Java & Spring Boot" },
+                { to: "/jobs/python-developer", label: "Python Developer" },
+                { to: "/jobs/nodejs-developer", label: "Node.js Developer" },
+                { to: "/jobs/devops-engineer", label: "DevOps & SRE" },
+                { to: "/jobs/internships", label: "Tech Internships" },
+                { to: "/jobs/bengaluru", label: "Bengaluru Jobs" },
+                { to: "/jobs/hyderabad", label: "Hyderabad Jobs" },
+                { to: "/jobs/pune", label: "Pune Jobs" },
+                { to: "/jobs/delhi-ncr", label: "Delhi NCR Jobs" },
+              ].map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition-colors"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 

@@ -38,7 +38,7 @@ export const BENCHMARK_ROLES = [
       "Basic OOP design patterns (Singleton, Factory, Strategy)"
     ],
     recommendedGuide: "fresher-software-engineer-hiring-guide-2026",
-    jobCategorySlug: "engineering"
+    jobCategorySlug: "fresher"
   },
   {
     id: "sde-2-backend",
@@ -76,7 +76,7 @@ export const BENCHMARK_ROLES = [
       "Database schema optimization and query profiling under heavy load"
     ],
     recommendedGuide: "cracking-tech-interviews-dsa-system-design",
-    jobCategorySlug: "backend"
+    jobCategorySlug: "backend-developer"
   },
   {
     id: "fullstack-react-node",
@@ -114,7 +114,7 @@ export const BENCHMARK_ROLES = [
       "API Contract Design: Idempotency keys, pagination, and error envelopes"
     ],
     recommendedGuide: "react-node-fullstack-developer-career-path",
-    jobCategorySlug: "full-stack"
+    jobCategorySlug: "full-stack-developer"
   },
   {
     id: "devops-cloud-sre",
@@ -152,7 +152,7 @@ export const BENCHMARK_ROLES = [
       "Disaster Recovery (DR) RPO/RTO calculation and multi-region failover"
     ],
     recommendedGuide: "cloud-devops-sre-career-roadmap",
-    jobCategorySlug: "devops"
+    jobCategorySlug: "devops-engineer"
   },
   {
     id: "ai-ml-engineer",
@@ -190,6 +190,6 @@ export const BENCHMARK_ROLES = [
       "Evaluation benchmarks: How to measure hallucinations in generative pipelines"
     ],
     recommendedGuide: "cracking-tech-interviews-dsa-system-design",
-    jobCategorySlug: "ai"
+    jobCategorySlug: "python-developer"
   }
 ];

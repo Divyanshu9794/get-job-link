@@ -25,7 +25,7 @@ import {
   loadStagedJobsPersistent,
   clearStagedJobsPersistent,
 } from "../utils/jobFetchEngine";
-import { getCompanyInitials, getCompanyColor, formatDisplaySalary } from "../utils/jobClassification";
+import { getCompanyInitials, getCompanyColor, formatDisplaySalary, validateJobRecord, sanitizeJobUrl } from "../utils/jobClassification";
 import { useToast } from "../context/ToastContext";
 
 export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }) {
@@ -151,18 +151,33 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
   const handleApproveAndPublish = async (job) => {
     setPublishing(true);
     try {
+      const cleanUrl = sanitizeJobUrl(job.url);
+      const validation = validateJobRecord({
+        title: job.title,
+        company: job.company,
+        url: cleanUrl,
+      });
+      if (!validation.valid) {
+        showToast(validation.errors[0], "error");
+        setPublishing(false);
+        return;
+      }
+
       const newJobDoc = {
         title: job.title,
         company: job.company,
         location: job.location,
-        url: job.url,
+        url: cleanUrl,
+        applyUrl: cleanUrl,
+        applicationUrl: cleanUrl,
         jobType: job.jobType || "Full Time",
-        experience: job.experience || "More than 0 year",
+        experience: job.experience || "Experience Not Specified",
         salary: job.salary || "Competitive",
         domain: job.domain || "Engineering",
         isRemote: job.isRemote || false,
         skills: job.skills || "",
         jd: job.jd || "",
+        status: "active",
         createdAt: Date.now(),
         date: new Date().toISOString().split("T")[0],
         publishedVia: "admin_auto_fetch_approval",
@@ -199,19 +214,25 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
     try {
       const batch = writeBatch(db);
       jobsToPublish.forEach((j) => {
+        const cleanUrl = sanitizeJobUrl(j.url);
+        const check = validateJobRecord({ title: j.title, company: j.company, url: cleanUrl });
+        if (!check.valid) return;
         const newRef = doc(collection(db, "jobs"));
         batch.set(newRef, {
           title: j.title,
           company: j.company,
           location: j.location,
-          url: j.url,
+          url: cleanUrl,
+          applyUrl: cleanUrl,
+          applicationUrl: cleanUrl,
           jobType: j.jobType || "Full Time",
-          experience: j.experience || "More than 0 year",
+          experience: j.experience || "Experience Not Specified",
           salary: j.salary || "Competitive",
           domain: j.domain || "Engineering",
           isRemote: j.isRemote || false,
           skills: j.skills || "",
           jd: j.jd || "",
+          status: "active",
           createdAt: Date.now(),
           date: new Date().toISOString().split("T")[0],
           publishedVia: "admin_bulk_approval",

@@ -9,8 +9,8 @@
 export const CAREER_GUIDES = [
   {
     slug: "fresher-software-engineer-hiring-guide-2026",
-    title: "The 2026 Roadmap for Fresher Software Engineers: Off-Campus Hiring, DSA & Project Architecture",
-    description: "A comprehensive, realistic guide for 2024\u20132026 CS graduates. Learn how modern product companies evaluate freshers, how to navigate Tier-2/3 off-campus placement drives, and the exact project complexity needed to stand out.",
+    title: "2026 Fresher Software Engineer Roadmap & Off-Campus Guide",
+    description: "Realistic 2026 roadmap for fresher software engineers in India. Learn DSA patterns, production projects, off-campus referral scripts & salary bands.",
     category: "Fresher Careers",
     author: {
       name: "Divyanshu Singh",
@@ -18,7 +18,7 @@ export const CAREER_GUIDES = [
       avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80"
     },
     publishedDate: "2026-01-15",
-    updatedDate: "2026-02-28",
+    updatedDate: "2026-12-05",
     readTime: "16 min read",
     tags: ["Freshers", "Off-Campus", "DSA", "Web Development", "Campus Hiring", "Salary Benchmarks"],
     highlights: [
@@ -83,8 +83,8 @@ export const CAREER_GUIDES = [
   },
   {
     slug: "cracking-tech-interviews-dsa-system-design",
-    title: "Cracking Technical Interviews: From LeetCode Patterns to High-Scale System Design",
-    description: "The complete technical interview preparation framework for SDE-1 and SDE-2 candidates. Learn how to structure your 45-minute live coding rounds and master system design fundamentals.",
+    title: "DSA & System Design Interview Prep Guide (SDE-1/SDE-2)",
+    description: "Master the 45-minute live coding framework, top DSA patterns, caching/sharding tradeoffs & real system design examples for SDE-1 and SDE-2 interviews.",
     category: "Interview Preparation",
     author: {
       name: "GetJobLink Technical Editorial",
@@ -92,7 +92,7 @@ export const CAREER_GUIDES = [
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&h=120&q=80"
     },
     publishedDate: "2026-02-01",
-    updatedDate: "2026-02-28",
+    updatedDate: "2026-12-05",
     readTime: "18 min read",
     tags: ["Interview Prep", "DSA", "System Design", "Coding Rounds", "Algorithms"],
     highlights: [
@@ -107,8 +107,8 @@ export const CAREER_GUIDES = [
   },
   {
     slug: "remote-tech-jobs-global-application-strategy",
-    title: "Landing High-Paying US & European Remote Engineering Jobs from India & Worldwide",
-    description: "A complete guide to international remote employment. Learn how to identify legitimate global hiring companies, navigate contractor agreements, and negotiate compensation in USD/EUR.",
+    title: "Remote Engineering Jobs Guide: US/EU Roles from India",
+    description: "Learn how Indian and global engineers land legitimate US & European remote tech jobs: EOR vs contractor (Section 44ADA), W-8BEN & direct career links.",
     category: "Remote Work",
     author: {
       name: "Divyanshu Singh",
@@ -116,7 +116,7 @@ export const CAREER_GUIDES = [
       avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80"
     },
     publishedDate: "2026-02-05",
-    updatedDate: "2026-02-28",
+    updatedDate: "2026-12-05",
     readTime: "16 min read",
     tags: ["Remote Work", "Global Hiring", "Contractor", "USD Salary", "Async Work"],
     highlights: [

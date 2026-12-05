@@ -62,6 +62,7 @@ import {
   sanitizeJobUrl,
   isRemoteJob,
   getJobTimestamp,
+  validateJobRecord,
 } from "../utils/jobClassification";
 import SEO from "../components/SEO";
 import AdminHiringAnalytics from "../components/AdminHiringAnalytics";
@@ -98,7 +99,7 @@ export default function AdminPage() {
     location: "Bengaluru, India",
     url: "",
     jobType: "Full Time",
-    experience: "More than 0 year",
+    experience: "Experience Not Specified",
     salary: "Competitive",
     domain: "Engineering",
     isRemote: false,
@@ -713,6 +714,16 @@ export default function AdminPage() {
         : [];
 
       const cleanUrl = sanitizeJobUrl(formData.url);
+      const check = validateJobRecord({
+        title: formData.title,
+        company: formData.company,
+        url: cleanUrl,
+      });
+      if (!check.valid) {
+        showToast(check.errors[0], "error");
+        setSubmitting(false);
+        return;
+      }
       const newJobData = {
         title: formData.title.trim(),
         company: formData.company.trim(),
@@ -759,6 +770,16 @@ export default function AdminPage() {
         : [];
 
       const cleanUrl = sanitizeJobUrl(formData.url);
+      const check = validateJobRecord({
+        title: formData.title,
+        company: formData.company,
+        url: cleanUrl,
+      });
+      if (!check.valid) {
+        showToast(check.errors[0], "error");
+        setSubmitting(false);
+        return;
+      }
       const updatedData = {
         title: formData.title.trim(),
         company: formData.company.trim(),

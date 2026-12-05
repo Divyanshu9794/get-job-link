@@ -163,6 +163,9 @@ export default function CareerGuidesPage() {
                     <img
                       src={guide.author.avatar}
                       alt={guide.author.name}
+                      width="28"
+                      height="28"
+                      loading="lazy"
                       className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700"
                     />
                     <div className="text-[11px] leading-tight">

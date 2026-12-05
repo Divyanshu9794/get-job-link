@@ -222,28 +222,41 @@ export function isTechJob(title = "") {
  * Guesses experience requirements from text
  */
 export function extractExperienceFromText(title = "", jd = "") {
-  const combined = `${title} ${jd.slice(0, 1000)}`.toLowerCase();
+  const titleLower = String(title || "").toLowerCase();
+  const combined = `${title} ${String(jd || "").slice(0, 1200)}`.toLowerCase();
 
-  if (combined.includes("intern") || combined.includes("internship")) {
+  if (titleLower.includes("intern") || combined.includes("internship")) {
     return "Internship";
   }
-  if (combined.includes("fresher") || combined.includes("0-1 year") || combined.includes("0 - 1 year") || combined.includes("graduate") || combined.includes("entry level")) {
+  if (/\b(senior|sr\.?|staff|principal|lead|architect|director|manager|head of|vp)\b/i.test(titleLower)) {
+    return "More than 4 years";
+  }
+  if (/\b([5-9]|1[0-9])\s*\+?\s*(?:years?|yrs?)\b/i.test(combined)) {
+    return "More than 4 years";
+  }
+  if (
+    titleLower.includes("fresher") ||
+    titleLower.includes("graduate") ||
+    titleLower.includes("trainee") ||
+    combined.includes("fresher") ||
+    combined.includes("0-1 year") ||
+    combined.includes("0 - 1 year") ||
+    combined.includes("entry level") ||
+    combined.includes("entry-level")
+  ) {
     return "Fresher (0 - 1 Years)";
   }
-  if (combined.includes("1-2") || combined.includes("1 - 2") || combined.includes("1+ year") || combined.includes("1 year")) {
-    return "More than 1 year";
+  if (combined.includes("3-5") || combined.includes("3 - 5") || combined.includes("3+ year") || combined.includes("4+ year") || combined.includes("mid-level") || /\b[34]\s*(?:-|to)?\s*[45]?\s*(?:years?|yrs?)\b/i.test(combined)) {
+    return "More than 3 years";
   }
   if (combined.includes("2-4") || combined.includes("2 - 3") || combined.includes("2+ year") || combined.includes("2 years")) {
     return "More than 2 years";
   }
-  if (combined.includes("3-5") || combined.includes("3+ year") || combined.includes("3 years") || combined.includes("mid-level")) {
-    return "More than 3 years";
-  }
-  if (combined.includes("5+") || combined.includes("5 years") || combined.includes("senior") || combined.includes("lead") || combined.includes("staff")) {
-    return "More than 4 years";
+  if (combined.includes("1-2") || combined.includes("1 - 2") || combined.includes("1+ year") || combined.includes("1 year")) {
+    return "More than 1 year";
   }
 
-  return "More than 0 year";
+  return "Experience Not Specified";
 }
 
 /**
@@ -273,6 +286,18 @@ export function extractSalaryFromText(text = "") {
   return "Competitive";
 }
 
+function stripTrackingParams(rawUrl = "") {
+  try {
+    const u = new URL(String(rawUrl).trim());
+    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gh_src", "ref", "source"].forEach((k) =>
+      u.searchParams.delete(k)
+    );
+    return u.toString().toLowerCase();
+  } catch {
+    return String(rawUrl || "").trim().toLowerCase();
+  }
+}
+
 /**
  * Checks if a candidate job is a duplicate of any existing job
  */
@@ -281,18 +306,20 @@ export function isJobDuplicate(newJob, existingJobs = []) {
 
   const normNewTitle = (newJob.title || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const normNewCompany = (newJob.company || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const newUrl = (newJob.url || "").trim().toLowerCase();
+  const normNewLoc = (newJob.location || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const newUrl = stripTrackingParams(newJob.url || newJob.applyUrl || "");
 
   return existingJobs.some((existing) => {
-    // 1. Direct URL match
-    const existingUrl = (existing.url || existing.link || "").trim().toLowerCase();
+    // 1. Direct URL match (ignoring tracking query params)
+    const existingUrl = stripTrackingParams(existing.url || existing.applyUrl || existing.link || "");
     if (newUrl && existingUrl && newUrl === existingUrl) {
       return true;
     }
 
-    // 2. Exact Title + Company match
+    // 2. Exact Title + Company match (and matching location when both have non-empty location)
     const normExistingTitle = (existing.title || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const normExistingCompany = (existing.company || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const normExistingLoc = (existing.location || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
     if (
       normNewTitle &&
@@ -300,7 +327,8 @@ export function isJobDuplicate(newJob, existingJobs = []) {
       normNewCompany &&
       normExistingCompany &&
       normNewTitle === normExistingTitle &&
-      normNewCompany === normExistingCompany
+      normNewCompany === normExistingCompany &&
+      (!normNewLoc || !normExistingLoc || normNewLoc === normExistingLoc)
     ) {
       return true;
     }

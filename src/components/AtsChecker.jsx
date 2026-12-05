@@ -15,7 +15,7 @@ import {
 import { getRoleSpecificAtsTips } from "../utils/atsAdvisor";
 import { useAuth } from "../context/AuthContext";
 import { extractPdfText } from "../utils/pdfExtractor";
-import { trackAtsCheckerUsage } from "../utils/gaAnalytics";
+import { trackAtsCheckerUsage, trackResumeUpload } from "../utils/gaAnalytics";
 
 const DEFAULT_API_KEY = import.meta.env?.VITE_GEMINI_API_KEY || "";
 
@@ -47,6 +47,8 @@ export default function AtsChecker() {
 
   const extractTextFromPDF = async (file) => {
     try {
+      const ext = file?.name?.split(".").pop()?.toLowerCase() || "pdf";
+      trackResumeUpload(ext, "ats_checker");
       const text = await extractPdfText(file);
       setResumeText(text);
     } catch (err) {

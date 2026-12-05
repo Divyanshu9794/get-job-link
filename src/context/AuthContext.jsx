@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { auth, googleProvider, db } from "../firebase";
-import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
+import { signInWithPopup, getAdditionalUserInfo, signOut, onAuthStateChanged } from "firebase/auth";
+import { trackAuthEvent } from "../utils/gaAnalytics";
 import {
   doc,
   getDoc,
@@ -158,6 +159,8 @@ export function AuthProvider({ children }) {
   const loginWithGoogle = async () => {
     try {
       const res = await signInWithPopup(auth, googleProvider);
+      const info = getAdditionalUserInfo(res);
+      trackAuthEvent(info?.isNewUser ? "sign_up" : "login", "google");
       return res.user;
     } catch (err) {
       console.error("Google login failed", err);

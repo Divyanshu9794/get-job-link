@@ -251,4 +251,21 @@ function fantasticJobsDevPlugin() {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), ga4DevPlugin(), fantasticJobsDevPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/firebase")) {
+            return "vendor-firebase";
+          }
+          if (id.includes("node_modules/pdfjs-dist")) {
+            return "vendor-pdfjs";
+          }
+          if (id.includes("node_modules/lucide-react")) {
+            return "vendor-icons";
+          }
+        },
+      },
+    },
+  },
 });

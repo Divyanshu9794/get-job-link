@@ -101,6 +101,55 @@ export function trackGaEvent(eventName, params = {}) {
 }
 
 /**
+ * Tracks a Homepage view (`view_homepage`).
+ */
+export function trackHomepageView(category = "india") {
+  trackGaEvent("view_homepage", {
+    default_tab: category || "india",
+  });
+}
+
+/**
+ * Tracks a Job List / Category view (`view_job_list`).
+ */
+export function trackJobListView({ listName = "/jobs/india", category = "india", resultCount = 0 } = {}) {
+  trackGaEvent("view_job_list", {
+    list_name: String(listName || "").slice(0, 80),
+    category: String(category || "india").slice(0, 40),
+    result_count: typeof resultCount === "number" ? resultCount : 0,
+  });
+}
+
+/**
+ * Tracks keyword searches (`search_jobs`).
+ */
+export function trackSearchJobs(searchTerm, resultCount = 0, source = "job_listing") {
+  const q = String(searchTerm || "").trim();
+  if (!q) return;
+  trackGaEvent("search_jobs", {
+    search_term: q.slice(0, 60),
+    result_count: typeof resultCount === "number" ? resultCount : 0,
+    source: String(source || "job_listing").slice(0, 40),
+  });
+}
+
+/**
+ * Tracks structured filter usage (`filter_jobs`).
+ */
+export function trackFilterJobs(filters = {}, resultCount = 0, category = "india") {
+  const active = Object.entries(filters)
+    .filter(([, v]) => Boolean(v))
+    .map(([k, v]) => `${k}:${v}`);
+  if (active.length === 0) return;
+  trackGaEvent("filter_jobs", {
+    active_filters: active.join("|").slice(0, 100),
+    filter_count: active.length,
+    result_count: typeof resultCount === "number" ? resultCount : 0,
+    category: String(category || "india").slice(0, 40),
+  });
+}
+
+/**
  * Tracks a Job Detail Page view (`view_job_detail` in functions/index.js).
  */
 export function trackJobDetailView(job) {
@@ -146,14 +195,46 @@ export function trackApplyClick(job, source = "job_card") {
 }
 
 /**
- * Tracks bookmarking/saving a job (`save_job` in functions/index.js).
+ * Tracks returning to the job detail tab after visiting the external employer link.
+ */
+export function trackReturnToJob(job, awaySeconds = 0) {
+  if (!job?.id) return;
+  trackGaEvent("return_to_job", {
+    job_id: job.id,
+    company: (job.company || "").slice(0, 60),
+    away_seconds: Math.max(0, Math.round(awaySeconds || 0)),
+  });
+}
+
+/**
+ * Tracks bookmarking/saving OR unsaving a job (`save_job` / `remove_saved_job`).
  */
 export function trackSaveJob(job, isSaved) {
-  if (!isSaved || !job) return;
-  trackGaEvent("save_job", {
+  if (!job) return;
+  const eventName = isSaved ? "save_job" : "remove_saved_job";
+  trackGaEvent(eventName, {
     job_id: job.id || "",
     job_title: (job.title || "").slice(0, 80),
     company: (job.company || "").slice(0, 60),
+  });
+}
+
+/**
+ * Tracks sign-up / login completion (never transmits user PII).
+ */
+export function trackAuthEvent(mode = "login", method = "google") {
+  trackGaEvent(mode === "sign_up" ? "sign_up" : "login", {
+    method: String(method || "google").slice(0, 30),
+  });
+}
+
+/**
+ * Tracks PDF/file resume upload in ATS Checker or Job Detail (no resume content or filename PII).
+ */
+export function trackResumeUpload(fileType = "pdf", source = "ats_checker") {
+  trackGaEvent("resume_upload", {
+    file_type: String(fileType || "pdf").slice(0, 20),
+    source: String(source || "ats_checker").slice(0, 40),
   });
 }
 
@@ -171,6 +252,16 @@ export function trackAtsCheckerUsage(action = "scan", score = null) {
   trackGaEvent("use_ats_checker", {
     action,
     ...(typeof score === "number" ? { ats_score: score } : {}),
+  });
+}
+
+/**
+ * Tracks custom job alert creation (`create_job_alert`).
+ */
+export function trackCreateJobAlert(role = "Tech", frequency = "Daily") {
+  trackGaEvent("create_job_alert", {
+    role: String(role || "Tech").slice(0, 50),
+    frequency: String(frequency || "Daily").slice(0, 20),
   });
 }
 

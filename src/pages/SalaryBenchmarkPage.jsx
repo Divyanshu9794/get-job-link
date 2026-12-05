@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import SEO from "../components/SEO";
 import { BENCHMARK_ROLES } from "../data/salaryBenchmarkData";
+import { buildBreadcrumbJsonLd } from "../utils/seoHelpers";
 
 export default function SalaryBenchmarkPage() {
   const [selectedRoleId, setSelectedRoleId] = useState("sde-fresher");
@@ -61,12 +62,47 @@ export default function SalaryBenchmarkPage() {
     return Math.round((matches / currentRole.topKeywords.length) * 100);
   }, [currentRole, checkedKeywords]);
 
+  const benchmarkJsonLd = useMemo(
+    () => ({
+      "@context": "https://schema.org",
+      "@graph": [
+        buildBreadcrumbJsonLd([
+          { name: "Home", url: "/" },
+          { name: "Salary Benchmarks 2026", url: "/salary-benchmark" },
+        ]),
+        {
+          "@type": "FAQPage",
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "How are GetJobLink 2026 tech salary percentiles calculated?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Benchmark percentiles (P25, P50, P75, P90) represent indicative market ranges curated from public software engineering compensation bands, startup equity ranges, GCC pay scales, and direct remote listings across India and global markets.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "How does the ATS keyword checklist improve callback rates?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Modern applicant tracking systems such as Greenhouse, Lever, and Workday filter and rank engineering resumes against role-specific technical terms. Including verified architecture and stack terms in experience bullets improves alignment with recruiter queries.",
+              },
+            },
+          ],
+        },
+      ],
+    }),
+    []
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors">
       <SEO
-        title="2026 Tech Salary & ATS Keyword Benchmark Engine | GetJobLink"
-        description="Proprietary tech compensation percentiles (P25 to P90) and ATS keyword scanner benchmarks across Indian Product Startups, MNC GCCs, and Global Remote tech roles."
-        canonicalUrl="https://getjoblink.in/salary-benchmark"
+        title="Tech Salary Benchmarks & ATS Keywords 2026 (India & Remote)"
+        description="Compare 2026 software engineer salary ranges (P25-P90) across Indian startups, GCCs & remote roles plus top ATS keywords to boost resume score."
+        canonicalUrl="/salary-benchmark"
+        jsonLd={benchmarkJsonLd}
       />
 
       {/* Header Banner */}
@@ -98,9 +134,9 @@ export default function SalaryBenchmarkPage() {
                 <DollarSign className="w-6 h-6" />
               </div>
               <div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">Verified Data Points</div>
-                <div className="text-xl font-black text-slate-900 dark:text-white">650+ Tech Offers</div>
-                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">Updated February 2026</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase">Market Coverage</div>
+                <div className="text-lg font-black text-slate-900 dark:text-white">India &amp; Global Remote</div>
+                <div className="text-xs text-emerald-700 dark:text-emerald-400 font-bold">Indicative 2026 Market Ranges</div>
               </div>
             </div>
           </div>
@@ -461,6 +497,35 @@ export default function SalaryBenchmarkPage() {
                 <Search className="w-4 h-4" />
                 <span>Search {currentRole.title} Jobs on GetJobLink</span>
               </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Transparent Methodology & Salary FAQ */}
+        <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+            Benchmark Methodology &amp; Compensation FAQ
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+                How are these salary percentiles sourced?
+              </h3>
+              <p>
+                P25, P50, P75, and P90 bands are indicative reference ranges synthesized from disclosed salary listings, public engineering leveling frameworks, and market compensation bands across Tier-1 Indian startups, GCCs, and international remote roles. Actual offers vary by company stage, equity liquidity, and interview calibration.
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+                How do ATS keywords affect screening?
+              </h3>
+              <p>
+                Enterprise ATS workflows match engineering requisitions against concrete technical terminology rather than generic adjectives. Pair role-appropriate keywords from the checklist above with measurable latency, throughput, or reliability metrics before applying on{" "}
+                <Link to="/jobs/software-engineer" className="text-blue-600 dark:text-blue-400 font-bold hover:underline">
+                  verified open roles
+                </Link>
+                .
+              </p>
             </div>
           </div>
         </section>

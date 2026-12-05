@@ -48,6 +48,7 @@ const OpportunityUnlockerPage = lazyWithRetry(() => import("./pages/OpportunityU
 const OpportunityForecastPage = lazyWithRetry(() => import("./pages/OpportunityForecastPage"));
 const SalaryBenchmarkPage = lazyWithRetry(() => import("./pages/SalaryBenchmarkPage"));
 const TypingSpeedTestPage = lazyWithRetry(() => import("./pages/TypingSpeedTestPage"));
+const NotFoundPage = lazyWithRetry(() => import("./pages/NotFoundPage"));
 
 function PageLoading() {
   return (
@@ -67,7 +68,9 @@ function AppRoutesShell() {
                   <Route path="/" element={<JobListingPage />} />
                   <Route path="/jobs/india" element={<JobListingPage />} />
                   <Route path="/jobs/world" element={<JobListingPage />} />
+                  <Route path="/jobs/worldwide" element={<Navigate to="/jobs/world" replace />} />
                   <Route path="/jobs/remote" element={<JobListingPage />} />
+                  <Route path="/jobs/india/:categorySlug" element={<SeoJobCategoryPage />} />
                   <Route path="/jobs/:categorySlug" element={<SeoJobCategoryPage />} />
 
                   {/* Personalized For You Feed */}
@@ -135,7 +138,7 @@ function AppRoutesShell() {
                   <Route path="/admin" element={<AdminPage />} />
 
                   {/* Fallback */}
-                  <Route path="*" element={<Navigate to="/jobs/india" replace />} />
+                  <Route path="*" element={<NotFoundPage />} />
                 </Routes>
       </Suspense>
     </ErrorBoundary>
