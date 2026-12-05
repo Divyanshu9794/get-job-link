@@ -286,7 +286,7 @@ export default function JobListingPage() {
         let lastDocSnapshot = cursorDoc;
         let hitEnd = false;
         let attempts = 0;
-        const maxAttempts = 5; // Fast fetch limit scanning up to 500 documents
+        const maxAttempts = 12; // Scan deeper when recent bulk approvals span categories
 
         // Increased batch size for single-roundtrip fast loading
         const BATCH_SIZE = 100;

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { normalizeJobfoundPayload } from "../jobfoundClientHelper.js";
+import { isIndiaJob, isWorldJob, isRemoteJob } from "../jobClassification.js";
 
 const require = createRequire(import.meta.url);
 const {
@@ -415,4 +416,15 @@ test("Client JSON importer helper normalizes and validates Jobfound payloads con
   assert.equal(res.validCandidates.length, 1);
   assert.equal(res.rejectedSamples.length, 1);
   assert.equal(res.rejectedSamples[0].reason, "non_technology_role");
+});
+
+test("Country fallback classifies regional India & World cities cleanly into India/World tabs", () => {
+  const vadodara = { title: "Software Developer", location: "Vadodara, Gujarat", country: "India", isRemote: false, category: "india" };
+  assert.equal(isIndiaJob(vadodara), true);
+  assert.equal(isWorldJob(vadodara), false);
+  assert.equal(isRemoteJob(vadodara), false);
+
+  const bristol = { title: "Software Engineer", location: "Bristol", country: "UK", isRemote: false, category: "world" };
+  assert.equal(isWorldJob(bristol), true);
+  assert.equal(isIndiaJob(bristol), false);
 });

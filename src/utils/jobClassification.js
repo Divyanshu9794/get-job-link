@@ -5,6 +5,7 @@ const INDIAN_LOCATION_KEYWORDS = [
   "cochin", "thiruvananthapuram", "trivandrum", "indore", "chandigarh", "mohali", "nagpur",
   "bhubaneswar", "coimbatore", "mysuru", "mysore", "karnataka", "maharashtra", "telangana",
   "tamil nadu", "uttar pradesh", "haryana", "lucknow", "bhopal",
+  "vadodara", "ahmednagar", "gujarat", "surat", "nagpur", "rajkot", "odisha",
   "pan india", "secunderabad", "vijayawada", "madurai", "hosur", "telengana",
   "gandhi nagar", "gautam buddha nagar", "ind-hyderabad", "mufg global service",
   "bengaluru, in", "bengaluru, kn", "in - bengaluru"
@@ -92,8 +93,10 @@ export function isIndiaJob(job) {
   if (cat === "world") return false;
 
   const loc = (job.location || "").toLowerCase().trim();
-  const hasIndia = hasIndianLocation(loc);
-  const hasWorldGeo = hasWorldGeoLocation(loc);
+  const country = (job.country || "").toLowerCase().trim();
+  const geo = `${loc} ${country}`.trim();
+  const hasIndia = hasIndianLocation(geo);
+  const hasWorldGeo = hasWorldGeoLocation(geo);
 
   if (hasWorldGeo) {
     return false;
@@ -104,7 +107,7 @@ export function isIndiaJob(job) {
   }
 
   // Fallback for untagged blank locations only when explicitly categorized as India
-  if (!loc || loc === "undefined") {
+  if ((!loc || loc === "undefined") && !country) {
     return cat === "india";
   }
 
@@ -122,11 +125,13 @@ export function isWorldJob(job) {
   if (cat === "india") return false;
 
   const loc = (job.location || "").toLowerCase().trim();
-  if (hasIndianLocation(loc)) {
+  const country = (job.country || "").toLowerCase().trim();
+  const geo = `${loc} ${country}`.trim();
+  if (hasIndianLocation(geo)) {
     return false;
   }
 
-  if (hasWorldGeoLocation(loc) || /\b(global|international)\b/i.test(loc) || cat === "world") {
+  if (hasWorldGeoLocation(geo) || /\b(global|international)\b/i.test(geo) || cat === "world") {
     return true;
   }
 

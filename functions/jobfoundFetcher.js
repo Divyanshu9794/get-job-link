@@ -779,6 +779,7 @@ async function runJobfoundFetch({
           if (shouldAutoPublish) {
             newPublishRecords.push({
               ...normalized,
+              createdAt: Date.now(),
               jobStatus: "active",
               status: "active",
               publishedVia: "jobfound_verified_auto",
