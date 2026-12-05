@@ -1,5 +1,6 @@
-import { Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Suspense } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { lazyWithRetry } from "./utils/lazyWithRetry";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -13,40 +14,40 @@ import PageUsageTracker from "./components/PageUsageTracker";
 // Critical landing page loaded synchronously for immediate render
 import JobListingPage from "./pages/JobListingPage";
 
-// Other pages code-split dynamically
-const JobDetailPage = lazy(() => import("./pages/JobDetailPage"));
-const AdminPage = lazy(() => import("./pages/AdminPage"));
-const AboutPage = lazy(() => import("./pages/AboutPage"));
-const ResumePage = lazy(() => import("./pages/ResumePage"));
-const AtsCheckerPage = lazy(() => import("./pages/AtsCheckerPage"));
-const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
-const TermsPage = lazy(() => import("./pages/TermsPage"));
-const ProfilePage = lazy(() => import("./pages/ProfilePage"));
-const CareerGuidesPage = lazy(() => import("./pages/CareerGuidesPage"));
-const CareerGuideDetailPage = lazy(() => import("./pages/CareerGuideDetailPage"));
-const ContactPage = lazy(() => import("./pages/ContactPage"));
-const DisclaimerPage = lazy(() => import("./pages/DisclaimerPage"));
-const EditorialPolicyPage = lazy(() => import("./pages/EditorialPolicyPage"));
-const HiringRadarPage = lazy(() => import("./pages/HiringRadarPage"));
-const CompanyIntelligencePage = lazy(() => import("./pages/CompanyIntelligencePage"));
-const ForYouFeedPage = lazy(() => import("./pages/ForYouFeedPage"));
-const JobAlertsPage = lazy(() => import("./pages/JobAlertsPage"));
-const SeoJobCategoryPage = lazy(() => import("./pages/SeoJobCategoryPage"));
-const UnsubscribePage = lazy(() => import("./pages/UnsubscribePage"));
-const OpportunityMapPage = lazy(() => import("./pages/OpportunityMapPage"));
-const JobDropPage = lazy(() => import("./pages/JobDropPage"));
-const JobBundlesPage = lazy(() => import("./pages/JobBundlesPage"));
-const HiringLeaderboardPage = lazy(() => import("./pages/HiringLeaderboardPage"));
-const CompaniesDirectoryPage = lazy(() => import("./pages/CompaniesDirectoryPage"));
-const PassportPage = lazy(() => import("./pages/PassportPage"));
-const ProjectProofPage = lazy(() => import("./pages/ProjectProofPage"));
-const MissionsPage = lazy(() => import("./pages/MissionsPage"));
-const SkillDnaPage = lazy(() => import("./pages/SkillDnaPage"));
-const CommunityPage = lazy(() => import("./pages/CommunityPage"));
-const OpportunityUnlockerPage = lazy(() => import("./pages/OpportunityUnlockerPage"));
-const OpportunityForecastPage = lazy(() => import("./pages/OpportunityForecastPage"));
-const SalaryBenchmarkPage = lazy(() => import("./pages/SalaryBenchmarkPage"));
-const TypingSpeedTestPage = lazy(() => import("./pages/TypingSpeedTestPage"));
+// Other pages code-split dynamically with automatic stale-chunk recovery
+const JobDetailPage = lazyWithRetry(() => import("./pages/JobDetailPage"));
+const AdminPage = lazyWithRetry(() => import("./pages/AdminPage"));
+const AboutPage = lazyWithRetry(() => import("./pages/AboutPage"));
+const ResumePage = lazyWithRetry(() => import("./pages/ResumePage"));
+const AtsCheckerPage = lazyWithRetry(() => import("./pages/AtsCheckerPage"));
+const PrivacyPage = lazyWithRetry(() => import("./pages/PrivacyPage"));
+const TermsPage = lazyWithRetry(() => import("./pages/TermsPage"));
+const ProfilePage = lazyWithRetry(() => import("./pages/ProfilePage"));
+const CareerGuidesPage = lazyWithRetry(() => import("./pages/CareerGuidesPage"));
+const CareerGuideDetailPage = lazyWithRetry(() => import("./pages/CareerGuideDetailPage"));
+const ContactPage = lazyWithRetry(() => import("./pages/ContactPage"));
+const DisclaimerPage = lazyWithRetry(() => import("./pages/DisclaimerPage"));
+const EditorialPolicyPage = lazyWithRetry(() => import("./pages/EditorialPolicyPage"));
+const HiringRadarPage = lazyWithRetry(() => import("./pages/HiringRadarPage"));
+const CompanyIntelligencePage = lazyWithRetry(() => import("./pages/CompanyIntelligencePage"));
+const ForYouFeedPage = lazyWithRetry(() => import("./pages/ForYouFeedPage"));
+const JobAlertsPage = lazyWithRetry(() => import("./pages/JobAlertsPage"));
+const SeoJobCategoryPage = lazyWithRetry(() => import("./pages/SeoJobCategoryPage"));
+const UnsubscribePage = lazyWithRetry(() => import("./pages/UnsubscribePage"));
+const OpportunityMapPage = lazyWithRetry(() => import("./pages/OpportunityMapPage"));
+const JobDropPage = lazyWithRetry(() => import("./pages/JobDropPage"));
+const JobBundlesPage = lazyWithRetry(() => import("./pages/JobBundlesPage"));
+const HiringLeaderboardPage = lazyWithRetry(() => import("./pages/HiringLeaderboardPage"));
+const CompaniesDirectoryPage = lazyWithRetry(() => import("./pages/CompaniesDirectoryPage"));
+const PassportPage = lazyWithRetry(() => import("./pages/PassportPage"));
+const ProjectProofPage = lazyWithRetry(() => import("./pages/ProjectProofPage"));
+const MissionsPage = lazyWithRetry(() => import("./pages/MissionsPage"));
+const SkillDnaPage = lazyWithRetry(() => import("./pages/SkillDnaPage"));
+const CommunityPage = lazyWithRetry(() => import("./pages/CommunityPage"));
+const OpportunityUnlockerPage = lazyWithRetry(() => import("./pages/OpportunityUnlockerPage"));
+const OpportunityForecastPage = lazyWithRetry(() => import("./pages/OpportunityForecastPage"));
+const SalaryBenchmarkPage = lazyWithRetry(() => import("./pages/SalaryBenchmarkPage"));
+const TypingSpeedTestPage = lazyWithRetry(() => import("./pages/TypingSpeedTestPage"));
 
 function PageLoading() {
   return (
@@ -56,22 +57,12 @@ function PageLoading() {
   );
 }
 
-export default function App() {
+function AppRoutesShell() {
+  const location = useLocation();
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <PageUsageTracker />
-        <ThemeProvider>
-          <ToastProvider>
-            <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-150 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
-            {/* Responsive Navbar with Single Login & Profile Dropdown */}
-            <Navbar />
-
-            {/* Application Routes */}
-            <div className="flex-1">
-              <ErrorBoundary>
-                <Suspense fallback={<PageLoading />}>
-                <Routes>
+    <ErrorBoundary resetKey={location.pathname}>
+      <Suspense fallback={<PageLoading />}>
+        <Routes>
                   {/* Home & Job Categories */}
                   <Route path="/" element={<JobListingPage />} />
                   <Route path="/jobs/india" element={<JobListingPage />} />
@@ -146,9 +137,26 @@ export default function App() {
                   {/* Fallback */}
                   <Route path="*" element={<Navigate to="/jobs/india" replace />} />
                 </Routes>
-              </Suspense>
-            </ErrorBoundary>
-            </div>
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <PageUsageTracker />
+        <ThemeProvider>
+          <ToastProvider>
+            <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-150 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
+              {/* Responsive Navbar with Single Login & Profile Dropdown */}
+              <Navbar />
+
+              {/* Application Routes */}
+              <div className="flex-1">
+                <AppRoutesShell />
+              </div>
 
             {/* Global Footer */}
             <Footer />

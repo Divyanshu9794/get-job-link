@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, RotateCcw, Home } from "lucide-react";
+import { isChunkLoadError, triggerStaleChunkReload } from "../utils/lazyWithRetry";
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -11,8 +12,17 @@ export default class ErrorBoundary extends React.Component {
     return { hasError: true, error };
   }
 
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && this.props.resetKey !== prevProps.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   componentDidCatch(error, errorInfo) {
     console.error("ErrorBoundary caught an unhandled render error:", error, errorInfo);
+    if (isChunkLoadError(error)) {
+      triggerStaleChunkReload();
+    }
   }
 
   handleReload = () => {
