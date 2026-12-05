@@ -432,6 +432,8 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
           lastStatus: "error",
           lastError: err.message,
         }));
+      } else {
+        setImportOpen(true);
       }
       showToast(`Jobfound fetch info: ${err.message}`, "info");
     } finally {
@@ -770,7 +772,16 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
 
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs flex flex-wrap items-center justify-between gap-2">
               <span className="text-slate-600 dark:text-slate-300">
-                1. Open the live JSON feed &rarr; Copy all (<code>Cmd+A, Cmd+C</code>) &rarr; Paste below:
+                1. Open the live JSON feed &rarr; Copy all (<code>Cmd+A, Cmd+C</code>) &rarr; Paste below (or trigger{" "}
+                <a
+                  href="https://github.com/Divyanshu9794/get-job-link/actions/workflows/sync-jobfound.yml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 dark:text-indigo-400 font-bold underline"
+                >
+                  GitHub Actions Sync
+                </a>
+                ):
               </span>
               <a
                 href={`https://jobfound.org/api/jobs?limit=${sourceState.pageLimit || 50}${sourceState.countryFilter ? `&country=${encodeURIComponent(sourceState.countryFilter)}` : ""}${sourceState.domainFilter && sourceState.domainFilter !== "all" ? `&domain=${encodeURIComponent(sourceState.domainFilter)}` : ""}`}
