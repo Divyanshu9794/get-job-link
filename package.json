@@ -8,6 +8,7 @@
     "build": "vite build && node scripts/prerender.js && node scripts/generate-sitemap.js",
     "lint": "eslint .",
     "test": "node --test src/utils/__tests__/*.test.js",
+    "sync:jobfound": "node scripts/sync-jobfound.js",
     "preview": "vite preview"
   },
   "dependencies": {

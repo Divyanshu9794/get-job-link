@@ -26,11 +26,14 @@ import {
   X,
   Clock,
   Link2,
+  Upload,
+  ExternalLink,
 } from "lucide-react";
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { isJobDuplicate } from "../utils/jobFetchEngine";
+import { normalizeJobfoundPayload } from "../utils/jobfoundClientHelper";
 
 const CLOUD_FN_URL =
   import.meta.env?.VITE_JOBFOUND_FUNCTION_URL ||
@@ -85,6 +88,9 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [rawJsonInput, setRawJsonInput] = useState("");
+  const [backendMissingNotice, setBackendMissingNotice] = useState(false);
   const [selectedLog, setSelectedLog] = useState(null);
   const [settingsForm, setSettingsForm] = useState(DEFAULT_SOURCE_STATE);
 
@@ -120,9 +126,132 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
           lastErr = err;
         }
       }
+
+      const rawMsg = lastErr?.message || "";
+      if (/failed to fetch|networkerror|load failed/i.test(rawMsg)) {
+        setBackendMissingNotice(true);
+        const helpful = new Error(
+          "Cloud Function jobfoundAdminAction is not deployed (Firebase Spark plan). Use 'Import JSON' below, local 'npm run dev', or deploy Cloud Functions on Blaze."
+        );
+        helpful.isBackendNotDeployed = true;
+        throw helpful;
+      }
       throw lastErr || new Error("Jobfound backend endpoint unreachable.");
     },
     [currentUser, isAdmin]
+  );
+
+  const persistNormalizedBatchToFirestore = useCallback(
+    async ({ totalFetched = 0, validCandidates = [], rejectedSamples = [], trigger = "manual", startedAt }) => {
+      const existingStagedSnap = await getDocs(collection(db, "staging_jobs"));
+      const existingStaged = existingStagedSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+      let newlyDiscovered = 0;
+      let duplicatesSkipped = 0;
+      let pendingApproval = 0;
+      let published = 0;
+      const duplicateSamples = [];
+      const newStagingItems = [];
+
+      const batch = writeBatch(db);
+      for (const cand of validCandidates) {
+        if (newlyDiscovered >= Number(sourceState.maxJobsPerRun || 50)) break;
+        const dup =
+          isJobDuplicate(cand, existingJobs) ||
+          isJobDuplicate(cand, existingStaged) ||
+          isJobDuplicate(cand, newStagingItems);
+
+        if (dup) {
+          duplicatesSkipped++;
+          if (duplicateSamples.length < 25) {
+            duplicateSamples.push({ title: cand.title, company: cand.company, signal: "cross_source_match" });
+          }
+          continue;
+        }
+
+        newlyDiscovered++;
+        const shouldPublish = Boolean(sourceState.autoPublishVerified) && !cand.uncertain;
+        const cleanDoc = { ...cand };
+        delete cleanDoc.uncertain;
+
+        if (shouldPublish) {
+          batch.set(
+            doc(db, "jobs", cleanDoc.externalId),
+            {
+              ...cleanDoc,
+              status: "active",
+              jobStatus: "active",
+              publishedVia: "jobfound_verified_auto",
+            },
+            { merge: true }
+          );
+          published++;
+        } else {
+          batch.set(
+            doc(db, "staging_jobs", cleanDoc.externalId),
+            {
+              ...cleanDoc,
+              status: "pending_approval",
+              jobStatus: "pending_approval",
+            },
+            { merge: true }
+          );
+          newStagingItems.push(cleanDoc);
+          pendingApproval++;
+        }
+      }
+
+      const executionId = `jf_${Date.now()}`;
+      const endedAt = new Date().toISOString();
+      const logEntry = {
+        sourceName: "Jobfound",
+        sourceId: "jobfound",
+        executionId,
+        trigger,
+        startTime: startedAt || endedAt,
+        endTime: endedAt,
+        totalFetched,
+        successfullyProcessed: newlyDiscovered,
+        newlyDiscovered,
+        duplicatesSkipped,
+        invalidRejected: rejectedSamples.length,
+        pendingApproval,
+        published,
+        failedRecords: 0,
+        errorDetails: null,
+        rejectedSamples: rejectedSamples.slice(0, 25),
+        duplicateSamples,
+        status: "success",
+      };
+
+      batch.set(doc(db, "job_fetch_logs", executionId), logEntry);
+      batch.set(
+        doc(db, "job_sources", "jobfound"),
+        {
+          ...sourceState,
+          lastAttemptedFetchAt: startedAt || endedAt,
+          lastSuccessfulFetchAt: endedAt,
+          lastStatus: "active",
+          lastError: null,
+          lastFetchedCount: totalFetched,
+          lastNewCount: newlyDiscovered,
+          lastDuplicatesSkipped: duplicatesSkipped,
+          lastInvalidRejected: rejectedSamples.length,
+          lastPendingCount: pendingApproval,
+          lastPublishedCount: published,
+        },
+        { merge: true }
+      );
+
+      await batch.commit();
+      setBackendMissingNotice(false);
+      await loadSourceFromFirestore();
+      if (onStagingUpdated) onStagingUpdated(newStagingItems);
+      if (published > 0 && onJobPublished) onJobPublished();
+
+      return { totalFetched, newlyDiscovered, duplicatesSkipped, pendingApproval, published };
+    },
+    [existingJobs, loadSourceFromFirestore, onJobPublished, onStagingUpdated, sourceState]
   );
 
   const loadSourceFromFirestore = useCallback(async () => {
@@ -276,125 +405,82 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
 
       // Local Vite server middleware returns sanitized validated preview candidates -> persist safely to Firestore
       const { totalFetched = 0, validCandidates = [], rejectedSamples = [] } = response.data || {};
-      const existingStagedSnap = await getDocs(collection(db, "staging_jobs"));
-      const existingStaged = existingStagedSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-      let newlyDiscovered = 0;
-      let duplicatesSkipped = 0;
-      let pendingApproval = 0;
-      let published = 0;
-      const duplicateSamples = [];
-      const newStagingItems = [];
-
-      const batch = writeBatch(db);
-      for (const cand of validCandidates) {
-        if (newlyDiscovered >= Number(sourceState.maxJobsPerRun || 50)) break;
-        const dup =
-          isJobDuplicate(cand, existingJobs) ||
-          isJobDuplicate(cand, existingStaged) ||
-          isJobDuplicate(cand, newStagingItems);
-
-        if (dup) {
-          duplicatesSkipped++;
-          if (duplicateSamples.length < 25) {
-            duplicateSamples.push({ title: cand.title, company: cand.company, signal: "cross_source_match" });
-          }
-          continue;
-        }
-
-        newlyDiscovered++;
-        const shouldPublish = Boolean(sourceState.autoPublishVerified) && !cand.uncertain;
-        const cleanDoc = { ...cand };
-        delete cleanDoc.uncertain;
-
-        if (shouldPublish) {
-          batch.set(doc(db, "jobs", cleanDoc.externalId), {
-            ...cleanDoc,
-            status: "active",
-            jobStatus: "active",
-            publishedVia: "jobfound_verified_auto",
-          }, { merge: true });
-          published++;
-        } else {
-          batch.set(doc(db, "staging_jobs", cleanDoc.externalId), {
-            ...cleanDoc,
-            status: "pending_approval",
-            jobStatus: "pending_approval",
-          }, { merge: true });
-          newStagingItems.push(cleanDoc);
-          pendingApproval++;
-        }
-      }
-
-      const executionId = `jf_${Date.now()}`;
-      const endedAt = new Date().toISOString();
-      const logEntry = {
-        sourceName: "Jobfound",
-        sourceId: "jobfound",
-        executionId,
-        trigger: "manual",
-        startTime: startedAt,
-        endTime: endedAt,
+      const resSummary = await persistNormalizedBatchToFirestore({
         totalFetched,
-        successfullyProcessed: newlyDiscovered,
-        newlyDiscovered,
-        duplicatesSkipped,
-        invalidRejected: rejectedSamples.length,
-        pendingApproval,
-        published,
-        failedRecords: 0,
-        errorDetails: null,
-        rejectedSamples: rejectedSamples.slice(0, 25),
-        duplicateSamples,
-        status: "success",
-      };
-
-      batch.set(doc(db, "job_fetch_logs", executionId), logEntry);
-      batch.set(
-        doc(db, "job_sources", "jobfound"),
-        {
-          ...sourceState,
-          lastAttemptedFetchAt: startedAt,
-          lastSuccessfulFetchAt: endedAt,
-          lastStatus: "active",
-          lastError: null,
-          lastFetchedCount: totalFetched,
-          lastNewCount: newlyDiscovered,
-          lastDuplicatesSkipped: duplicatesSkipped,
-          lastInvalidRejected: rejectedSamples.length,
-          lastPendingCount: pendingApproval,
-          lastPublishedCount: published,
-        },
-        { merge: true }
-      );
-
-      await batch.commit();
-      await loadSourceFromFirestore();
-      if (onStagingUpdated) onStagingUpdated(newStagingItems);
-      if (published > 0 && onJobPublished) onJobPublished();
+        validCandidates,
+        rejectedSamples,
+        trigger: "manual",
+        startedAt,
+      });
       showToast(
-        `Jobfound fetched ${totalFetched}: ${newlyDiscovered} new (${pendingApproval} pending approval, ${duplicatesSkipped} duplicates).`
+        `Jobfound fetched ${resSummary.totalFetched}: ${resSummary.newlyDiscovered} new (${resSummary.pendingApproval} pending approval, ${resSummary.duplicatesSkipped} duplicates).`
       );
     } catch (err) {
-      await setDoc(
-        doc(db, "job_sources", "jobfound"),
-        {
+      if (!err?.isBackendNotDeployed) {
+        await setDoc(
+          doc(db, "job_sources", "jobfound"),
+          {
+            lastAttemptedFetchAt: startedAt,
+            lastStatus: "error",
+            lastError: err.message,
+          },
+          { merge: true }
+        ).catch(() => {});
+        setSourceState((prev) => ({
+          ...prev,
           lastAttemptedFetchAt: startedAt,
           lastStatus: "error",
           lastError: err.message,
-        },
-        { merge: true }
-      ).catch(() => {});
-      setSourceState((prev) => ({
-        ...prev,
-        lastAttemptedFetchAt: startedAt,
-        lastStatus: "error",
-        lastError: err.message,
-      }));
-      showToast(`Jobfound fetch error: ${err.message}`, "error");
+        }));
+      }
+      showToast(`Jobfound fetch info: ${err.message}`, "info");
     } finally {
       setBusyAction("");
     }
+  };
+
+  const handleImportJsonSubmit = async (e) => {
+    e.preventDefault();
+    if (!rawJsonInput.trim()) {
+      showToast("Paste the JSON payload from https://jobfound.org/api/jobs first.", "error");
+      return;
+    }
+    setBusyAction("import");
+    const startedAt = new Date().toISOString();
+    try {
+      const parsed = JSON.parse(rawJsonInput.trim());
+      const { totalFetched, validCandidates, rejectedSamples } = normalizeJobfoundPayload(parsed, startedAt);
+      const resSummary = await persistNormalizedBatchToFirestore({
+        totalFetched,
+        validCandidates,
+        rejectedSamples,
+        trigger: "manual_json_import",
+        startedAt,
+      });
+      setRawJsonInput("");
+      setImportOpen(false);
+      showToast(
+        `Imported ${resSummary.totalFetched} Jobfound records: ${resSummary.newlyDiscovered} new (${resSummary.pendingApproval} pending approval, ${resSummary.duplicatesSkipped} duplicates).`
+      );
+    } catch (err) {
+      showToast(`Import failed: ${err.message}`, "error");
+    } finally {
+      setBusyAction("");
+    }
+  };
+
+  const handleClearError = async () => {
+    await setDoc(
+      doc(db, "job_sources", "jobfound"),
+      { lastStatus: sourceState.enabled ? "active" : "disabled", lastError: null },
+      { merge: true }
+    ).catch(() => {});
+    setSourceState((prev) => ({
+      ...prev,
+      lastStatus: prev.enabled ? "active" : "disabled",
+      lastError: null,
+    }));
+    setBackendMissingNotice(false);
   };
 
   const handleVerifyLinks = async () => {
@@ -412,9 +498,12 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
     }
   };
 
+  const isTransientBackendMiss =
+    sourceState.lastError && /failed to fetch/i.test(sourceState.lastError);
+
   const effectiveStatus = !sourceState.enabled
     ? "Disabled"
-    : sourceState.lastStatus === "error"
+    : sourceState.lastStatus === "error" && !isTransientBackendMiss
     ? "Error"
     : "Active";
 
@@ -515,6 +604,17 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
 
           <button
             type="button"
+            onClick={() => setImportOpen(true)}
+            disabled={Boolean(busyAction) || !sourceState.enabled}
+            className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-bold transition-colors"
+            title="Import live JSON directly from jobfound.org/api/jobs without Cloud Functions"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Import JSON</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleFetchNow}
             disabled={Boolean(busyAction) || !sourceState.enabled}
             className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-xs font-bold shadow-xs transition-colors"
@@ -598,12 +698,131 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
         </div>
       )}
 
-      {sourceState.lastError && (
-        <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-200 flex items-center space-x-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>
-            <strong>Last Error:</strong> {sourceState.lastError}
-          </span>
+      {(backendMissingNotice || (sourceState.lastError && /failed to fetch/i.test(sourceState.lastError))) && (
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="font-bold">
+              Server Cloud Function Not Deployed Yet (Firebase Spark Plan)
+            </div>
+            <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
+              <code>jobfound.org/api/jobs</code> blocks direct browser CORS requests, and{" "}
+              <code>jobfoundAdminAction</code> Cloud Function requires the Blaze plan to deploy. You can immediately use{" "}
+              <strong>Import JSON</strong> right here, run local <code>npm run dev</code>, or automate 6-hour syncing via GitHub Actions (<code>npm run sync:jobfound</code>).
+            </p>
+          </div>
+          <div className="flex items-center space-x-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+            >
+              Open JSON Importer
+            </button>
+            <button
+              type="button"
+              onClick={handleClearError}
+              className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 font-bold"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sourceState.lastError && !/failed to fetch/i.test(sourceState.lastError) && (
+        <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-200 flex items-center justify-between gap-2">
+          <div className="flex items-center space-x-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              <strong>Last Error:</strong> {sourceState.lastError}
+            </span>
+          </div>
+          <button type="button" onClick={handleClearError} className="font-bold underline shrink-0">
+            Clear
+          </button>
+        </div>
+      )}
+
+      {/* Spark-Plan JSON Importer Modal */}
+      {importOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleImportJsonSubmit}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-xl space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h4 className="text-base font-black text-slate-900 dark:text-white">
+                  Import Live Jobfound API JSON
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Runs the full normalization, validation, XSS sanitization, and cross-source dedup pipeline into Pending Approval
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-600 dark:text-slate-300">
+                1. Open the live JSON feed &rarr; Copy all (<code>Cmd+A, Cmd+C</code>) &rarr; Paste below:
+              </span>
+              <a
+                href={`https://jobfound.org/api/jobs?limit=${sourceState.pageLimit || 50}${sourceState.countryFilter ? `&country=${encodeURIComponent(sourceState.countryFilter)}` : ""}${sourceState.domainFilter && sourceState.domainFilter !== "all" ? `&domain=${encodeURIComponent(sourceState.domainFilter)}` : ""}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center space-x-1 text-blue-600 dark:text-blue-400 font-bold hover:underline"
+              >
+                <span>Open Jobfound API Feed</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <textarea
+              rows={8}
+              value={rawJsonInput}
+              onChange={(e) => setRawJsonInput(e.target.value)}
+              placeholder='Paste JSON response from https://jobfound.org/api/jobs (starts with {"jobs":[...]})'
+              className="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white"
+            />
+
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer hover:text-blue-600">
+                <span>Or upload .json file</span>
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={async (ev) => {
+                    const f = ev.target.files?.[0];
+                    if (f) setRawJsonInput(await f.text());
+                  }}
+                />
+              </label>
+
+              <div className="flex space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setImportOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyAction === "import"}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                >
+                  {busyAction === "import" ? "Importing..." : "Validate & Stage Jobs"}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
 

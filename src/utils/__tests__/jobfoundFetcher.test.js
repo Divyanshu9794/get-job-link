@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { normalizeJobfoundPayload } from "../jobfoundClientHelper.js";
 
 const require = createRequire(import.meta.url);
 const {
@@ -401,4 +402,17 @@ test("Live connection test & link expiry verification distinguish 404 vs tempora
   const tempDoc = (await db.collection("jobs").doc("j_temp").get()).data();
   assert.equal(deadDoc.status, "expired");
   assert.equal(tempDoc.status, "active"); // transient error never expires job!
+});
+
+test("Client JSON importer helper normalizes and validates Jobfound payloads consistently", () => {
+  const res = normalizeJobfoundPayload({
+    jobs: [
+      VALID_SAMPLE_ITEM,
+      { ...VALID_SAMPLE_ITEM, $id: "nt_client", title: "Sales Associate", domain: "Sales", description: "Door to door retail sales role." },
+    ],
+  });
+  assert.equal(res.totalFetched, 2);
+  assert.equal(res.validCandidates.length, 1);
+  assert.equal(res.rejectedSamples.length, 1);
+  assert.equal(res.rejectedSamples[0].reason, "non_technology_role");
 });
