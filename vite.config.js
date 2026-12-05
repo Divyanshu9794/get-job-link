@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import fs from 'fs';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
 import { fileURLToPath } from 'url';
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
 
@@ -249,8 +252,97 @@ function fantasticJobsDevPlugin() {
   };
 }
 
+function jobfoundDevPlugin() {
+  return {
+    name: 'jobfound-dev-plugin',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url || !req.url.startsWith('/api/jobfound')) {
+          return next();
+        }
+        try {
+          const authHeader = req.headers.authorization || '';
+          if (!authHeader.startsWith('Bearer ')) {
+            res.statusCode = 401;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Unauthorized: Missing Authorization header.' }));
+            return;
+          }
+
+          let body = {};
+          if (req.method === 'POST') {
+            body = await new Promise((resolve) => {
+              let raw = '';
+              req.on('data', (c) => { raw += c; });
+              req.on('end', () => {
+                try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve({}); }
+              });
+            });
+          }
+
+          const {
+            testJobfoundConnection,
+            fetchJobfoundPage,
+            normalizeJobfoundRecord,
+            validateJobfoundCandidate,
+          } = require('./functions/jobfoundFetcher.js');
+
+          const urlObj = new URL(req.url, 'http://localhost');
+          const action = String(body.action || urlObj.searchParams.get('action') || 'testConnection');
+
+          if (action === 'testConnection') {
+            const result = await testJobfoundConnection();
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify(result));
+            return;
+          }
+
+          if (action === 'fetchPreview') {
+            const cfg = body.config || {};
+            const payload = await fetchJobfoundPage({
+              page: cfg.page || 1,
+              limit: Math.min(100, Number(cfg.pageLimit) || 50),
+              countryFilter: cfg.countryFilter || '',
+              domainFilter: cfg.domainFilter || 'Software Engineer',
+            });
+            const normalized = [];
+            const rejected = [];
+            const nowIso = new Date().toISOString();
+            const nowMs = Date.now();
+            for (const item of payload.jobs || []) {
+              const norm = normalizeJobfoundRecord(item, nowIso);
+              const val = validateJobfoundCandidate(norm, nowMs);
+              if (!val.valid) {
+                rejected.push({ title: norm?.title || '(missing)', company: norm?.company || '(missing)', reason: val.reason });
+              } else {
+                normalized.push({ ...norm, uncertain: val.uncertain });
+              }
+            }
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({
+              ok: true,
+              totalFetched: (payload.jobs || []).length,
+              validCandidates: normalized,
+              rejectedSamples: rejected,
+            }));
+            return;
+          }
+
+          res.statusCode = 400;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: `Unsupported dev action: ${action}` }));
+        } catch (err) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err.message || 'Jobfound dev error' }));
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), ga4DevPlugin(), fantasticJobsDevPlugin()],
+  plugins: [react(), tailwindcss(), ga4DevPlugin(), fantasticJobsDevPlugin(), jobfoundDevPlugin()],
   build: {
     rollupOptions: {
       output: {

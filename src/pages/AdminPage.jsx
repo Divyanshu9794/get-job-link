@@ -1024,7 +1024,7 @@ export default function AdminPage() {
             }`}
           >
             <Download className="w-4 h-4" />
-            <span>Auto-Fetch &amp; Staging Approval</span>
+            <span>Job Sources &amp; Staging Approval</span>
           </button>
 
           <button

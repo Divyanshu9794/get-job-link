@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   Download,
   RotateCcw,
@@ -14,8 +14,9 @@ import {
   X,
   Database,
 } from "lucide-react";
-import { collection, addDoc, doc, writeBatch } from "firebase/firestore";
+import { collection, addDoc, getDocs, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
+import AdminJobfoundSourceCard from "./AdminJobfoundSourceCard";
 import {
   JOB_SOURCES,
   fetchJobsFromSource,
@@ -47,7 +48,27 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
   const [techOnly, setTechOnly] = useState(true);
   const PAGE_SIZE = 15;
 
-  // Restore unapproved auto-fetched jobs from persistent storage (IndexedDB / localStorage)
+  // Merge Firestore staging_jobs with local persistent queue so server-fetched Jobfound roles appear cleanly
+  const syncRemoteStagingJobs = useCallback(async (extraItems = []) => {
+    try {
+      const snap = await getDocs(collection(db, "staging_jobs"));
+      const remoteDocs = snap.docs
+        .map((d) => ({ id: d.id, _fromFirestore: true, ...d.data() }))
+        .filter((d) => d.status !== "rejected" && d.status !== "active");
+      setStagingJobs((prev) => {
+        const byId = new Map();
+        [...remoteDocs, ...extraItems, ...prev].forEach((item) => {
+          const key = item.externalId || item.id;
+          if (key && !byId.has(key)) byId.set(key, item);
+        });
+        return Array.from(byId.values());
+      });
+    } catch (err) {
+      console.warn("Could not sync Firestore staging_jobs:", err.message);
+    }
+  }, []);
+
+  // Restore unapproved auto-fetched jobs from persistent storage + Firestore staging_jobs
   useEffect(() => {
     let isMounted = true;
     loadStagedJobsPersistent()
@@ -58,6 +79,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
           }
           hasLoadedFromStorage.current = true;
           setLoadingSavedStaging(false);
+          syncRemoteStagingJobs();
         }
       })
       .catch((err) => {
@@ -65,13 +87,14 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
         if (isMounted) {
           hasLoadedFromStorage.current = true;
           setLoadingSavedStaging(false);
+          syncRemoteStagingJobs();
         }
       });
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [syncRemoteStagingJobs]);
 
   // Persist staging jobs across page refreshes and tab switches whenever the queue updates
   useEffect(() => {
@@ -167,6 +190,8 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
         title: job.title,
         company: job.company,
         location: job.location,
+        ...(job.country ? { country: job.country } : {}),
+        ...(job.category ? { category: job.category } : {}),
         url: cleanUrl,
         applyUrl: cleanUrl,
         applicationUrl: cleanUrl,
@@ -176,14 +201,27 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
         domain: job.domain || "Engineering",
         isRemote: job.isRemote || false,
         skills: job.skills || "",
+        ...(Array.isArray(job.requiredSkills) ? { requiredSkills: job.requiredSkills } : {}),
         jd: job.jd || "",
+        description: job.description || job.jd || "",
+        ...(job.sourceId ? { sourceId: job.sourceId } : {}),
+        ...(job.sourceName ? { sourceName: job.sourceName } : {}),
+        ...(job.sourceJobId ? { sourceJobId: job.sourceJobId } : {}),
+        ...(job.sourceAttribution ? { sourceAttribution: job.sourceAttribution } : {}),
+        ...(job.originalSourceUrl ? { originalSourceUrl: job.originalSourceUrl } : {}),
+        ...(job.expiresAt ? { expiresAt: job.expiresAt, validThrough: job.expiresAt } : {}),
+        ...(job.lastVerifiedAt ? { lastVerifiedAt: job.lastVerifiedAt } : {}),
         status: "active",
-        createdAt: Date.now(),
-        date: new Date().toISOString().split("T")[0],
+        jobStatus: "active",
+        createdAt: job.createdAt || Date.now(),
+        date: job.date || new Date().toISOString().split("T")[0],
         publishedVia: "admin_auto_fetch_approval",
       };
 
       const docRef = await addDoc(collection(db, "jobs"), newJobDoc);
+      if (job.externalId) {
+        await deleteDoc(doc(db, "staging_jobs", job.externalId)).catch(() => {});
+      }
 
       // Remove from staging queue
       setStagingJobs((prev) => prev.filter((j) => j.externalId !== job.externalId));
@@ -222,6 +260,8 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
           title: j.title,
           company: j.company,
           location: j.location,
+          ...(j.country ? { country: j.country } : {}),
+          ...(j.category ? { category: j.category } : {}),
           url: cleanUrl,
           applyUrl: cleanUrl,
           applicationUrl: cleanUrl,
@@ -231,12 +271,25 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
           domain: j.domain || "Engineering",
           isRemote: j.isRemote || false,
           skills: j.skills || "",
+          ...(Array.isArray(j.requiredSkills) ? { requiredSkills: j.requiredSkills } : {}),
           jd: j.jd || "",
+          description: j.description || j.jd || "",
+          ...(j.sourceId ? { sourceId: j.sourceId } : {}),
+          ...(j.sourceName ? { sourceName: j.sourceName } : {}),
+          ...(j.sourceJobId ? { sourceJobId: j.sourceJobId } : {}),
+          ...(j.sourceAttribution ? { sourceAttribution: j.sourceAttribution } : {}),
+          ...(j.originalSourceUrl ? { originalSourceUrl: j.originalSourceUrl } : {}),
+          ...(j.expiresAt ? { expiresAt: j.expiresAt, validThrough: j.expiresAt } : {}),
+          ...(j.lastVerifiedAt ? { lastVerifiedAt: j.lastVerifiedAt } : {}),
           status: "active",
-          createdAt: Date.now(),
-          date: new Date().toISOString().split("T")[0],
+          jobStatus: "active",
+          createdAt: j.createdAt || Date.now(),
+          date: j.date || new Date().toISOString().split("T")[0],
           publishedVia: "admin_bulk_approval",
         });
+        if (j.externalId) {
+          batch.delete(doc(db, "staging_jobs", j.externalId));
+        }
         publishedCount++;
       });
 
@@ -257,6 +310,9 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
   };
 
   const handleDiscard = (externalId) => {
+    if (externalId) {
+      deleteDoc(doc(db, "staging_jobs", externalId)).catch(() => {});
+    }
     setStagingJobs((prev) => prev.filter((j) => j.externalId !== externalId));
     setSelectedStagingIds((prev) => {
       const next = new Set(prev);
@@ -389,6 +445,13 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
+      {/* 0. Managed External Job Sources (Jobfound Integration & Telemetry) */}
+      <AdminJobfoundSourceCard
+        existingJobs={existingJobs}
+        onStagingUpdated={(extra) => syncRemoteStagingJobs(Array.isArray(extra) ? extra : [])}
+        onJobPublished={onJobPublished}
+      />
+
       {/* 1. Header & Source Selector */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

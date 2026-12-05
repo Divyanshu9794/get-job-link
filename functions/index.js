@@ -3,6 +3,12 @@ const admin = require("firebase-admin");
 const path = require("path");
 const fs = require("fs");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
+const {
+  DEFAULT_CONFIG: JOBFOUND_DEFAULT_CONFIG,
+  testJobfoundConnection,
+  runJobfoundFetch,
+  verifyImportedJobfoundUrls,
+} = require("./jobfoundFetcher");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -778,3 +784,180 @@ exports.getHiringRadarOverview = functions.https.onRequest(async (req, res) => {
     return res.status(500).json({ error: "Failed to load Hiring Radar overview" });
   }
 });
+
+/**
+ * Shared Firebase Admin Authorization Helper
+ */
+async function authenticateAdminRequest(req, res) {
+  const authHeader = req.headers.authorization || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Unauthorized: Missing or malformed Authorization header." });
+    return null;
+  }
+  const idToken = authHeader.split("Bearer ")[1];
+  try {
+    const decoded = await admin.auth().verifyIdToken(idToken);
+    const email = (decoded.email || "").toLowerCase();
+    const allowed = ADMIN_EMAILS.some((e) => e.toLowerCase() === email);
+    if (!allowed) {
+      res.status(403).json({ error: "Forbidden: Administrator privileges required." });
+      return null;
+    }
+    return decoded;
+  } catch (err) {
+    console.error("Admin token verification error:", err.message);
+    res.status(401).json({ error: "Invalid or expired authorization token." });
+    return null;
+  }
+}
+
+/**
+ * 5. Jobfound Admin Management & Manual Ingestion Endpoint
+ */
+exports.jobfoundAdminAction = functions
+  .runWith({ timeoutSeconds: 120, memory: "512MB" })
+  .https.onRequest(async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).send("");
+    }
+
+    const adminUser = await authenticateAdminRequest(req, res);
+    if (!adminUser) return;
+
+    const db = admin.firestore();
+    const sourceRef = db.collection("job_sources").doc("jobfound");
+    const action = String(req.body?.action || req.query?.action || "status").trim();
+
+    try {
+      if (action === "status") {
+        const [sourceSnap, logsSnap, pendingSnap] = await Promise.all([
+          sourceRef.get(),
+          db.collection("job_fetch_logs").orderBy("startTime", "desc").limit(15).get(),
+          db.collection("staging_jobs").where("sourceId", "==", "jobfound").get(),
+        ]);
+        const config = { ...JOBFOUND_DEFAULT_CONFIG, ...(sourceSnap.exists ? sourceSnap.data() : {}) };
+        const logs = logsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((l) => l.sourceId === "jobfound");
+        return res.status(200).json({
+          source: config,
+          pendingCount: pendingSnap.size,
+          logs,
+        });
+      }
+
+      if (action === "testConnection") {
+        const result = await testJobfoundConnection();
+        return res.status(200).json(result);
+      }
+
+      if (action === "toggleEnabled") {
+        const enabled = Boolean(req.body?.enabled);
+        await sourceRef.set(
+          {
+            ...JOBFOUND_DEFAULT_CONFIG,
+            enabled,
+            lastStatus: enabled ? "active" : "disabled",
+            updatedBy: adminUser.email || "",
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+        return res.status(200).json({ ok: true, enabled });
+      }
+
+      if (action === "updateConfig") {
+        const raw = req.body?.config || {};
+        const sanitized = {
+          enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : true,
+          scheduleIntervalHours: Math.min(24, Math.max(1, Number(raw.scheduleIntervalHours) || 6)),
+          pageLimit: Math.min(100, Math.max(5, Number(raw.pageLimit) || 50)),
+          maxPages: Math.min(5, Math.max(1, Number(raw.maxPages) || 2)),
+          maxJobsPerRun: Math.min(200, Math.max(5, Number(raw.maxJobsPerRun) || 50)),
+          countryFilter: String(raw.countryFilter || "").trim().slice(0, 40),
+          domainFilter: String(raw.domainFilter || "Software Engineer").trim().slice(0, 60),
+          autoPublishVerified: Boolean(raw.autoPublishVerified),
+          updatedBy: adminUser.email || "",
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        };
+        await sourceRef.set({ ...JOBFOUND_DEFAULT_CONFIG, ...sanitized }, { merge: true });
+        return res.status(200).json({ ok: true, config: sanitized });
+      }
+
+      if (action === "fetchNow") {
+        const overrides = req.body?.configOverrides || {};
+        const result = await runJobfoundFetch({
+          db,
+          adminModule: admin,
+          trigger: "manual",
+          configOverrides: overrides,
+        });
+        return res.status(200).json(result);
+      }
+
+      if (action === "verifyLinks") {
+        const summary = await verifyImportedJobfoundUrls({ db });
+        return res.status(200).json(summary);
+      }
+
+      if (action === "getLogs") {
+        const logsSnap = await db.collection("job_fetch_logs").orderBy("startTime", "desc").limit(25).get();
+        const logs = logsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((l) => l.sourceId === "jobfound");
+        return res.status(200).json({ logs });
+      }
+
+      return res.status(400).json({ error: `Unsupported action: ${action}` });
+    } catch (err) {
+      console.error(`Error in jobfoundAdminAction (${action}):`, err);
+      return res.status(500).json({ error: err.message || "Jobfound backend operation failed" });
+    }
+  });
+
+/**
+ * 6. Automated Scheduled Jobfound Ingestion (Runs every 6 hours)
+ * Respects admin enabled state, configurable interval, incremental cursor, and execution locking.
+ */
+exports.scheduledJobfoundFetch = functions
+  .runWith({ timeoutSeconds: 180, memory: "512MB" })
+  .pubsub.schedule("every 6 hours")
+  .timeZone("Asia/Kolkata")
+  .onRun(async () => {
+    const db = admin.firestore();
+    const sourceSnap = await db.collection("job_sources").doc("jobfound").get();
+    const cfg = sourceSnap.exists ? sourceSnap.data() : JOBFOUND_DEFAULT_CONFIG;
+
+    if (cfg.enabled === false) {
+      console.log("scheduledJobfoundFetch skipped: Jobfound source is disabled.");
+      return null;
+    }
+
+    const intervalHours = Math.max(1, Number(cfg.scheduleIntervalHours) || 6);
+    if (cfg.lastAttemptedFetchAt) {
+      const elapsedHours = (Date.now() - new Date(cfg.lastAttemptedFetchAt).getTime()) / (1000 * 60 * 60);
+      if (elapsedHours > 0 && elapsedHours < intervalHours - 0.15) {
+        console.log(`scheduledJobfoundFetch skipped: interval (${intervalHours}h) not yet reached.`);
+        return null;
+      }
+    }
+
+    const summary = await runJobfoundFetch({
+      db,
+      adminModule: admin,
+      trigger: "scheduled",
+    });
+    console.log("scheduledJobfoundFetch summary:", JSON.stringify({
+      skipped: summary.skipped,
+      reason: summary.reason || null,
+      totalFetched: summary.totalFetched || 0,
+      newlyDiscovered: summary.newlyDiscovered || 0,
+      duplicatesSkipped: summary.duplicatesSkipped || 0,
+      invalidRejected: summary.invalidRejected || 0,
+    }));
+    return null;
+  });

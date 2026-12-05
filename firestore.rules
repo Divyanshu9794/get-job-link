@@ -174,6 +174,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // 15b. External Job Sources Config & Fetch Execution Logs (Admin only)
+    match /job_sources/{sourceId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /job_fetch_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
     // 16. User Page Views & Navigation Analytics
     match /user_page_views/{viewId} {
       allow create: if true;
