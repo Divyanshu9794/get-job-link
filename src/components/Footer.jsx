@@ -28,7 +28,7 @@ export default function Footer() {
                 GetJob<span className="text-blue-400">Link</span>
               </span>
             </Link>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-300 leading-relaxed">
               Clean daily tech job openings across India and worldwide. 100% direct company application links with free ATS resume score evaluations, role-specific career guides, and zero recruiter spam.
             </p>
           </div>
@@ -99,50 +99,50 @@ export default function Footer() {
               <Wrench className="w-3.5 h-3.5 text-blue-400" />
               <span>Free Tools</span>
             </h4>
-            <ul className="space-y-2 text-xs text-slate-400">
+            <ul className="space-y-1 text-xs text-slate-300">
               <li>
-                <Link to="/resume" className="hover:text-white transition-colors block">
+                <Link to="/resume" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   ATS Resume Builder
                 </Link>
               </li>
               <li>
-                <Link to="/ats-checker" className="hover:text-white transition-colors block">
+                <Link to="/ats-checker" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   AI ATS Score Checker
                 </Link>
               </li>
               <li>
-                <Link to="/typing-speed-test" className="hover:text-white text-blue-400 font-semibold transition-colors flex items-center space-x-1">
-                  <Keyboard className="w-3 h-3 text-amber-400 shrink-0" />
+                <Link to="/typing-speed-test" className="hover:text-white text-blue-300 font-semibold transition-colors flex items-center space-x-1.5 min-h-[24px] py-0.5">
+                  <Keyboard className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span>Typing Speed Test</span>
                 </Link>
               </li>
               <li>
-                <Link to="/salary-benchmark" className="hover:text-white transition-colors block">
+                <Link to="/salary-benchmark" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Salary Report 2026
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides/ats-resume-optimization-guide" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/ats-resume-optimization-guide" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   ATS Resume Guide
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides/cracking-tech-interviews-dsa-system-design" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/cracking-tech-interviews-dsa-system-design" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Interview Prep Guide
                 </Link>
               </li>
               <li>
-                <Link to="/hiring-radar" className="hover:text-white transition-colors block">
+                <Link to="/hiring-radar" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Hiring Velocity Radar
                 </Link>
               </li>
               <li>
-                <Link to="/skill-dna" className="hover:text-white transition-colors block">
+                <Link to="/skill-dna" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Skill DNA Profiler
                 </Link>
               </li>
               <li>
-                <Link to="/project-proof" className="hover:text-white transition-colors block">
+                <Link to="/project-proof" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Project Proof Portfolio
                 </Link>
               </li>
@@ -155,39 +155,39 @@ export default function Footer() {
               <Compass className="w-3.5 h-3.5 text-blue-400" />
               <span>Career Roadmaps</span>
             </h4>
-            <ul className="space-y-2 text-xs text-slate-400">
+            <ul className="space-y-1 text-xs text-slate-300">
               <li>
-                <Link to="/career-guides/fresher-software-engineer-hiring-guide-2026" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/fresher-software-engineer-hiring-guide-2026" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Fresher SDE Roadmap 2026
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides/react-node-fullstack-developer-career-path" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/react-node-fullstack-developer-career-path" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Full-Stack React &amp; Node
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides/java-spring-boot-backend-roadmap" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/java-spring-boot-backend-roadmap" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Java &amp; Spring Backend
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides/cloud-devops-sre-career-roadmap" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/cloud-devops-sre-career-roadmap" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Cloud, DevOps &amp; SRE
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides/remote-tech-jobs-global-application-strategy" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/remote-tech-jobs-global-application-strategy" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Remote Global Strategy
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides/off-campus-placement-internship-handbook" className="hover:text-white transition-colors block">
+                <Link to="/career-guides/off-campus-placement-internship-handbook" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Off-Campus Placements
                 </Link>
               </li>
               <li>
-                <Link to="/career-guides" className="text-blue-400 hover:text-white transition-colors font-semibold block pt-1">
+                <Link to="/career-guides" className="text-blue-300 hover:text-white transition-colors font-semibold flex items-center min-h-[24px] py-1">
                   &rarr; All 8 Career Guides
                 </Link>
               </li>
@@ -200,54 +200,54 @@ export default function Footer() {
               <Briefcase className="w-3.5 h-3.5 text-blue-400" />
               <span>Job Categories</span>
             </h4>
-            <ul className="space-y-2 text-xs text-slate-400">
+            <ul className="space-y-1 text-xs text-slate-300">
               <li>
-                <Link to="/jobs/remote" className="hover:text-white transition-colors block font-semibold text-emerald-400">
+                <Link to="/jobs/remote" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5 font-semibold text-emerald-300">
                   Remote Tech Jobs
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/fresher" className="hover:text-white transition-colors block">
+                <Link to="/jobs/fresher" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Fresher Tech Jobs (0-1 YOE)
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/software-engineer" className="hover:text-white transition-colors block">
+                <Link to="/jobs/software-engineer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Software Engineer Roles
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/react-developer" className="hover:text-white transition-colors block">
+                <Link to="/jobs/react-developer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   React &amp; Frontend Jobs
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/backend-developer" className="hover:text-white transition-colors block">
+                <Link to="/jobs/backend-developer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Backend Engineer Jobs
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/python-developer" className="hover:text-white transition-colors block">
+                <Link to="/jobs/python-developer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Python Developer Jobs
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/data-analyst" className="hover:text-white transition-colors block">
+                <Link to="/jobs/data-analyst" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Data Analyst &amp; BI Roles
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/experienced" className="hover:text-white transition-colors block">
+                <Link to="/jobs/experienced" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Senior &amp; Experienced (3+ YOE)
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/internships" className="hover:text-white transition-colors block">
+                <Link to="/jobs/internships" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Developer Internships
                 </Link>
               </li>
               <li>
-                <Link to="/job-drops" className="hover:text-white transition-colors block">
+                <Link to="/job-drops" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Daily Verified Job Drops
                 </Link>
               </li>
@@ -260,44 +260,44 @@ export default function Footer() {
               <MapPin className="w-3.5 h-3.5 text-blue-400" />
               <span>Jobs by Location</span>
             </h4>
-            <ul className="space-y-2 text-xs text-slate-400">
+            <ul className="space-y-1 text-xs text-slate-300">
               <li>
-                <Link to="/jobs/india" className="hover:text-white transition-colors block font-semibold text-blue-400">
+                <Link to="/jobs/india" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5 font-semibold text-blue-300">
                   India Tech Jobs
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/bengaluru" className="hover:text-white transition-colors block">
+                <Link to="/jobs/bengaluru" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Bengaluru (Bangalore)
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/hyderabad" className="hover:text-white transition-colors block">
+                <Link to="/jobs/hyderabad" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Hyderabad Tech Hub
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/pune" className="hover:text-white transition-colors block">
+                <Link to="/jobs/pune" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Pune IT Parks
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/delhi-ncr" className="hover:text-white transition-colors block">
+                <Link to="/jobs/delhi-ncr" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Delhi NCR (Gurugram &amp; Noida)
                 </Link>
               </li>
               <li>
-                <Link to="/jobs/world" className="hover:text-white transition-colors block">
+                <Link to="/jobs/world" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Worldwide &amp; Global Roles
                 </Link>
               </li>
               <li>
-                <Link to="/companies" className="hover:text-white transition-colors block">
+                <Link to="/companies" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Top Hiring Companies
                 </Link>
               </li>
               <li>
-                <Link to="/collections" className="hover:text-white transition-colors block">
+                <Link to="/collections" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Curated Job Collections
                 </Link>
               </li>
@@ -310,51 +310,51 @@ export default function Footer() {
               <Building2 className="w-3.5 h-3.5 text-blue-400" />
               <span>Company &amp; Trust</span>
             </h4>
-            <ul className="space-y-2 text-xs text-slate-400">
+            <ul className="space-y-1 text-xs text-slate-300">
               <li>
-                <Link to="/about" className="hover:text-white transition-colors block">
+                <Link to="/about" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   About GetJobLink
                 </Link>
               </li>
               <li>
-                <Link to="/about#meet-the-builder" className="text-blue-400 hover:text-white transition-colors font-medium block">
+                <Link to="/about#meet-the-builder" className="text-blue-300 hover:text-white transition-colors font-medium flex items-center min-h-[24px] py-0.5">
                   Meet the Founder
                 </Link>
               </li>
               <li>
-                <Link to="/editorial-policy" className="hover:text-white transition-colors block">
+                <Link to="/editorial-policy" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Editorial Curation Policy
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-white transition-colors block">
+                <Link to="/contact" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Contact &amp; Support Desk
                 </Link>
               </li>
               <li>
-                <Link to="/terms" className="hover:text-white transition-colors block">
+                <Link to="/terms" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Terms of Service
                 </Link>
               </li>
               <li>
-                <Link to="/privacy" className="hover:text-white transition-colors block">
+                <Link to="/privacy" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link to="/disclaimer" className="hover:text-white transition-colors block">
+                <Link to="/disclaimer" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   Zero Fee Disclaimer
                 </Link>
               </li>
               <li>
-                <Link to="/unsubscribe" className="text-slate-500 hover:text-slate-300 transition-colors block text-[11px]">
+                <Link to="/unsubscribe" className="text-slate-300 hover:text-white transition-colors flex items-center min-h-[24px] py-0.5 text-xs">
                   Unsubscribe / Email Alerts
                 </Link>
               </li>
               <li className="pt-2">
                 <a
                   href="mailto:getjoblink647@gmail.com"
-                  className="inline-flex items-center space-x-1.5 text-xs text-blue-400 hover:text-blue-300 font-medium"
+                  className="inline-flex items-center space-x-1.5 min-h-[24px] py-0.5 text-xs text-blue-300 hover:text-white font-medium"
                 >
                   <Mail className="w-3.5 h-3.5" />
                   <span>getjoblink647@gmail.com</span>
@@ -365,14 +365,14 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar with Copyright & Compliance */}
-        <div className="border-t border-slate-800/80 mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="border-t border-slate-800/80 mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
           <div className="flex items-center space-x-2">
             <span>&copy; {new Date().getFullYear()} GetJobLink. Built with editorial independence by{" "}
               <a
                 href="https://linkedin.com/in/divyanshu-singh-3b433119b/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-300 hover:text-blue-400 font-bold transition-colors underline"
+                className="text-white hover:text-blue-300 font-bold transition-colors underline"
               >
                 Divyanshu Singh
               </a>
@@ -381,13 +381,13 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Link to="/privacy-policy" className="hover:text-slate-400 transition-colors">Privacy Policy</Link>
-            <span className="text-slate-700">&bull;</span>
-            <Link to="/terms-and-conditions" className="hover:text-slate-400 transition-colors">Terms of Use</Link>
-            <span className="text-slate-700">&bull;</span>
-            <Link to="/editorial-policy" className="hover:text-slate-400 transition-colors">Editorial</Link>
-            <span className="text-slate-700">|</span>
-            <span className="inline-flex items-center space-x-1.5 text-emerald-400 font-medium">
+            <Link to="/privacy-policy" className="text-slate-300 hover:text-white transition-colors inline-flex items-center min-h-[24px] py-0.5">Privacy Policy</Link>
+            <span className="text-slate-600" aria-hidden="true">&bull;</span>
+            <Link to="/terms-and-conditions" className="text-slate-300 hover:text-white transition-colors inline-flex items-center min-h-[24px] py-0.5">Terms of Use</Link>
+            <span className="text-slate-600" aria-hidden="true">&bull;</span>
+            <Link to="/editorial-policy" className="text-slate-300 hover:text-white transition-colors inline-flex items-center min-h-[24px] py-0.5">Editorial</Link>
+            <span className="text-slate-600" aria-hidden="true">|</span>
+            <span className="inline-flex items-center space-x-1.5 text-emerald-300 font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>100% Free Direct Company Links</span>
             </span>

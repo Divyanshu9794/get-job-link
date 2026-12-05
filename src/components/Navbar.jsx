@@ -278,7 +278,7 @@ export default function Navbar() {
                 <span className="text-lg font-black tracking-tight text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                   GetJob<span className="text-blue-600 dark:text-blue-400">Link</span>
                 </span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium -mt-1 hidden sm:inline">
+                <span className="text-xs text-slate-600 dark:text-slate-400 font-medium -mt-0.5 hidden sm:inline">
                   Verified Daily Tech Jobs
                 </span>
               </div>
@@ -503,7 +503,8 @@ export default function Navbar() {
                     {currentUser.photoURL ? (
                       <img
                         src={currentUser.photoURL}
-                        alt={currentUser.displayName || "User"}
+                        alt=""
+                        aria-hidden="true"
                         className="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                       />
                     ) : (

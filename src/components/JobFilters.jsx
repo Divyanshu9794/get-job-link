@@ -99,6 +99,7 @@ export default function JobFilters({
         {/* Experience Filter */}
         <div className="relative">
           <select
+            aria-label="Filter by experience level"
             value={filters.experience}
             onChange={(e) => handleFieldChange("experience", e.target.value)}
             className="w-full h-10 pl-3 pr-8 bg-slate-50/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer transition-colors shadow-2xs"
@@ -115,6 +116,7 @@ export default function JobFilters({
         {/* Employment Type */}
         <div className="relative">
           <select
+            aria-label="Filter by job type"
             value={filters.employmentType}
             onChange={(e) => handleFieldChange("employmentType", e.target.value)}
             className="w-full h-10 pl-3 pr-8 bg-slate-50/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer transition-colors shadow-2xs"
@@ -131,6 +133,7 @@ export default function JobFilters({
         {/* Work Mode */}
         <div className="relative">
           <select
+            aria-label="Filter by work mode"
             value={filters.workMode}
             onChange={(e) => handleFieldChange("workMode", e.target.value)}
             className="w-full h-10 pl-3 pr-8 bg-slate-50/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer transition-colors shadow-2xs"
@@ -146,6 +149,7 @@ export default function JobFilters({
         {/* Country */}
         <div className="relative">
           <select
+            aria-label="Filter by country"
             value={filters.country}
             onChange={(e) => handleFieldChange("country", e.target.value)}
             className="w-full h-10 pl-3 pr-8 bg-slate-50/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer transition-colors shadow-2xs"
@@ -164,6 +168,7 @@ export default function JobFilters({
         {/* Domain */}
         <div className="relative">
           <select
+            aria-label="Filter by domain"
             value={filters.domain}
             onChange={(e) => handleFieldChange("domain", e.target.value)}
             className="w-full h-10 pl-3 pr-8 bg-slate-50/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer transition-colors shadow-2xs"
@@ -181,6 +186,7 @@ export default function JobFilters({
         {/* Posted Date */}
         <div className="relative">
           <select
+            aria-label="Filter by posted date"
             value={filters.postedDate}
             onChange={(e) => handleFieldChange("postedDate", e.target.value)}
             className="w-full h-10 pl-3 pr-8 bg-slate-50/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer transition-colors shadow-2xs"
@@ -214,9 +220,10 @@ export default function JobFilters({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Experience</label>
+              <label htmlFor="mobile-filter-exp" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Experience</label>
               <div className="relative">
                 <select
+                  id="mobile-filter-exp"
                   value={filters.experience}
                   onChange={(e) => handleFieldChange("experience", e.target.value)}
                   className="w-full h-10 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none"
@@ -232,9 +239,10 @@ export default function JobFilters({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Job Type</label>
+              <label htmlFor="mobile-filter-type" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Job Type</label>
               <div className="relative">
                 <select
+                  id="mobile-filter-type"
                   value={filters.employmentType}
                   onChange={(e) => handleFieldChange("employmentType", e.target.value)}
                   className="w-full h-10 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none"
@@ -250,9 +258,10 @@ export default function JobFilters({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Work Mode</label>
+              <label htmlFor="mobile-filter-mode" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Work Mode</label>
               <div className="relative">
                 <select
+                  id="mobile-filter-mode"
                   value={filters.workMode}
                   onChange={(e) => handleFieldChange("workMode", e.target.value)}
                   className="w-full h-10 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none"
@@ -267,9 +276,10 @@ export default function JobFilters({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Country</label>
+              <label htmlFor="mobile-filter-country" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Country</label>
               <div className="relative">
                 <select
+                  id="mobile-filter-country"
                   value={filters.country}
                   onChange={(e) => handleFieldChange("country", e.target.value)}
                   className="w-full h-10 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none"
@@ -287,9 +297,10 @@ export default function JobFilters({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Domain</label>
+              <label htmlFor="mobile-filter-domain" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Domain</label>
               <div className="relative">
                 <select
+                  id="mobile-filter-domain"
                   value={filters.domain}
                   onChange={(e) => handleFieldChange("domain", e.target.value)}
                   className="w-full h-10 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none"
@@ -306,9 +317,10 @@ export default function JobFilters({
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Posted Date</label>
+              <label htmlFor="mobile-filter-date" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Posted Date</label>
               <div className="relative">
                 <select
+                  id="mobile-filter-date"
                   value={filters.postedDate}
                   onChange={(e) => handleFieldChange("postedDate", e.target.value)}
                   className="w-full h-10 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none"
