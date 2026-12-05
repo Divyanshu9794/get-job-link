@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
 import { AuthProvider } from "./context/AuthContext";
@@ -58,10 +58,45 @@ function PageLoading() {
   );
 }
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    // Always jump immediately to the top on route change so the user sees the new page right away
+    window.scrollTo(0, 0);
+
+    if (!hash) return;
+    const targetId = hash.slice(1);
+    let attempts = 0;
+    let timerId;
+
+    const tryScrollToHash = () => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      // Retry briefly while lazy-loaded route chunks mount into the DOM
+      if (attempts < 25) {
+        attempts++;
+        timerId = setTimeout(tryScrollToHash, 60);
+      }
+    };
+
+    timerId = setTimeout(tryScrollToHash, 40);
+    return () => {
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [pathname, hash]);
+
+  return null;
+}
+
 function AppRoutesShell() {
   const location = useLocation();
   return (
     <ErrorBoundary resetKey={location.pathname}>
+      <ScrollToTop />
       <Suspense fallback={<PageLoading />}>
         <Routes>
                   {/* Home & Job Categories */}
