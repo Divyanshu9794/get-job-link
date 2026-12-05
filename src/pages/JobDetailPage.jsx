@@ -463,19 +463,19 @@ export default function JobDetailPage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400 pt-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300 pt-1">
                 <span className="font-bold text-slate-900 dark:text-white text-sm flex items-center space-x-1">
                   <Building2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <span>{job.company}</span>
                 </span>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span className="flex items-center space-x-1 text-slate-500 dark:text-slate-400">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">•</span>
+                <span className="flex items-center space-x-1">
+                  <MapPin className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   <span>{job.location || "India"}</span>
                 </span>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span className="flex items-center space-x-1 text-slate-500 dark:text-slate-400">
-                  <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">•</span>
+                <span className="flex items-center space-x-1">
+                  <Clock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                   <span>Posted {timeAgo(job.createdAt || job.date)}</span>
                 </span>
               </div>
@@ -485,11 +485,12 @@ export default function JobDetailPage() {
           {/* Top Actions: Bookmark, Share, Report, ATS Score, Apply */}
           <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto shrink-0">
             <button
+              type="button"
               onClick={handleToggleBookmark}
               className={`p-2.5 rounded-xl border transition-colors shadow-2xs ${
                 saved
                   ? "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400"
-                  : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800"
               }`}
               title={saved ? "Remove from bookmarks" : "Save this job"}
               aria-label="Bookmark Job"
@@ -497,16 +498,18 @@ export default function JobDetailPage() {
               <Bookmark className={`w-4 h-4 ${saved ? "fill-blue-600 dark:fill-blue-400 text-blue-600 dark:text-blue-400" : ""}`} />
             </button>
             <button
+              type="button"
               onClick={handleShare}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs"
+              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs"
               title="Share job link"
               aria-label="Share Job"
             >
               <Share2 className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setReportModalOpen(true)}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-colors shadow-2xs"
+              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs"
               title="Report expired or incorrect listing"
               aria-label="Report Listing"
             >
@@ -540,16 +543,16 @@ export default function JobDetailPage() {
 
         {/* Career Match Intelligence Banner */}
         {jobMatch && (
-          <div className="mt-6 p-4 rounded-2xl bg-gradient-to-r from-blue-50/80 via-indigo-50/80 to-purple-50/80 dark:from-blue-950/40 dark:via-indigo-950/40 dark:to-purple-950/40 border border-blue-200/80 dark:border-blue-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mt-6 p-4 rounded-2xl bg-blue-50 dark:bg-slate-800/80 border border-blue-200/80 dark:border-blue-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={`text-xs font-black px-2.5 py-0.5 rounded-lg border ${
                     jobMatch.score >= 85
                       ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700"
                       : jobMatch.score >= 70
                       ? "bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-700"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700"
                   }`}
                 >
                   ⚡ {jobMatch.percentage} Career Match
@@ -558,17 +561,17 @@ export default function JobDetailPage() {
                   {jobMatch.level}
                 </span>
                 {userProfile?.defaultResume?.extractedText && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                     Synced from Resume
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
+              <p className="text-xs text-slate-700 dark:text-slate-300">
                 {jobMatch.explanations?.[0] || "Calculated based on your target skills, role preferences, and experience level."}
               </p>
               {jobMatch.missingSkills?.length > 0 && (
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Skills to highlight: </span>
+                <div className="text-xs text-slate-600 dark:text-slate-300 pt-1">
+                  <span className="font-semibold text-slate-800 dark:text-white">Skills to highlight: </span>
                   {jobMatch.missingSkills.join(", ")}
                 </div>
               )}
@@ -576,7 +579,7 @@ export default function JobDetailPage() {
 
             <Link
               to="/for-you"
-              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold shadow-2xs transition-colors shrink-0 self-start sm:self-auto"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold shadow-2xs transition-colors shrink-0 self-start sm:self-auto"
             >
               <span>Explore My Feed</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -586,38 +589,38 @@ export default function JobDetailPage() {
 
         {/* Highlights / Metadata Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 text-xs">
-          <div className="bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-750 rounded-xl p-3 min-w-0 overflow-hidden">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-0.5 truncate">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-3 min-w-0">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-0.5">
               Job Type
             </span>
-            <span className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm block truncate" title={job.jobType || "Full Time"}>
+            <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm block break-words">
               {job.jobType || "Full Time"}
             </span>
           </div>
 
-          <div className="bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-750 rounded-xl p-3 min-w-0 overflow-hidden">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-0.5 truncate">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-3 min-w-0">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-0.5">
               Experience
             </span>
-            <span className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm block truncate" title={job.experience || "More than 0 year"}>
+            <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm block break-words">
               {job.experience || "More than 0 year"}
             </span>
           </div>
 
-          <div className="bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-750 rounded-xl p-3 min-w-0 overflow-hidden">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-0.5 truncate">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-3 min-w-0">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-0.5">
               Compensation
             </span>
-            <span className="font-bold text-emerald-700 dark:text-emerald-400 text-xs sm:text-sm block truncate" title={formatDisplaySalary(job.salary) || "Competitive"}>
+            <span className="font-bold text-emerald-700 dark:text-emerald-400 text-xs sm:text-sm block break-words">
               {formatDisplaySalary(job.salary) || "Competitive"}
             </span>
           </div>
 
-          <div className="bg-slate-50/70 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-750 rounded-xl p-3 min-w-0 overflow-hidden">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-0.5 truncate">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-3 min-w-0">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-0.5">
               Domain
             </span>
-            <span className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm block truncate" title={job.domain || "Engineering"}>
+            <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm block break-words">
               {job.domain || "Engineering"}
             </span>
           </div>
@@ -627,7 +630,7 @@ export default function JobDetailPage() {
       {/* Skills Section (if present) */}
       {skills.length > 0 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-7 shadow-sm mb-6 transition-colors duration-150">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3 flex items-center space-x-2">
+          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3 flex items-center space-x-2">
             <Award className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <span>Required &amp; Preferred Skills</span>
           </h2>
@@ -635,7 +638,7 @@ export default function JobDetailPage() {
             {skills.map((skill, idx) => (
               <span
                 key={idx}
-                className="bg-blue-50/70 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-900/60 font-semibold text-xs px-3 py-1 rounded-lg"
+                className="bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 font-semibold text-xs px-3 py-1 rounded-lg"
               >
                 {skill}
               </span>
@@ -647,10 +650,10 @@ export default function JobDetailPage() {
       {/* ROLE-SPECIFIC ATS & RESUME TIPS SECTION */}
       <section
         id="ats-section"
-        className="bg-gradient-to-br from-slate-900 via-slate-850 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl mb-6 space-y-6 border border-slate-800"
+        className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl mb-6 space-y-6 border border-slate-800"
       >
         <div className="space-y-2">
-          <div className="inline-flex items-center space-x-2 bg-amber-500/15 border border-amber-400/30 text-amber-300 px-3 py-1 rounded-full text-xs font-bold tracking-wide">
+          <div className="inline-flex items-center space-x-2 bg-amber-500/15 border border-amber-400/30 text-amber-300 px-3 py-1 rounded-full text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span>Role-Specific ATS Intelligence</span>
           </div>
@@ -671,7 +674,7 @@ export default function JobDetailPage() {
               if (tip.id === 1) return <Cpu className="w-4 h-4 text-blue-400" />;
               if (tip.id === 2) return <TrendingUp className="w-4 h-4 text-emerald-400" />;
               if (tip.id === 3) return <Target className="w-4 h-4 text-amber-400" />;
-              return <Layers className="w-4 h-4 text-purple-400" />;
+              return <Layers className="w-4 h-4 text-blue-300" />;
             };
 
             return (
@@ -679,14 +682,14 @@ export default function JobDetailPage() {
                 key={tip.id}
                 className="bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 rounded-2xl p-4 sm:p-5 space-y-2.5 transition-all shadow-sm"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center space-x-2">
                     {getIcon()}
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                    <span className="text-xs font-bold text-slate-300">
                       Rule #{tip.id}: {tip.category}
                     </span>
                   </div>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200">
                     {tip.badge}
                   </span>
                 </div>
@@ -707,11 +710,11 @@ export default function JobDetailPage() {
         {extractedKeywords.length > 0 && (
           <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-4 sm:p-5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
+              <span className="text-xs font-bold text-slate-200 flex items-center space-x-1.5">
                 <FileCheck className="w-4 h-4 text-emerald-400" />
                 <span>Extracted ATS Keywords for this Posting ({extractedKeywords.length})</span>
               </span>
-              <span className="text-[11px] text-slate-400 hidden sm:inline">Must appear in resume bullets</span>
+              <span className="text-xs text-slate-400 hidden sm:inline">Must appear in resume bullets</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {extractedKeywords.map((kw, i) => (
@@ -773,11 +776,12 @@ export default function JobDetailPage() {
                 </span>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setResumeText("");
                   setUsingDefaultResume(false);
                 }}
-                className="text-[11px] text-blue-300 hover:text-white underline font-semibold"
+                className="text-xs text-blue-300 hover:text-white underline font-semibold"
               >
                 Clear / Paste Custom
               </button>
@@ -820,7 +824,7 @@ export default function JobDetailPage() {
                           ? "Moderate Match — Action Items Below"
                           : "Needs Role Alignment & Missing Keywords"}
                       </h4>
-                      <span className="text-[10px] bg-slate-700 text-slate-300 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                      <span className="text-xs bg-slate-700 text-slate-200 font-bold px-2.5 py-0.5 rounded-full">
                         {matchResult.roleName || "Engineering"}
                       </span>
                     </div>
@@ -853,7 +857,7 @@ export default function JobDetailPage() {
                       {matchResult.keywordMatch?.score ?? 70}%
                     </span>
                   </div>
-                  <p className="text-slate-300 text-[11px] leading-relaxed">
+                  <p className="text-slate-300 text-xs leading-relaxed">
                     {matchResult.keywordMatch?.feedback || "Matches technical skills and checks contextual usage in experience bullets."}
                   </p>
                 </div>
@@ -869,7 +873,7 @@ export default function JobDetailPage() {
                       {matchResult.performanceImpact?.score ?? 65}%
                     </span>
                   </div>
-                  <p className="text-slate-300 text-[11px] leading-relaxed">
+                  <p className="text-slate-300 text-xs leading-relaxed">
                     {matchResult.performanceImpact?.feedback || "Detects measurable achievements (latency, throughput, scale). Never invent metrics."}
                   </p>
                 </div>
@@ -885,7 +889,7 @@ export default function JobDetailPage() {
                       {matchResult.technicalDepth?.score ?? 60}%
                     </span>
                   </div>
-                  <p className="text-slate-300 text-[11px] leading-relaxed">
+                  <p className="text-slate-300 text-xs leading-relaxed">
                     {matchResult.technicalDepth?.feedback || "Evaluates architectural concepts specific to this role category."}
                   </p>
                 </div>
@@ -901,7 +905,7 @@ export default function JobDetailPage() {
                       {matchResult.roleAlignment?.score ?? 75}%
                     </span>
                   </div>
-                  <p className="text-slate-300 text-[11px] leading-relaxed">
+                  <p className="text-slate-300 text-xs leading-relaxed">
                     {matchResult.roleAlignment?.feedback || "Verifies headline and experience alignment with target title."}
                   </p>
                 </div>
@@ -975,7 +979,7 @@ export default function JobDetailPage() {
               {/* Short Improvement Suggestions */}
               {matchResult.improvements.length > 0 && (
                 <div className="pt-2 border-t border-slate-700/60">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                  <span className="text-xs font-bold text-slate-300 block mb-1.5">
                     Concise Improvement Suggestions:
                   </span>
                   <ul className="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
@@ -1021,10 +1025,10 @@ export default function JobDetailPage() {
         </div>
 
         {/* Direct Apply Guarantee Box */}
-        <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl p-4 sm:p-5 flex items-start space-x-3.5">
+        <div className="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-4 sm:p-5 flex items-start space-x-3.5">
           <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-xs text-emerald-900 dark:text-emerald-200 space-y-1">
-            <h4 className="font-bold text-emerald-950 dark:text-emerald-100">Direct Application Guarantee</h4>
+            <h3 className="font-bold text-sm text-emerald-950 dark:text-emerald-100">Direct Application Guarantee</h3>
             <p className="leading-relaxed">
               GetJobLink never acts as a middleman or charges application fees. The &ldquo;Apply Now&rdquo;
               button takes you directly to the verified employer&apos;s application tracking system
