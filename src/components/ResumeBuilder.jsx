@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { trackResumeBuilderUsage } from "../utils/gaAnalytics";
 
 export default function ResumeBuilder() {
   const { currentUser, loginWithGoogle } = useAuth();
@@ -122,9 +123,11 @@ ${resumeData.leadership}
     }Resume.txt`;
     document.body.appendChild(element);
     element.click();
+    trackResumeBuilderUsage("download_txt");
   };
 
   const handlePrint = () => {
+    trackResumeBuilderUsage("print_pdf");
     window.print();
   };
 

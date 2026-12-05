@@ -43,6 +43,7 @@ import SEO from "../components/SEO";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import LinkedInBatchShareModal from "../components/LinkedInBatchShareModal";
+import { appendUtmParams } from "../utils/gaAnalytics";
 import {
   isIndiaJob,
   isWorldJob,
@@ -513,7 +514,11 @@ export default function JobListingPage() {
         exp = String(job.experience).trim();
         if (exp.toLowerCase().includes("fresher")) exp = "Fresher (0-1 yr)";
       }
-      const jobUrl = `${baseUrl}/job/${job.id}`;
+      const jobUrl = appendUtmParams(`${baseUrl}/job/${job.id}`, {
+        source: "linkedin",
+        medium: "social",
+        campaign: `quick_${category}`,
+      });
 
       lines.push(`${num}️⃣ ${title} — ${company}`);
       lines.push(`   📍 Location: ${location}`);
@@ -525,8 +530,13 @@ export default function JobListingPage() {
       lines.push(`   🔗 View Details & Apply: ${jobUrl}\n`);
     });
 
+    const homeUtmUrl = appendUtmParams(baseUrl, {
+      source: "linkedin",
+      medium: "social",
+      campaign: `quick_${category}`,
+    });
     lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-    lines.push(`👉 Explore 700+ verified daily tech jobs: ${baseUrl}\n`);
+    lines.push(`👉 Explore 700+ verified daily tech jobs: ${homeUtmUrl}\n`);
     lines.push(`#Hiring #TechJobs #SoftwareEngineer #Developer #Freshers #JobSearch #GetJobLink`);
 
     const fullText = lines.join("\n");

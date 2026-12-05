@@ -364,7 +364,14 @@ exports.getGA4Analytics = functions.https.onRequest(async (req, res) => {
 
     const atsCheckerUsage =
       eventCounts["use_ats_checker"] ||
-      topPages.find((p) => p.pagePath && (p.pagePath === "/ats" || p.pagePath.startsWith("/ats/")))?.views ||
+      topPages.find(
+        (p) =>
+          p.pagePath &&
+          (p.pagePath === "/ats-checker" ||
+            p.pagePath.startsWith("/ats-checker/") ||
+            p.pagePath === "/ats" ||
+            p.pagePath.startsWith("/ats/"))
+      )?.views ||
       0;
 
     const savedJobEngagement = eventCounts["save_job"] || eventCounts["bookmark_job"] || 0;

@@ -16,8 +16,13 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
+export let analytics = null;
 if (typeof window !== "undefined") {
-  getAnalytics(app);
+  try {
+    analytics = getAnalytics(app);
+  } catch (err) {
+    console.warn("Firebase Analytics initialization skipped:", err?.message);
+  }
 }
 
 export const auth = getAuth(app);

@@ -15,6 +15,7 @@ import {
 import { getRoleSpecificAtsTips } from "../utils/atsAdvisor";
 import { useAuth } from "../context/AuthContext";
 import { extractPdfText } from "../utils/pdfExtractor";
+import { trackAtsCheckerUsage } from "../utils/gaAnalytics";
 
 const DEFAULT_API_KEY = import.meta.env?.VITE_GEMINI_API_KEY || "";
 
@@ -193,6 +194,7 @@ export default function AtsChecker() {
       }
 
       setReport(finalReport);
+      trackAtsCheckerUsage("full_scan", finalReport?.atsScore);
 
       // Save to user history if authenticated
       if (currentUser && finalReport) {
@@ -211,6 +213,7 @@ export default function AtsChecker() {
       console.warn("Falling back to local heuristic analysis:", err);
       const fallbackReport = runLocalAnalysis(resumeText, jobDescription);
       setReport(fallbackReport);
+      trackAtsCheckerUsage("local_scan", fallbackReport?.atsScore);
     } finally {
       setLoading(false);
     }

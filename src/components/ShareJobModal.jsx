@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useToast } from "../context/ToastContext";
+import { appendUtmParams, trackShareClick } from "../utils/gaAnalytics";
 
 export default function ShareJobModal({ job, isOpen, onClose }) {
   const { showToast } = useToast();
@@ -39,6 +40,7 @@ export default function ShareJobModal({ job, isOpen, onClose }) {
         document.body.removeChild(ta);
       }
       setCopiedLink(true);
+      trackShareClick("copy_link", job);
       showToast("Job link copied to clipboard!");
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
@@ -59,6 +61,7 @@ export default function ShareJobModal({ job, isOpen, onClose }) {
         document.body.removeChild(ta);
       }
       setCopiedSummary(true);
+      trackShareClick("copy_post", job);
       showToast("Formatted job post copied to clipboard!");
       setTimeout(() => setCopiedSummary(false), 2000);
     } catch {
@@ -74,6 +77,7 @@ export default function ShareJobModal({ job, isOpen, onClose }) {
           text: prefilledMessage,
           url: jobUrl,
         });
+        trackShareClick("native_share", job);
         showToast("Shared successfully!");
         onClose();
       } catch (err) {
@@ -88,16 +92,24 @@ export default function ShareJobModal({ job, isOpen, onClose }) {
 
   const handleWhatsApp = () => {
     const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(prefilledMessage)}`;
+    trackShareClick("whatsapp", job);
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleLinkedIn = () => {
-    const liUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(jobUrl)}`;
+    const trackedUrl = appendUtmParams(jobUrl, {
+      source: "linkedin",
+      medium: "social",
+      campaign: "user_share",
+    });
+    const liUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(trackedUrl)}`;
+    trackShareClick("linkedin", job);
     window.open(liUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleTelegram = () => {
     const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(jobUrl)}&text=${encodeURIComponent(prefilledMessage)}`;
+    trackShareClick("telegram", job);
     window.open(tgUrl, "_blank", "noopener,noreferrer");
   };
 

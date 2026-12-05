@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { formatDisplaySalary } from "../utils/jobClassification";
+import { appendUtmParams } from "../utils/gaAnalytics";
 
 export default function LinkedInBatchShareModal({
   isOpen,
@@ -136,7 +137,11 @@ export default function LinkedInBatchShareModal({
       const company = job.company || "Leading Tech Firm";
       const location = job.location && String(job.location).toLowerCase() !== "null" ? job.location : "India";
       const exp = formatExperience(job.experience);
-      const jobUrl = `${baseUrl}/job/${job.id}`;
+      const jobUrl = appendUtmParams(`${baseUrl}/job/${job.id}`, {
+        source: "linkedin",
+        medium: "social",
+        campaign: `batch_${category}`,
+      });
 
       lines.push(`${num}️⃣ ${title} — ${company}`);
       lines.push(`   📍 Location: ${location}`);
@@ -149,7 +154,12 @@ export default function LinkedInBatchShareModal({
     });
 
     lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-    lines.push(`👉 Explore 700+ verified daily tech jobs and free ATS score evaluations at: ${baseUrl}\n`);
+    const homeUtmUrl = appendUtmParams(baseUrl, {
+      source: "linkedin",
+      medium: "social",
+      campaign: `batch_${category}`,
+    });
+    lines.push(`👉 Explore 700+ verified daily tech jobs and free ATS score evaluations at: ${homeUtmUrl}\n`);
 
     if (includeHashtags) {
       lines.push(

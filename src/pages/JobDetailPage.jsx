@@ -51,6 +51,12 @@ import SEO from "../components/SEO";
 import ShareJobModal from "../components/ShareJobModal";
 import { calculateJobMatch } from "../utils/jobMatchEngine";
 import { extractSkillsFromText } from "../utils/jobFetchEngine";
+import {
+  trackJobDetailView,
+  trackApplyClick,
+  trackSaveJob,
+  trackAtsCheckerUsage,
+} from "../utils/gaAnalytics";
 
 export default function JobDetailPage() {
   const { jobId } = useParams();
@@ -96,7 +102,9 @@ export default function JobDetailPage() {
         if (!isMounted) return;
 
         if (docSnap.exists()) {
-          setJob({ id: docSnap.id, ...docSnap.data() });
+          const loadedJob = { id: docSnap.id, ...docSnap.data() };
+          setJob(loadedJob);
+          trackJobDetailView(loadedJob);
         } else {
           setError("Job listing not found or no longer active.");
         }
@@ -179,6 +187,7 @@ export default function JobDetailPage() {
     if (!job) return;
     try {
       const isNowSaved = await toggleSaveJob(job);
+      trackSaveJob(job, isNowSaved);
       showToast(isNowSaved ? "Job saved to your bookmarks!" : "Job removed from bookmarks.");
     } catch (err) {
       showToast(err.message || "Please log in to save jobs.", "info");
@@ -223,6 +232,7 @@ export default function JobDetailPage() {
     }
     const res = calculateAtsMatch(resumeText, job);
     setMatchResult(res);
+    trackAtsCheckerUsage("job_detail_match", res.score);
 
     // Save evaluation to user profile history if authenticated
     if (currentUser && job) {
@@ -519,6 +529,7 @@ export default function JobDetailPage() {
               href={applyUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackApplyClick(job, "job_detail_top")}
               className="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-xs transition-all"
             >
               <span>Apply Now</span>
@@ -1035,6 +1046,7 @@ export default function JobDetailPage() {
           href={applyUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackApplyClick(job, "job_detail_bottom")}
           className="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-xs transition-all w-full sm:w-auto justify-center"
         >
           <span>Apply Now on Official Site</span>

@@ -5,6 +5,7 @@ import { serverTimestamp, doc, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { trackAlertSubscription } from "../utils/gaAnalytics";
 
 export default function NewsletterDigestModal({ isOpen, onClose }) {
   const { currentUser } = useAuth();
@@ -49,6 +50,12 @@ export default function NewsletterDigestModal({ isOpen, onClose }) {
       };
 
       await setDoc(doc(db, "newsletter_subscribers", subscriberId), subscriberDoc, { merge: true });
+      try {
+        localStorage.setItem("gjl_subscribed_email", email.trim().toLowerCase());
+      } catch {
+        // ignore storage errors
+      }
+      trackAlertSubscription("website_modal", frequency);
 
       setSubscribed(true);
       showToast(
