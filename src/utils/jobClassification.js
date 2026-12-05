@@ -1,24 +1,24 @@
-// Indian cities, states, and regional keywords
-const INDIAN_KEYWORDS = [
-  "india", "bengaluru", "bangalore", "hyderabad", "pune", "mumbai", "delhi", "new delhi",
+// Indian cities, states, and regional keywords (excluding ambiguous short codes handled with boundaries)
+const INDIAN_LOCATION_KEYWORDS = [
+  "bengaluru", "bangalore", "hyderabad", "pune", "mumbai", "delhi", "new delhi",
   "noida", "gurgaon", "gurugram", "chennai", "kolkata", "ahmedabad", "jaipur", "kochi",
   "cochin", "thiruvananthapuram", "trivandrum", "indore", "chandigarh", "mohali", "nagpur",
   "bhubaneswar", "coimbatore", "mysuru", "mysore", "karnataka", "maharashtra", "telangana",
-  "tamil nadu", "uttar pradesh", "haryana", "in - ", "lucknow", "bhopal",
+  "tamil nadu", "uttar pradesh", "haryana", "lucknow", "bhopal",
   "pan india", "secunderabad", "vijayawada", "madurai", "hosur", "telengana",
   "gandhi nagar", "gautam buddha nagar", "ind-hyderabad", "mufg global service",
-  ", ind", ", in,", "bengaluru, in", "bengaluru, kn", "in - bengaluru"
+  "bengaluru, in", "bengaluru, kn", "in - bengaluru"
 ];
 
-// International / world locations
-const WORLD_KEYWORDS = [
+// International / world cities, states, and countries outside India
+const WORLD_GEO_KEYWORDS = [
   // North America
-  "usa", "united states", "canada", "new york", "san francisco", "boston",
+  "united states", "canada", "new york", "san francisco", "boston",
   "california", "chicago", "seattle", "austin", "toronto", "vancouver",
-  "pittsburgh", "dallas", "houston", "atlanta", "denver", "phoenix", "latam",
-  "mexico", "brazil", "argentina",
+  "pittsburgh", "dallas", "houston", "atlanta", "denver", "phoenix",
+  "mexico", "brazil", "argentina", "indiana", "indianapolis",
   // Europe
-  "uk", "united kingdom", "germany", "deutschland", "duitsland", "europe",
+  "united kingdom", "germany", "deutschland", "duitsland", "europe",
   "berlin", "munich", "münchen", "hamburg", "frankfurt", "cologne", "düsseldorf",
   "dortmund", "rostock", "koblenz", "aachen", "parsdorf", "barleben", "magdeburg",
   "bonn", "homeoffice", "hub - berlin",
@@ -27,11 +27,28 @@ const WORLD_KEYWORDS = [
   "denmark", "portugal", "italy", "poland", "greece",
   // Asia-Pacific / Middle East / Africa
   "singapore", "tokyo", "japan", "china", "vietnam", "australia", "sydney",
-  "melbourne", "johannesburg", "south africa", "dubai", "uae", "israel",
-  // Generic international
-  "apac", "worldwide", "anywhere", "global", "international", "remote, united",
-  "remote - usa", "remote, canada", "remote, uk",
+  "melbourne", "johannesburg", "south africa", "dubai", "israel",
+  // Remote-with-country strings
+  "remote, united", "remote - usa", "remote, canada", "remote, uk",
 ];
+
+function hasIndianLocation(loc) {
+  if (!loc) return false;
+  if (INDIAN_LOCATION_KEYWORDS.some((kw) => loc.includes(kw))) return true;
+  // Word-boundary check so "India" matches without falsely matching "Indiana" or "Indianapolis"
+  if (/\bindia\b/i.test(loc)) return true;
+  // Prefix / comma-delimited "IN" codes (e.g. "IN - Bengaluru", "Hyderabad, IN", "Pune, IND")
+  if (/(?:^|[,(])\s*in\s*-\s*/i.test(loc)) return true;
+  if (/,\s*ind\b/i.test(loc) || /,\s*in(?:\s*,|\s*$)/i.test(loc)) return true;
+  return false;
+}
+
+function hasWorldGeoLocation(loc) {
+  if (!loc) return false;
+  if (WORLD_GEO_KEYWORDS.some((kw) => loc.includes(kw))) return true;
+  if (/\b(usa|uk|uae|apac|latam)\b/i.test(loc)) return true;
+  return false;
+}
 
 /**
  * Checks whether a job is considered remote.
@@ -39,10 +56,17 @@ const WORLD_KEYWORDS = [
 export function isRemoteJob(job) {
   if (!job) return false;
   if (job.isRemote === true) return true;
+  if (String(job.category || "").toLowerCase() === "remote") return true;
+  if (String(job.workMode || "").toLowerCase() === "remote") return true;
+
   const loc = (job.location || "").toLowerCase();
   const title = (job.title || "").toLowerCase();
   const type = (job.jobType || "").toLowerCase();
   const jd = (job.jd || job.description || "").slice(0, 300).toLowerCase();
+
+  const jdRemote =
+    (jd.includes("100% remote") && !jd.includes("not 100% remote")) ||
+    (jd.includes("fully remote") && !jd.includes("not fully remote"));
 
   return (
     loc.includes("remote") ||
@@ -53,58 +77,56 @@ export function isRemoteJob(job) {
     type.includes("remote") ||
     title.includes("(remote)") ||
     title.includes(" - remote") ||
-    jd.includes("100% remote") ||
-    jd.includes("fully remote")
+    jdRemote
   );
 }
 
 /**
- * Checks whether a job is an Indian job.
+ * Checks whether a job belongs strictly to the India tab (Indian jobs only, never Remote or World).
  */
 export function isIndiaJob(job) {
   if (!job) return false;
+  if (isRemoteJob(job)) return false;
+
+  const cat = String(job.category || "").toLowerCase();
+  if (cat === "world") return false;
+
   const loc = (job.location || "").toLowerCase().trim();
+  const hasIndia = hasIndianLocation(loc);
+  const hasWorldGeo = hasWorldGeoLocation(loc);
 
-  // If explicit world keyword and no mention of India, it is outside India
-  const hasWorldKeyword = WORLD_KEYWORDS.some((kw) => loc.includes(kw));
-  const hasIndiaKeyword = INDIAN_KEYWORDS.some((kw) => loc.includes(kw));
-
-  if (hasWorldKeyword && !hasIndiaKeyword) {
+  if (hasWorldGeo) {
     return false;
   }
 
-  if (hasIndiaKeyword) {
+  if (hasIndia) {
     return true;
   }
 
-  // If location is blank/undefined or generic remote/hybrid without world keyword,
-  // GetJobLink by default lists Indian tech opportunities
-  if (!loc || loc === "undefined" || loc === "hybrid" || loc === "remote") {
-    return !hasWorldKeyword;
+  // Fallback for untagged blank locations only when explicitly categorized as India
+  if (!loc || loc === "undefined") {
+    return cat === "india";
   }
 
   return false;
 }
 
 /**
- * Checks whether a job is an International / World job (outside India).
+ * Checks whether a job belongs strictly to the World tab (International jobs only, never Remote or Indian).
  */
 export function isWorldJob(job) {
   if (!job) return false;
+  if (isRemoteJob(job)) return false;
+
+  const cat = String(job.category || "").toLowerCase();
+  if (cat === "india") return false;
+
   const loc = (job.location || "").toLowerCase().trim();
-
-  const hasIndiaKeyword = INDIAN_KEYWORDS.some((kw) => loc.includes(kw));
-  const hasWorldKeyword = WORLD_KEYWORDS.some((kw) => loc.includes(kw));
-
-  if (hasIndiaKeyword && !hasWorldKeyword) {
+  if (hasIndianLocation(loc)) {
     return false;
   }
 
-  if (hasWorldKeyword) {
-    return true;
-  }
-
-  if (loc.includes("anywhere") || loc.includes("worldwide")) {
+  if (hasWorldGeoLocation(loc) || /\b(global|international)\b/i.test(loc) || cat === "world") {
     return true;
   }
 

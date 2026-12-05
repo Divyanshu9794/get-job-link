@@ -36,6 +36,7 @@ import {
   isFresherExperience,
   formatDisplaySalary,
   getJobTimestamp,
+  isIndiaJob,
   isWorldJob,
   isRemoteJob,
 } from "../jobClassification.js";
@@ -430,5 +431,46 @@ describe("Job Classification & Filter Intelligence", () => {
     assert.equal(emptyLoaded.length, 0);
 
     delete globalThis.window;
+  });
+
+  it("strictly separates India, World, and Remote jobs with zero overlap", () => {
+    const indianOnsite = { title: "SDE 1", location: "Bengaluru, India", isRemote: false };
+    const indianHybrid = { title: "Java Dev", location: "Hyderabad, Telangana", isRemote: false };
+    const indianRemote = { title: "Frontend Dev", location: "Remote, India", isRemote: true };
+    const genericRemote = { title: "Backend Dev", location: "Remote", isRemote: true };
+    const anywhereRemote = { title: "Platform Engineer", location: "Anywhere" };
+    const worldRemote = { title: "Fullstack Engineer", location: "Remote - USA", isRemote: true };
+    const worldBerlinDash = { title: "Cloud Engineer", location: "Berlin - Germany", isRemote: false };
+    const worldIndiana = { title: "Data Engineer", location: "Indianapolis, Indiana, USA", isRemote: false };
+    const worldLondon = { title: "ML Engineer", location: "London, UK", isRemote: false };
+
+    // India tab: ONLY Indian non-remote jobs
+    assert.equal(isIndiaJob(indianOnsite), true);
+    assert.equal(isIndiaJob(indianHybrid), true);
+    assert.equal(isIndiaJob(indianRemote), false);
+    assert.equal(isIndiaJob(genericRemote), false);
+    assert.equal(isIndiaJob(anywhereRemote), false);
+    assert.equal(isIndiaJob(worldRemote), false);
+    assert.equal(isIndiaJob(worldBerlinDash), false);
+    assert.equal(isIndiaJob(worldIndiana), false);
+    assert.equal(isIndiaJob(worldLondon), false);
+
+    // World tab: ONLY World non-remote, non-Indian jobs
+    assert.equal(isWorldJob(worldBerlinDash), true);
+    assert.equal(isWorldJob(worldIndiana), true);
+    assert.equal(isWorldJob(worldLondon), true);
+    assert.equal(isWorldJob(worldRemote), false);
+    assert.equal(isWorldJob(anywhereRemote), false);
+    assert.equal(isWorldJob(indianOnsite), false);
+    assert.equal(isWorldJob(indianRemote), false);
+
+    // Remote tab: ONLY Remote jobs
+    assert.equal(isRemoteJob(indianRemote), true);
+    assert.equal(isRemoteJob(genericRemote), true);
+    assert.equal(isRemoteJob(anywhereRemote), true);
+    assert.equal(isRemoteJob(worldRemote), true);
+    assert.equal(isRemoteJob(indianOnsite), false);
+    assert.equal(isRemoteJob(worldBerlinDash), false);
+    assert.equal(isRemoteJob(worldIndiana), false);
   });
 });
