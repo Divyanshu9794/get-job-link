@@ -127,11 +127,11 @@ export default function OpportunityMapPage() {
       />
 
       {/* Hero Header */}
-      <section className="bg-gradient-to-b from-blue-900/10 via-transparent to-transparent border-b border-slate-200 dark:border-slate-800/80 py-10 sm:py-14">
+      <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800/80 py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400 text-xs font-bold tracking-wide uppercase">
+              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold">
                 <Compass className="w-3.5 h-3.5" />
                 <span>Interactive Visual Discovery</span>
               </div>
@@ -144,18 +144,18 @@ export default function OpportunityMapPage() {
             </div>
 
             {/* Quick Stats Pill */}
-            <div className="grid grid-cols-3 gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
+            <div className="grid grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
               <div className="text-center px-2">
                 <div className="text-xl font-black text-blue-600 dark:text-blue-400">{jobs.length}</div>
-                <div className="text-[10px] text-slate-400 font-medium">Mapped Jobs</div>
+                <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">Mapped Jobs</div>
               </div>
-              <div className="text-center px-2 border-x border-slate-100 dark:border-slate-800">
-                <div className="text-xl font-black text-emerald-600 dark:text-emerald-400">{TECH_DOMAINS.length}</div>
-                <div className="text-[10px] text-slate-400 font-medium">Tech Domains</div>
+              <div className="text-center px-2 border-x border-slate-200 dark:border-slate-700">
+                <div className="text-xl font-black text-emerald-700 dark:text-emerald-400">{TECH_DOMAINS.length}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">Tech Domains</div>
               </div>
               <div className="text-center px-2">
-                <div className="text-xl font-black text-indigo-600 dark:text-indigo-400">{clusters.topLocations.length}+</div>
-                <div className="text-[10px] text-slate-400 font-medium">Tech Hubs</div>
+                <div className="text-xl font-black text-blue-600 dark:text-blue-400">{clusters.topLocations.length}+</div>
+                <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">Tech Hubs</div>
               </div>
             </div>
           </div>
@@ -163,19 +163,21 @@ export default function OpportunityMapPage() {
           {/* Search Bar */}
           <div className="mt-8 flex flex-col sm:flex-row items-center gap-3">
             <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
               <input
                 type="text"
+                aria-label="Search opportunities by role, framework, company, or city"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search by role, framework (e.g. React, Golang, PyTorch), company or city..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm shadow-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-xs sm:text-sm shadow-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
             {(selectedDomain !== "all" || selectedLocation !== "all" || selectedExperience !== "all" || searchTerm) && (
               <button
+                type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0"
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset View</span>
@@ -189,12 +191,12 @@ export default function OpportunityMapPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-10">
         {/* Technology Domain Clusters */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
               <Layers className="w-5 h-5 text-blue-600 dark:text-blue-400" />
               <span>Technology Domain Clusters</span>
             </h2>
-            <span className="text-xs text-slate-400 font-medium">Click a cluster to inspect opportunities</span>
+            <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">Click a cluster to inspect opportunities</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3.5">
@@ -203,9 +205,10 @@ export default function OpportunityMapPage() {
               const isSelected = selectedDomain === cluster.id;
               return (
                 <button
+                  type="button"
                   key={cluster.id}
                   onClick={() => setSelectedDomain(isSelected ? "all" : cluster.id)}
-                  className={`p-4 rounded-2xl border text-left transition-all duration-200 hover:scale-102 flex flex-col justify-between h-32 relative overflow-hidden group ${
+                  className={`p-4 rounded-2xl border text-left transition-all duration-200 hover:scale-102 flex flex-col justify-between min-h-[128px] relative overflow-hidden group ${
                     isSelected
                       ? "border-blue-600 dark:border-blue-400 bg-blue-50/80 dark:bg-blue-950/60 shadow-md ring-2 ring-blue-500/30"
                       : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs"
@@ -221,12 +224,12 @@ export default function OpportunityMapPage() {
                   </div>
 
                   <div>
-                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                    <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white break-words">
                       {cluster.label}
                     </h3>
-                    <div className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center space-x-2 mt-0.5">
+                    <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center space-x-2 mt-1">
                       <span>{cluster.companiesCount} companies</span>
-                      <span>•</span>
+                      <span aria-hidden="true">•</span>
                       <span>{cluster.locationsCount} hubs</span>
                     </div>
                   </div>
@@ -240,79 +243,85 @@ export default function OpportunityMapPage() {
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Experience Clusters */}
           <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center space-x-1.5">
-              <GraduationCap className="w-4 h-4 text-blue-600" />
-              <span>Seniority & Experience Clusters</span>
-            </h3>
+            <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
+              <GraduationCap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>Seniority &amp; Experience Clusters</span>
+            </h2>
             <div className="flex flex-wrap gap-2">
               <button
+                type="button"
                 onClick={() => setSelectedExperience("all")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
                   selectedExperience === "all"
-                    ? "bg-blue-600 text-white font-bold shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 All Seniority ({jobs.length})
               </button>
               <button
+                type="button"
                 onClick={() => setSelectedExperience(selectedExperience === "fresher" ? "all" : "fresher")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
                   selectedExperience === "fresher"
-                    ? "bg-emerald-600 text-white font-bold shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
-                🌱 Fresher / 0-1 Yrs ({clusters.experience.fresher.count})
+                🎓 Fresher / 0-1 Yrs ({clusters.experience.fresher.count})
               </button>
               <button
+                type="button"
                 onClick={() => setSelectedExperience(selectedExperience === "junior" ? "all" : "junior")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
                   selectedExperience === "junior"
-                    ? "bg-blue-600 text-white font-bold shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 🚀 Junior / 1-3 Yrs ({clusters.experience.junior.count})
               </button>
               <button
+                type="button"
                 onClick={() => setSelectedExperience(selectedExperience === "senior" ? "all" : "senior")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
                   selectedExperience === "senior"
-                    ? "bg-purple-600 text-white font-bold shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
-                ⭐ Senior & Staff ({clusters.experience.senior.count})
+                ⭐ Senior &amp; Staff ({clusters.experience.senior.count})
               </button>
             </div>
           </div>
 
           {/* Location Clusters */}
           <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center space-x-1.5">
-              <MapPin className="w-4 h-4 text-emerald-600" />
-              <span>Location & Hub Clusters</span>
-            </h3>
+            <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
+              <MapPin className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>Location &amp; Hub Clusters</span>
+            </h2>
             <div className="flex flex-wrap gap-2">
               <button
+                type="button"
                 onClick={() => setSelectedLocation("all")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
                   selectedLocation === "all"
-                    ? "bg-blue-600 text-white font-bold shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 Global / All Hubs
               </button>
               {clusters.topLocations.slice(0, 7).map((loc) => (
                 <button
+                  type="button"
                   key={loc.name}
                   onClick={() => setSelectedLocation(selectedLocation === loc.name ? "all" : loc.name)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
                     selectedLocation === loc.name
-                      ? "bg-emerald-600 text-white font-bold shadow-xs"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
                   }`}
                 >
                   {loc.name} ({loc.count})
@@ -323,18 +332,18 @@ export default function OpportunityMapPage() {
         </section>
 
         {/* Filtered Results Header */}
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
               Matching Opportunities ({filteredJobs.length})
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Showing direct verified openings filtered by your active cluster selection
             </p>
           </div>
           <Link
             to="/jobs/india"
-            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1"
+            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center space-x-1 min-h-[24px] py-1"
           >
             <span>Standard Table View</span>
             <ArrowRight className="w-3.5 h-3.5" />
