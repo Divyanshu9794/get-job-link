@@ -198,8 +198,13 @@ export default function JobDetailPage() {
     if (userProfile?.defaultResume?.extractedText) {
       const resumeSkills = extractSkillsFromText(userProfile.defaultResume.extractedText);
       if (resumeSkills && resumeSkills.length > 0) {
+        const existingSkills = Array.isArray(prefs?.skills)
+          ? prefs.skills
+          : typeof prefs?.skills === "string"
+          ? prefs.skills.split(/[,|/•\n]/).map((s) => s.trim()).filter(Boolean)
+          : [];
         const mergedSkills = Array.from(
-          new Set([...(prefs?.skills || []), ...resumeSkills])
+          new Set([...existingSkills, ...resumeSkills])
         );
         prefs = {
           ...prefs,

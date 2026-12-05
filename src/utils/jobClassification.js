@@ -253,10 +253,14 @@ export function getJobDescription(job) {
  */
 export function getJobSkills(job) {
   if (!job) return [];
-  if (Array.isArray(job.skills) && job.skills.length > 0) return job.skills;
-  if (Array.isArray(job.requiredSkills) && job.requiredSkills.length > 0) return job.requiredSkills;
-  if (typeof job.skills === "string") {
-    return job.skills.split(",").map((s) => s.trim()).filter(Boolean);
+  if (Array.isArray(job.skills) && job.skills.length > 0) {
+    return job.skills.map((s) => String(s || "").trim()).filter(Boolean);
+  }
+  if (Array.isArray(job.requiredSkills) && job.requiredSkills.length > 0) {
+    return job.requiredSkills.map((s) => String(s || "").trim()).filter(Boolean);
+  }
+  if (typeof job.skills === "string" && job.skills.trim()) {
+    return job.skills.split(/[,|/•\n]/).map((s) => s.trim()).filter(Boolean);
   }
   return [];
 }

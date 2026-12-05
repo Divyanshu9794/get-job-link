@@ -2,6 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  extractJdKeywords,
+  getRoleSpecificAtsTips,
+} from "../atsAdvisor.js";
+
+import {
   calculateJobMatch,
   areSkillsMatching,
   calculateRoleMatch,
@@ -472,5 +477,27 @@ describe("Job Classification & Filter Intelligence", () => {
     assert.equal(isRemoteJob(indianOnsite), false);
     assert.equal(isRemoteJob(worldBerlinDash), false);
     assert.equal(isRemoteJob(worldIndiana), false);
+  });
+
+  it("handles string, array, or invalid skills without crashing in ATS advisor & match engine", () => {
+    const stringSkillsJob = {
+      title: "Backend Engineer - AI Labs",
+      company: "IDFC FIRST Bank",
+      domain: "Engineering",
+      skills: "Python, FastAPI, PostgreSQL",
+      description: "Build scalable REST APIs and AI pipelines.",
+    };
+    const keywords = extractJdKeywords(stringSkillsJob);
+    assert.ok(keywords.includes("Python"));
+    assert.ok(keywords.includes("FastAPI"));
+
+    const tips = getRoleSpecificAtsTips(stringSkillsJob);
+    assert.equal(tips.length, 4);
+
+    const weirdSkillsJob = { title: "Software Engineer", skills: { primary: "Go" }, requiredSkills: ["Go", 42] };
+    assert.ok(extractJdKeywords(weirdSkillsJob).includes("Go"));
+
+    const match = calculateJobMatch({ skills: "Python, SQL" }, stringSkillsJob);
+    assert.ok(match.score > 0);
   });
 });

@@ -229,7 +229,12 @@ export function calculateJobMatch(preferences, job, customWeights = {}) {
     };
   }
 
-  const userSkills = (preferences.skills || []).map((s) => s.trim()).filter(Boolean);
+  const rawUserSkills = Array.isArray(preferences.skills)
+    ? preferences.skills
+    : typeof preferences.skills === "string"
+    ? preferences.skills.split(/[,|/•\n]/)
+    : [];
+  const userSkills = rawUserSkills.map((s) => String(s || "").trim()).filter(Boolean);
   const jobSkills = extractJobSkills(job);
 
   // 1. Skill Overlap Calculation

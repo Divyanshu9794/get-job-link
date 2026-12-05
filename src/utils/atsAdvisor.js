@@ -8,6 +8,8 @@
  * 4. Role Alignment (headline, summary, skills and experience alignment with target title)
  */
 
+import { getJobSkills } from "./jobClassification.js";
+
 // Domain taxonomies for role-specific technical depth evaluation
 export const ROLE_TAXONOMIES = {
   frontend: {
@@ -174,17 +176,15 @@ export function detectRoleCategory(job) {
  */
 export function extractJdKeywords(job) {
   if (!job) return [];
-  const text = `${job.title || ""} ${job.domain || ""} ${(job.skills || []).join(" ")} ${job.jd || job.description || ""}`.toLowerCase();
+  const explicitSkills = getJobSkills(job);
+  const text = `${job.title || ""} ${job.domain || ""} ${explicitSkills.join(" ")} ${job.jd || job.description || ""}`.toLowerCase();
   const found = new Set();
 
-  if (Array.isArray(job.skills)) {
-    job.skills.forEach((s) => {
-      const clean = s.trim();
-      if (clean && clean.length > 1 && !clean.includes("\n")) {
-        found.add(clean);
-      }
-    });
-  }
+  explicitSkills.forEach((clean) => {
+    if (clean && clean.length > 1 && !clean.includes("\n")) {
+      found.add(clean);
+    }
+  });
 
   const category = detectRoleCategory(job);
   const taxonomy = ROLE_TAXONOMIES[category] || ROLE_TAXONOMIES.general;
