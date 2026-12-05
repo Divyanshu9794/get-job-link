@@ -8,7 +8,6 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,5 +17,10 @@ jobs:
       - name: Run incremental Jobfound sync
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          SYNC_TRIGGER: scheduled
-        run: node scripts/sync-jobfound.js
+          SYNC_TRIGGER: ${{ github.event_name == 'schedule' && 'scheduled' || 'manual_github_actions' }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT secret not configured; skipping Jobfound sync."
+            exit 0
+          fi
+          node scripts/sync-jobfound.js
