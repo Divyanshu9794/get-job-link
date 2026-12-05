@@ -141,6 +141,35 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
     [currentUser, isAdmin]
   );
 
+  const loadSourceFromFirestore = useCallback(async () => {
+    if (!isAdmin) return;
+    setLoading(true);
+    try {
+      const [srcSnap, pendingSnap, logsSnap] = await Promise.all([
+        getDoc(doc(db, "job_sources", "jobfound")),
+        getDocs(query(collection(db, "staging_jobs"), where("sourceId", "==", "jobfound"))),
+        getDocs(query(collection(db, "job_fetch_logs"), orderBy("startTime", "desc"), limit(20))),
+      ]);
+
+      const merged = {
+        ...DEFAULT_SOURCE_STATE,
+        ...(srcSnap.exists() ? srcSnap.data() : {}),
+      };
+      setSourceState(merged);
+      setSettingsForm(merged);
+      setPendingCount(pendingSnap.size);
+      setLogs(
+        logsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((l) => l.sourceId === "jobfound")
+      );
+    } catch (err) {
+      console.warn("Could not load Jobfound state from Firestore:", err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [isAdmin]);
+
   const persistNormalizedBatchToFirestore = useCallback(
     async ({ totalFetched = 0, validCandidates = [], rejectedSamples = [], trigger = "manual", startedAt }) => {
       const existingStagedSnap = await getDocs(collection(db, "staging_jobs"));
@@ -253,35 +282,6 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
     },
     [existingJobs, loadSourceFromFirestore, onJobPublished, onStagingUpdated, sourceState]
   );
-
-  const loadSourceFromFirestore = useCallback(async () => {
-    if (!isAdmin) return;
-    setLoading(true);
-    try {
-      const [srcSnap, pendingSnap, logsSnap] = await Promise.all([
-        getDoc(doc(db, "job_sources", "jobfound")),
-        getDocs(query(collection(db, "staging_jobs"), where("sourceId", "==", "jobfound"))),
-        getDocs(query(collection(db, "job_fetch_logs"), orderBy("startTime", "desc"), limit(20))),
-      ]);
-
-      const merged = {
-        ...DEFAULT_SOURCE_STATE,
-        ...(srcSnap.exists() ? srcSnap.data() : {}),
-      };
-      setSourceState(merged);
-      setSettingsForm(merged);
-      setPendingCount(pendingSnap.size);
-      setLogs(
-        logsSnap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((l) => l.sourceId === "jobfound")
-      );
-    } catch (err) {
-      console.warn("Could not load Jobfound state from Firestore:", err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [isAdmin]);
 
   useEffect(() => {
     loadSourceFromFirestore();
