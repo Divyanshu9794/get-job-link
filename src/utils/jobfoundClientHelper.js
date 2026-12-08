@@ -1,4 +1,4 @@
-import { isValidDirectApplyUrl } from "./jobClassification.js";
+import { isValidDirectApplyUrl, sanitizeJobUrl } from "./jobClassification.js";
 
 const NON_TECH_KEYWORDS = [
   "sales", "account executive", "business development", "telecaller", "cold call",
@@ -107,7 +107,8 @@ export function normalizeJobfoundPayload(rawPayload, nowIso = new Date().toISOSt
       : "world";
 
     const description = sanitizePlainText(raw.description);
-    const applyUrl = typeof raw.applyUrl === "string" ? raw.applyUrl.trim() : "";
+    const rawApplyUrl = typeof raw.applyUrl === "string" ? raw.applyUrl.trim() : "";
+    const applyUrl = isValidDirectApplyUrl(rawApplyUrl) ? sanitizeJobUrl(rawApplyUrl) : rawApplyUrl;
     const originalSourceUrl = slug ? `https://jobfound.org/job/${slug}` : "https://jobfound.org";
 
     const skillsArray = Array.isArray(raw.skills)

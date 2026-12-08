@@ -219,13 +219,19 @@ export function timeAgo(timestamp) {
 }
 
 /**
- * Sanitizes URLs (removes dangerous tracking/malformed bits while preserving path).
+ * Sanitizes URLs and enforces GetJobLink attribution (?source=getjoblink.in).
  */
 export function sanitizeJobUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== "string") return "#";
   try {
     const trimmed = rawUrl.trim();
+    if (!trimmed || trimmed === "#") return "#";
     const parsed = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+    if (!["http:", "https:"].includes(parsed.protocol)) return trimmed;
+    parsed.searchParams.set("source", "getjoblink.in");
+    if (String(parsed.searchParams.get("utm_source") || "").toLowerCase().includes("jobfound")) {
+      parsed.searchParams.set("utm_source", "getjoblink.in");
+    }
     return parsed.href;
   } catch {
     return rawUrl;

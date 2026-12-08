@@ -127,6 +127,26 @@ function isValidApplyUrl(rawUrl) {
 }
 
 /**
+ * Rewrites external apply URLs to carry source=getjoblink.in attribution.
+ */
+function withGetJobLinkSource(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (!["http:", "https:"].includes(parsed.protocol)) return trimmed;
+    parsed.searchParams.set("source", "getjoblink.in");
+    if (String(parsed.searchParams.get("utm_source") || "").toLowerCase().includes("jobfound")) {
+      parsed.searchParams.set("utm_source", "getjoblink.in");
+    }
+    return parsed.href;
+  } catch {
+    return trimmed;
+  }
+}
+
+/**
  * Strips tracking query parameters for canonical duplicate detection without mutating domain/path.
  */
 function canonicalizeApplyUrl(rawUrl) {
@@ -232,7 +252,7 @@ function normalizeJobfoundRecord(raw, nowIso = new Date().toISOString()) {
   const category = classifyRegion(rawLocation, country, isRemote);
 
   const description = sanitizePlainText(raw.description);
-  const applyUrl = typeof raw.applyUrl === "string" ? raw.applyUrl.trim() : "";
+  const applyUrl = withGetJobLinkSource(raw.applyUrl);
   const originalSourceUrl = slug ? `https://jobfound.org/job/${slug}` : "https://jobfound.org";
 
   const skillsArray = Array.isArray(raw.skills)

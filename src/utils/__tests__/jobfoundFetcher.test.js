@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { normalizeJobfoundPayload } from "../jobfoundClientHelper.js";
-import { isIndiaJob, isWorldJob, isRemoteJob } from "../jobClassification.js";
+import { isIndiaJob, isWorldJob, isRemoteJob, sanitizeJobUrl, getApplyUrl } from "../jobClassification.js";
 
 const require = createRequire(import.meta.url);
 const {
@@ -427,4 +427,36 @@ test("Country fallback classifies regional India & World cities cleanly into Ind
   const bristol = { title: "Software Engineer", location: "Bristol", country: "UK", isRemote: false, category: "world" };
   assert.equal(isWorldJob(bristol), true);
   assert.equal(isIndiaJob(bristol), false);
+});
+
+test("Apply URLs always carry source=getjoblink.in attribution (replacing source=jobfound.org)", () => {
+  const norm = normalizeJobfoundRecord(VALID_SAMPLE_ITEM);
+  assert.equal(
+    norm.applyUrl,
+    "https://www.vanguardjobs.com/job/24265384/?source=getjoblink.in"
+  );
+  assert.equal(norm.url, norm.applyUrl);
+
+  const clientRes = normalizeJobfoundPayload({
+    jobs: [
+      {
+        ...VALID_SAMPLE_ITEM,
+        applyUrl: "https://boards.greenhouse.io/acme/jobs/123?gh_jid=123&utm_source=jobfound",
+      },
+    ],
+  });
+  const clientUrl = new URL(clientRes.validCandidates[0].applyUrl);
+  assert.equal(clientUrl.searchParams.get("source"), "getjoblink.in");
+  assert.equal(clientUrl.searchParams.get("utm_source"), "getjoblink.in");
+  assert.equal(clientUrl.searchParams.get("gh_jid"), "123");
+
+  assert.equal(
+    sanitizeJobUrl("https://careers.example.com/role/42"),
+    "https://careers.example.com/role/42?source=getjoblink.in"
+  );
+  assert.equal(
+    getApplyUrl({ url: "https://careers.example.com/role/42?source=jobfound.org&ref=x" }),
+    "https://careers.example.com/role/42?source=getjoblink.in&ref=x"
+  );
+  assert.equal(getApplyUrl({ url: "#" }), "#");
 });

@@ -798,7 +798,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end space-x-1.5">
                           <a
-                            href={job.url}
+                            href={sanitizeJobUrl(job.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/50"
