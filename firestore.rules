@@ -12,9 +12,9 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.token.email == "sdivyanshu352@gmail.com" ||
-        request.auth.token.email == "getjoblink647@gmail.com"
+      return isAuthenticated() && request.auth.token.email != null && (
+        request.auth.token.email.lower() == "sdivyanshu352@gmail.com" ||
+        request.auth.token.email.lower() == "getjoblink647@gmail.com"
       );
     }
 
