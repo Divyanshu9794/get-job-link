@@ -431,6 +431,178 @@ export const SEO_CATEGORIES = {
   },
 };
 
+export const CATEGORY_EDITORIAL_INSIGHTS = {
+  fresher: {
+    salaryRange: "₹4.5 LPA – ₹18 LPA (Startups & Product MNCs)",
+    interviewFocus: "DSA (Arrays, Hash Maps, Sliding Window, Trees), Core CS (OS/DBMS/Networks), and 1–2 deployed production projects.",
+    hiringTip: "Target off-campus direct ATS openings within 48 hours of posting and reach out to hiring engineers with a live demo link instead of generic resumes.",
+    faqs: [
+      { q: "What makes a fresher resume pass Greenhouse or Lever screening?", a: "Use a single-column PDF without tables or skill bars, mirror core technical keywords from the JD in project bullets, and highlight deployed URLs with measurable outcomes." },
+      { q: "Do freshers need System Design for entry-level roles?", a: "Deep distributed architecture isn't mandatory, but knowing REST API design, database indexing, caching basics, and clean schema modeling gives you a strong edge in product startup interviews." }
+    ]
+  },
+  "software-engineer": {
+    salaryRange: "₹8 LPA – ₹35 LPA (India) | $110k – $185k (Global Remote)",
+    interviewFocus: "Algorithmic problem solving, clean modular coding (LLD), API & database design, and debugging production tradeoffs.",
+    hiringTip: "Highlight end-to-end ownership: latency improvements, reliability metrics, test coverage, and architectural decisions you led in production.",
+    faqs: [
+      { q: "How do Software Engineer ATS filters prioritize applicants?", a: "Automated parsers score contextual skill depth—listing React or Java inside shipped project bullets with scale/latency metrics outranks bare keyword lists." },
+      { q: "Are direct corporate ATS links better than Easy Apply?", a: "Yes. Direct Greenhouse, Lever, Ashby, and Workday requisitions enter the recruiter's primary pipeline with structured screening questions." }
+    ]
+  },
+  "frontend-developer": {
+    salaryRange: "₹7 LPA – ₹32 LPA (India) | $95k – $165k (Global Remote)",
+    interviewFocus: "JavaScript event loop, React rendering lifecycle, TypeScript type safety, Core Web Vitals (LCP/INP/CLS), and WCAG accessibility.",
+    hiringTip: "Include measurable frontend wins like bundle reduction percentages, web-vitals improvements, and automated Vitest/Playwright E2E coverage.",
+    faqs: [
+      { q: "What UI architecture topics come up in frontend machine coding rounds?", a: "Expect debounced typeaheads, virtualized tables, multi-step forms with validation, accessible keyboard modals, and race-condition-safe API fetching." },
+      { q: "Is TypeScript mandatory for frontend roles in 2026?", a: "Nearly all mid-to-senior SaaS and product engineering teams expect TypeScript proficiency alongside React or Next.js." }
+    ]
+  },
+  "react-developer": {
+    salaryRange: "₹7 LPA – ₹30 LPA (India) | $95k – $160k (Global Remote)",
+    interviewFocus: "Hooks dependency semantics, memoization tradeoffs, server vs client state caching, TypeScript generics, and responsive Tailwind CSS systems.",
+    hiringTip: "Showcase real interactive state synchronization (optimistic updates, error boundaries, URL-synced filters) in your pinned GitHub work.",
+    faqs: [
+      { q: "How should React developers structure state in production apps?", a: "Separate URL/router state, remote server-cache state (stale-while-revalidate), and minimal local UI state instead of dumping everything into global stores." },
+      { q: "Do React roles test DSA or practical UI builds?", a: "Product startups emphasize live React/JS machine coding + debugging rounds alongside medium array/tree/async coding exercises." }
+    ]
+  },
+  "backend-developer": {
+    salaryRange: "₹10 LPA – ₹40 LPA (India) | $115k – $190k (Global Remote)",
+    interviewFocus: "Concurrency, PostgreSQL/MySQL query optimization & indexing, Redis caching patterns, message queues (Kafka/SQS), and fault-tolerant APIs.",
+    hiringTip: "Document concrete p95 latency wins, throughput capacity, idempotency guarantees, and zero-downtime schema migrations on your CV.",
+    faqs: [
+      { q: "Which backend languages have highest hiring demand in India?", a: "Java (Spring Boot), Node.js/TypeScript, Python (FastAPI/Django), and Go lead across fintech, SaaS startups, and enterprise GCCs." },
+      { q: "What database topics are most frequently tested?", a: "Composite B-Tree index ordering, ACID isolation levels, deadlock prevention, connection pooling, and cursor-based pagination." }
+    ]
+  },
+  "full-stack-developer": {
+    salaryRange: "₹8 LPA – ₹34 LPA (India) | $105k – $175k (Global Remote)",
+    interviewFocus: "End-to-end feature ownership: TypeScript/React interfaces, REST/GraphQL APIs, SQL schema modeling, auth/security, and Docker deployment.",
+    hiringTip: "Present 2–3 complete vertical-slice deliverables showing how your schema, API validation, and UI state handle real edge cases.",
+    faqs: [
+      { q: "What distinguishes a senior Full-Stack Engineer from a generalist?", a: "Strong database modeling, API contract ergonomics, observability, and performance profiling across both browser and server boundaries." },
+      { q: "Are startups hiring more Full-Stack Engineers than specialists?", a: "Seed through Series-B startups heavily prefer full-stack product engineers who ship complete features independently." }
+    ]
+  },
+  "nodejs-developer": {
+    salaryRange: "₹7 LPA – ₹28 LPA (India) | $95k – $160k (Global Remote)",
+    interviewFocus: "Node.js event loop phases, non-blocking I/O & Streams, TypeScript, NestJS/Express architecture, PostgreSQL/MongoDB, and Redis queues.",
+    hiringTip: "Emphasize strict TypeScript typing, input validation (Zod/Joi), worker queues (BullMQ), and memory leak profiling.",
+    faqs: [
+      { q: "Should Node.js candidates learn NestJS in addition to Express?", a: "Yes—larger TypeScript SaaS teams favor structured frameworks like NestJS or Fastify alongside Express experience." },
+      { q: "How do Node.js interviews test concurrency?", a: "Expect questions on Promise concurrency control, backpressure in streams, worker threads for CPU-bound work, and event-loop blocking." }
+    ]
+  },
+  "java-developer": {
+    salaryRange: "₹9 LPA – ₹38 LPA (India GCCs & Fintech)",
+    interviewFocus: "Core Java concurrency (CompletableFuture, Virtual Threads, ExecutorService), JVM GC tuning, Spring Boot 3.x, Kafka, and distributed transactions.",
+    hiringTip: "Fintechs and enterprise GCCs prioritize thread-safety, resilient idempotent Spring microservices, and clean SQL transaction boundaries.",
+    faqs: [
+      { q: "Is Java 17/21 required for Spring Boot backend interviews?", a: "Modern product teams expect Java 17 LTS or Java 21 features including Records, Sealed Classes, and Virtual Threads." },
+      { q: "Which companies hire most Java engineers in India?", a: "Banking/payments GCCs in Bengaluru, Hyderabad, and Pune alongside high-scale Indian fintech and e-commerce platforms." }
+    ]
+  },
+  "python-developer": {
+    salaryRange: "₹7 LPA – ₹32 LPA (India) | $100k – $170k (Global Remote)",
+    interviewFocus: "Async Python (FastAPI/asyncio), Django ORM optimization, automated pytest suites, data pipelines, Docker, and applied AI/LLM orchestration.",
+    hiringTip: "Highlight type annotations, async I/O throughput wins, database query tuning, and clean automated testing coverage.",
+    faqs: [
+      { q: "FastAPI vs Django: which is preferred in 2026 job descriptions?", a: "FastAPI leads for microservices and AI inference APIs; Django remains strong for content/SaaS monoliths and enterprise backends." },
+      { q: "Do Python roles require Docker & SQL?", a: "Yes—containerization and solid PostgreSQL optimization appear in almost every production Python job requisition." }
+    ]
+  },
+  "devops-engineer": {
+    salaryRange: "₹10 LPA – ₹42 LPA (India) | $120k – $195k (Global Remote)",
+    interviewFocus: "Kubernetes internals & troubleshooting, Terraform IaC state management, CI/CD security, Linux networking, and Prometheus/OpenTelemetry.",
+    hiringTip: "Quantify MTTR reductions, cloud cost savings, deployment frequency improvements, and zero-downtime migration outcomes.",
+    faqs: [
+      { q: "What programming skills do SRE and DevOps teams test?", a: "Hands-on scripting in Python or Go for automation, custom Kubernetes operators, and cloud SDK tooling alongside Bash." },
+      { q: "Do certifications replace production project experience?", a: "AWS/CKA certifications help pass initial filters, while real Terraform/GitOps repositories with monitoring dashboards win offers." }
+    ]
+  },
+  "data-analyst": {
+    salaryRange: "₹5.5 LPA – ₹18 LPA (India) | $75k – $130k (Global Remote)",
+    interviewFocus: "Complex SQL (window functions, CTEs, cohort retention), A/B experiment statistics, Python Pandas cleanup, and BI dashboard storytelling.",
+    hiringTip: "Show how your metrics directly influenced product conversion, churn reduction, or operational efficiency decisions.",
+    faqs: [
+      { q: "How deep does SQL testing go for Data Analyst interviews?", a: "Expect multi-step CTEs, ROW_NUMBER deduplication, rolling 7-day averages, funnel conversion rates, and edge-case NULL handling." },
+      { q: "Power BI or Tableau: which should freshers learn?", a: "Either translates cleanly—mastering SQL data modeling first is what hiring managers actually filter for." }
+    ]
+  },
+  "remote-tech": {
+    salaryRange: "$60k – $180k USD (Global Async Startups & Distributed Teams)",
+    interviewFocus: "Written RFC clarity, autonomous feature delivery, Git hygiene, async code reviews, and strong core full-stack/backend fundamentals.",
+    hiringTip: "Include concise, clear documentation links (READMEs, Loom walkthroughs, technical write-ups) showing how smoothly you collaborate asynchronously.",
+    faqs: [
+      { q: "Can India-based engineers apply directly to global remote roles?", a: "Yes—look for 'Worldwide', 'Global Remote', or 'EMEA/APAC overlap' requisitions hiring via Contractor/EOR arrangements like Deel or Remote.com." },
+      { q: "How do remote technical interviews differ from onsite ones?", a: "Companies place greater emphasis on async take-home code quality, clear PR communication, and timezone overlap discipline." }
+    ]
+  },
+  internships: {
+    salaryRange: "₹20,000 – ₹80,000/month Stipend (Startups & MNCs)",
+    interviewFocus: "DSA fundamentals (Easy/Medium LeetCode), Git workflows, clean code readability, and 1–2 working live projects.",
+    hiringTip: "Apply early (3–5 months ahead of summer/winter terms) and write concise technical notes linking directly to live demos.",
+    faqs: [
+      { q: "Can internships convert into full-time offers (PPO)?", a: "Yes—high-performing product startup and MNC interns frequently convert into full-time SDE-1 roles before graduation." },
+      { q: "Are unpaid internships worth listing?", a: "Focus on paid engineering internships, open-source fellowships (GSoC/LFX), or real deployed projects rather than unpaid clerical gigs." }
+    ]
+  },
+  experienced: {
+    salaryRange: "₹24 LPA – ₹75+ LPA (Senior, Staff & Lead Engineers)",
+    interviewFocus: "Large-scale distributed systems design, operational trade-offs, cross-team technical leadership, cost/reliability architecture, and mentoring.",
+    hiringTip: "Frame every role around architectural scope, multi-quarter reliability/revenue impact, and technical mentorship outcomes.",
+    faqs: [
+      { q: "What distinguishes Senior from Staff Engineer interviews?", a: "Senior rounds evaluate team-level system design and execution; Staff rounds assess multi-team technical strategy, ambiguity resolution, and organizational leverage." },
+      { q: "How important is domain depth vs generic DSA at 5+ YOE?", a: "System design, debugging war stories, and architectural tradeoff depth weigh far more heavily at senior levels alongside clean coding fluency." }
+    ]
+  },
+  bengaluru: {
+    salaryRange: "₹8 LPA – ₹48 LPA across Startups, Unicorns & GCCs",
+    interviewFocus: "High-bar product engineering rounds covering DSA, low-level/system design, and rapid production debugging.",
+    hiringTip: "Track newly funded Bengaluru startups (Indiranagar/Koramangala/HSR) alongside Bellandur/ORR GCCs hiring via Greenhouse and Lever.",
+    faqs: [
+      { q: "Why does Bengaluru account for the largest share of direct ATS postings?", a: "India's highest concentration of funded SaaS, AI, fintech startups, and global tech R&D centers operate primary engineering hubs in Bengaluru." },
+      { q: "Are hybrid roles common in Bengaluru?", a: "Most Bengaluru product companies run 2–3 days/week hybrid schedules while maintaining strong engineering autonomy." }
+    ]
+  },
+  hyderabad: {
+    salaryRange: "₹8 LPA – ₹42 LPA across HITEC City & Financial District GCCs",
+    interviewFocus: "Enterprise Java/Cloud distributed systems, Python/Data platforms, security compliance, and strong CS fundamentals.",
+    hiringTip: "Emphasize enterprise reliability, cloud certifications/experience, and large-scale production maintenance across distributed teams.",
+    faqs: [
+      { q: "Which tech stacks dominate Hyderabad hiring?", a: "Enterprise Java/Spring Boot, C#/.NET, AWS/Azure cloud infrastructure, Data Engineering, and full-stack React/TypeScript lead across HITEC City & Gachibowli." },
+      { q: "Are freshers hired in Hyderabad GCCs?", a: "Yes—many multinational engineering centers run structured graduate university/off-campus cohorts directly on Workday and Greenhouse." }
+    ]
+  },
+  pune: {
+    salaryRange: "₹7 LPA – ₹36 LPA across Hinjewadi, Baner, Magarpatta & Kharadi",
+    interviewFocus: "SaaS full-stack architecture, Java microservices, QA automation engineering, and automotive/embedded software systems.",
+    hiringTip: "Highlight end-to-end automated testing, CI/CD quality gates, and clean modular architecture.",
+    faqs: [
+      { q: "What industries hire engineers in Pune?", a: "B2B SaaS, enterprise software, fintech, cybersecurity, and embedded/automotive R&D centers anchor Pune's hiring." },
+      { q: "How competitive is Pune for mid-level developers?", a: "Pune offers balanced compensation-to-cost-of-living ratios with steady year-round hiring for 2–8 YOE builders." }
+    ]
+  },
+  "delhi-ncr": {
+    salaryRange: "₹7.5 LPA – ₹42 LPA across Gurugram, Noida & New Delhi",
+    interviewFocus: "Consumer-scale backend reliability, React/Mobile UI polish, fintech compliance systems, and machine coding.",
+    hiringTip: "Target Gurugram consumer/fintech hubs and Noida enterprise/AI teams directly through official careers portals.",
+    faqs: [
+      { q: "What differentiates Gurugram vs Noida tech hiring?", a: "Gurugram hosts major consumer internet, logistics, and fintech product firms, while Noida anchors SaaS, enterprise software, and engineering consultancies." },
+      { q: "Do NCR companies hire remotely or hybrid?", a: "Most Gurugram and Noida engineering hubs follow 3-day hybrid schedules with flexible team norms." }
+    ]
+  }
+};
+
+export function getCategoryEditorialInsights(slug) {
+  return (
+    CATEGORY_EDITORIAL_INSIGHTS[slug] ||
+    CATEGORY_EDITORIAL_INSIGHTS["software-engineer"]
+  );
+}
+
 export function resolveSeoCategory(slug, indiaScoped = false) {
   if (!slug) return null;
   const raw = String(slug).toLowerCase().trim();

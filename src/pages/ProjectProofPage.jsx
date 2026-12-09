@@ -132,6 +132,7 @@ export default function ProjectProofPage() {
         title="Project Proof - Technical Portfolio & Skill Verification | GetJobLink"
         description="Verify your programming skills with live repositories, deployed demos, and verified technical claims."
         canonicalUrl="https://getjoblink.in/project-proof"
+        noIndex={true}
       />
 
       {/* Header Banner */}

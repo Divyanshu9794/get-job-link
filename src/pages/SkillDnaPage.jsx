@@ -65,6 +65,7 @@ export default function SkillDnaPage() {
         title="Skill DNA - Visual Technology Competency & Career Mapping | GetJobLink"
         description="Visualize your technical identity across languages, frameworks, databases, and DevOps. Get adjacent skill recommendations to maximize ATS matching."
         canonicalUrl="https://getjoblink.in/skill-dna"
+        noIndex={true}
       />
 
       {/* Header Banner */}

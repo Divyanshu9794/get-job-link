@@ -354,6 +354,26 @@ export default function TypingSpeedTestPage() {
           </div>
         </div>
 
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            Developer WPM Benchmarks &amp; Practice Methodology
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <span className="font-bold text-slate-900 dark:text-white block">40–55 WPM (Baseline)</span>
+              <p>Sufficient for general notes, though frequent backspacing slows down timed HackerRank/CodeSignal assessments and live pair-programming rounds.</p>
+            </div>
+            <div className="space-y-1">
+              <span className="font-bold text-slate-900 dark:text-white block">65–85 WPM (Production Target)</span>
+              <p>The sweet spot for senior engineers: fast enough to match thought speed during RFC writing, pull request reviews, and whiteboard coding at 96%+ accuracy.</p>
+            </div>
+            <div className="space-y-1">
+              <span className="font-bold text-slate-900 dark:text-white block">Accuracy Over Raw Speed</span>
+              <p>In software engineering, missing one semicolon, bracket, or operator costs far more time than typing 10 WPM slower. Prioritize 97%+ clean keystrokes first.</p>
+            </div>
+          </div>
+        </div>
+
         {/* CTA Banner */}
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>

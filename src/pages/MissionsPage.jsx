@@ -239,6 +239,7 @@ export default function MissionsPage() {
         title="Career Missions & Gamified Engineering Milestones | GetJobLink"
         description="Level up your career with curated LeetCode algorithmic challenges, ATS resume audits, project proof, and verifiable Career XP points."
         canonicalUrl="https://getjoblink.in/missions"
+        noIndex={true}
       />
 
       {/* Header Banner */}

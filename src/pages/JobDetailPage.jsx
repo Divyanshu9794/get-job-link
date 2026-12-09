@@ -58,11 +58,8 @@ import {
   trackReturnToJob,
   trackResumeUpload,
 } from "../utils/gaAnalytics";
-import {
-  buildJobPostingJsonLd,
-  buildBreadcrumbJsonLd,
-  isJobExpired,
-} from "../utils/seoHelpers";
+import { isJobExpired, buildJobPostingJsonLd, buildBreadcrumbJsonLd } from "../utils/seoHelpers";
+import { fetchStaticJobsSnapshot, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 
 export default function JobDetailPage() {
   const { jobId } = useParams();
@@ -139,12 +136,25 @@ export default function JobDetailPage() {
             // Non-blocking related jobs fetch
           }
         } else {
-          setError("Job listing not found or no longer active.");
+          // Try local cache / static snapshot before reporting not found
+          const fallbackPool = getCachedActiveJobsSync() || (await fetchStaticJobsSnapshot());
+          const found = Array.isArray(fallbackPool) ? fallbackPool.find((j) => j.id === jobId) : null;
+          if (found) {
+            setJob(found);
+          } else {
+            setError("Job listing not found or no longer active.");
+          }
         }
       } catch (err) {
         console.error("Error fetching job details:", err);
         if (isMounted) {
-          setError("Unable to load job details. Please check your connection.");
+          const fallbackPool = getCachedActiveJobsSync() || (await fetchStaticJobsSnapshot());
+          const found = Array.isArray(fallbackPool) ? fallbackPool.find((j) => j.id === jobId) : null;
+          if (found) {
+            setJob(found);
+          } else {
+            setError("Unable to load job details. Please check your connection.");
+          }
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -463,6 +473,8 @@ export default function JobDetailPage() {
   const initials = getCompanyInitials(job.company);
   const applyUrl = getApplyUrl(job);
   const skills = getJobSkills(job);
+  const wordCount = String(description || "").trim().split(/\s+/).filter(Boolean).length;
+  const isThinJd = wordCount < 40;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
@@ -472,7 +484,7 @@ export default function JobDetailPage() {
         description={`Apply directly for ${job.title} at ${job.company} (${job.location || "India"}). Direct application link, verified ATS keywords, and required skills.`}
         canonicalUrl={`/job/${job.id}`}
         ogType="article"
-        noIndex={expired}
+        noIndex={expired || isThinJd}
         jsonLd={jobDetailJsonLd}
       />
 

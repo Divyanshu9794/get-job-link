@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { CAREER_GUIDES } from "../data/careerGuidesData";
 import { db } from "../firebase";
+import { fetchStaticJobsSnapshot, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import JobCard from "../components/JobCard";
 import JobFilters from "../components/JobFilters";
 import Pagination from "../components/Pagination";
@@ -266,15 +267,40 @@ export default function JobListingPage() {
     return true;
   }, [category, searchTerm, filters]);
 
-  // Fetch page data with Firestore cursor
+  // Fetch page data with Firestore cursor + quota-resilient caching & static fallback
   useEffect(() => {
     let isMounted = true;
+    const isUnfilteredPage1 =
+      currentPage === 1 &&
+      !searchTerm.trim() &&
+      !filters.experience &&
+      !filters.domain &&
+      !filters.workMode &&
+      !filters.postedDate;
+    const storageCacheKey = `gjl_listing_p1_${category}_v1`;
 
     async function loadPageJobs() {
       // If page is already cached, no need to query Firestore
       if (pageCache[currentPage]) {
         setLoading(false);
         return;
+      }
+
+      if (isUnfilteredPage1 && typeof localStorage !== "undefined") {
+        try {
+          const raw = localStorage.getItem(storageCacheKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed?.jobs) && parsed.jobs.length > 0 && Date.now() - (parsed.ts || 0) < 10 * 60 * 1000) {
+              setPageCache((prev) => ({ ...prev, 1: parsed.jobs }));
+              setHasMore(Boolean(parsed.hasMore));
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Ignore storage read issues
+        }
       }
 
       setLoading(true);
@@ -286,9 +312,8 @@ export default function JobListingPage() {
         let lastDocSnapshot = cursorDoc;
         let hitEnd = false;
         let attempts = 0;
-        const maxAttempts = 12; // Scan deeper when recent bulk approvals span categories
+        const maxAttempts = 6; // Balanced scan depth without burning Spark daily reads
 
-        // Increased batch size for single-roundtrip fast loading
         const BATCH_SIZE = 100;
 
         while (collected.length < PAGE_SIZE && !hitEnd && attempts < maxAttempts) {
@@ -344,17 +369,60 @@ export default function JobListingPage() {
 
         if (isMounted) {
           setPageCache((prev) => ({ ...prev, [currentPage]: collected }));
-          if (hitEnd && collected.length < PAGE_SIZE) {
-            setHasMore(false);
+          const nextHasMore = !(hitEnd && collected.length < PAGE_SIZE);
+          setHasMore(nextHasMore);
+          if (!nextHasMore) {
             setTotalCount((currentPage - 1) * PAGE_SIZE + collected.length);
-          } else {
-            setHasMore(true);
+          }
+          if (isUnfilteredPage1 && collected.length > 0 && typeof localStorage !== "undefined") {
+            try {
+              localStorage.setItem(storageCacheKey, JSON.stringify({ ts: Date.now(), jobs: collected, hasMore: nextHasMore }));
+            } catch {
+              // Ignore storage quota issues
+            }
           }
         }
       } catch (err) {
         console.error("Error loading jobs from Firestore:", err);
+        if (!isMounted) return;
+
+        // Graceful fallback on Firestore quota exhaustion / transient outage:
+        // 1. Stale category cache -> 2. Shared active cache -> 3. Static CDN snapshot
+        let fallbackJobs = [];
+        if (isUnfilteredPage1 && typeof localStorage !== "undefined") {
+          try {
+            const staleRaw = localStorage.getItem(storageCacheKey);
+            const staleParsed = staleRaw ? JSON.parse(staleRaw) : null;
+            if (Array.isArray(staleParsed?.jobs) && staleParsed.jobs.length > 0) {
+              fallbackJobs = staleParsed.jobs;
+            }
+          } catch {
+            // Ignore
+          }
+        }
+        if (fallbackJobs.length === 0) {
+          const sharedCached = getCachedActiveJobsSync();
+          if (sharedCached && sharedCached.length > 0) {
+            fallbackJobs = sharedCached.filter(matchJob);
+          }
+        }
+        if (fallbackJobs.length === 0) {
+          const snapshotJobs = await fetchStaticJobsSnapshot();
+          if (snapshotJobs.length > 0) {
+            fallbackJobs = snapshotJobs.filter(matchJob);
+          }
+        }
+
         if (isMounted) {
-          setError("Unable to load jobs right now. Please refresh or try again.");
+          if (fallbackJobs.length > 0) {
+            fallbackJobs.sort((a, b) => (getJobTimestamp(b) || 0) - (getJobTimestamp(a) || 0));
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const sliced = fallbackJobs.slice(start, start + PAGE_SIZE);
+            setPageCache((prev) => ({ ...prev, [currentPage]: sliced }));
+            setHasMore(start + PAGE_SIZE < fallbackJobs.length);
+          } else {
+            setError("Unable to load jobs right now. Please refresh or try again.");
+          }
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -366,7 +434,7 @@ export default function JobListingPage() {
     return () => {
       isMounted = false;
     };
-  }, [currentPage, matchJob, pageCache]);
+  }, [currentPage, matchJob, pageCache, category, searchTerm, filters]);
 
   // Real-time live synchronization for new job postings: updates feed automatically without page refresh
   useEffect(() => {
@@ -1306,7 +1374,7 @@ export default function JobListingPage() {
               to="/career-guides"
               className="inline-flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline shrink-0"
             >
-              <span>View all 8 guides</span>
+              <span>View all {CAREER_GUIDES.length} guides</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

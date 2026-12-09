@@ -15,25 +15,25 @@ const TARGET_ROLES = [
     role: "Full Stack Developer",
     coreSkills: ["React", "TypeScript", "Node.js", "PostgreSQL", "REST API", "Docker"],
     alternativeTitles: ["Frontend Engineer", "Backend Developer", "Software Engineer"],
-    marketDemand: "High Demand (380+ listings)",
+    marketDemand: "High Demand Track",
   },
   {
     role: "Backend & Systems Engineer",
     coreSkills: ["Golang", "Java", "PostgreSQL", "Redis", "Kafka", "Docker", "Kubernetes"],
     alternativeTitles: ["Distributed Systems Engineer", "API Platform Engineer", "Cloud Backend Dev"],
-    marketDemand: "Very High Demand (420+ listings)",
+    marketDemand: "High Growth Architecture Track",
   },
   {
     role: "AI / Machine Learning Engineer",
     coreSkills: ["Python", "PyTorch", "FastAPI", "Vector DBs", "Docker", "LLM Fine-tuning"],
     alternativeTitles: ["GenAI Developer", "MLOps Engineer", "Applied AI Specialist"],
-    marketDemand: "Surging Demand (190+ listings)",
+    marketDemand: "Surging AI Demand Track",
   },
   {
     role: "DevOps & Cloud Engineer",
     coreSkills: ["AWS", "Kubernetes", "Terraform", "CI/CD", "Linux", "Docker"],
     alternativeTitles: ["Site Reliability Engineer (SRE)", "Infrastructure Engineer", "Platform Engineer"],
-    marketDemand: "Consistent High Demand (240+ listings)",
+    marketDemand: "Consistent Infrastructure Demand",
   },
 ];
 
@@ -77,6 +77,7 @@ export default function OpportunityUnlockerPage() {
         title="Hidden Opportunity Unlocker - Role Gap Analysis & Roadmap | GetJobLink"
         description="Select a target engineering role to unlock requirements, identify transferable skills, and view alternative titles currently hiring."
         canonicalUrl="https://getjoblink.in/opportunity-unlocker"
+        noIndex={true}
       />
 
       {/* Header Banner */}

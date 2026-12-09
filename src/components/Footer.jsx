@@ -191,7 +191,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link to="/career-guides" className="text-blue-300 hover:text-white transition-colors font-semibold flex items-center min-h-[24px] py-1">
-                  &rarr; All 8 Career Guides
+                  &rarr; All 12 Career Guides
                 </Link>
               </li>
             </ul>

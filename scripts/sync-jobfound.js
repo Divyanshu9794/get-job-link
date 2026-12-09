@@ -55,6 +55,21 @@ async function main() {
 
   if (result.status === "error") {
     process.exitCode = 1;
+  } else {
+    try {
+      const snap = await db.collection("jobs").orderBy("createdAt", "desc").limit(150).get();
+      const jobsList = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((j) => String(j.status || "").toLowerCase() !== "expired" && j.isExpired !== true);
+      if (jobsList.length > 0) {
+        const snapshotFile = path.join(ROOT_DIR, "public", "data", "jobs-snapshot.json");
+        fs.mkdirSync(path.dirname(snapshotFile), { recursive: true });
+        fs.writeFileSync(snapshotFile, JSON.stringify(jobsList), "utf-8");
+        console.log(`Updated static jobs snapshot (${jobsList.length} active roles).`);
+      }
+    } catch (snapErr) {
+      console.warn("Could not refresh jobs-snapshot.json:", snapErr.message);
+    }
   }
 }
 

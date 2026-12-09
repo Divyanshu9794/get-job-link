@@ -13,9 +13,11 @@ const PUBLIC_SITEMAP = path.join(ROOT_DIR, "public", "sitemap.xml");
 const DIST_SITEMAP = path.join(ROOT_DIR, "dist", "sitemap.xml");
 
 const FIRESTORE_PROJECT_ID = "get-job-link";
+const SNAPSHOT_PATH = path.join(ROOT_DIR, "public", "data", "jobs-snapshot.json");
+const DIST_SNAPSHOT_PATH = path.join(ROOT_DIR, "dist", "data", "jobs-snapshot.json");
 const FIRESTORE_JOBS_ENDPOINT =
   `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents/jobs` +
-  `?pageSize=100&mask.fieldPaths=title&mask.fieldPaths=location&mask.fieldPaths=category&mask.fieldPaths=status&mask.fieldPaths=isExpired&mask.fieldPaths=isRemote&mask.fieldPaths=experience&mask.fieldPaths=date&mask.fieldPaths=createdAt&mask.fieldPaths=validThrough`;
+  `?pageSize=120`;
 
 function unwrapFirestoreValue(val) {
   if (!val || typeof val !== "object") return val;
@@ -48,6 +50,16 @@ export function unwrapFirestoreDoc(doc) {
 
 async function fetchActiveLiveJobs() {
   if (process.env.SITEMAP_LIVE !== "1") {
+    try {
+      if (fs.existsSync(SNAPSHOT_PATH)) {
+        const cached = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, "utf-8"));
+        if (Array.isArray(cached) && cached.length > 0) {
+          return { fetched: true, jobs: cached.filter((j) => j.id && !isJobExpired(j)), fromSnapshot: true };
+        }
+      }
+    } catch {
+      // Ignore snapshot read error
+    }
     return { fetched: false, jobs: [] };
   }
   try {
@@ -60,6 +72,18 @@ async function fetchActiveLiveJobs() {
     const payload = await res.json();
     const docs = payload.documents || [];
     const jobs = docs.map(unwrapFirestoreDoc).filter((j) => j.id && !isJobExpired(j));
+    if (jobs.length > 0) {
+      try {
+        fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
+        fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(jobs), "utf-8");
+        if (fs.existsSync(path.join(ROOT_DIR, "dist"))) {
+          fs.mkdirSync(path.dirname(DIST_SNAPSHOT_PATH), { recursive: true });
+          fs.writeFileSync(DIST_SNAPSHOT_PATH, JSON.stringify(jobs), "utf-8");
+        }
+      } catch {
+        // Ignore snapshot write error
+      }
+    }
     return { fetched: true, jobs };
   } catch (err) {
     console.warn(`⚠️ Live Firestore job fetch skipped during sitemap build (${err.message}). Using verified static/guide/category URLs.`);
@@ -178,16 +202,19 @@ export async function generateSitemap() {
     }
   });
 
-  // Active Individual Job Detail Pages (latest 200 non-expired roles)
+  // Active Individual Job Detail Pages (only non-expired postings with substantial descriptions)
   if (fetched && jobs.length > 0) {
-    jobs.slice(0, 200).forEach((job) => {
-      urls.push({
-        path: `/job/${job.id}`,
-        lastmod: resolveJobIsoDate(job) || todayIso,
-        changefreq: "daily",
-        priority: "0.8",
+    jobs
+      .filter((job) => String(job.jd || job.description || "").trim().length >= 160)
+      .slice(0, 200)
+      .forEach((job) => {
+        urls.push({
+          path: `/job/${job.id}`,
+          lastmod: resolveJobIsoDate(job) || todayIso,
+          changefreq: "daily",
+          priority: "0.8",
+        });
       });
-    });
   }
 
   const xml = buildSitemapXml(urls);

@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { collection, query, orderBy, limit, getDocs, where } from "firebase/firestore";
 import {
   Briefcase,
   Sparkles,
@@ -10,11 +9,11 @@ import {
   BookOpen,
   FileCheck,
 } from "lucide-react";
-import { db } from "../firebase";
+import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import JobCard from "../components/JobCard";
 import SEO from "../components/SEO";
 import NotFoundPage from "./NotFoundPage";
-import { SEO_CATEGORIES, resolveSeoCategory } from "../data/seoCategories";
+import { SEO_CATEGORIES, resolveSeoCategory, getCategoryEditorialInsights } from "../data/seoCategories";
 import { isIndiaJob } from "../utils/jobClassification";
 import { buildBreadcrumbJsonLd, isJobExpired } from "../utils/seoHelpers";
 import { trackJobListView, trackSearchJobs } from "../utils/gaAnalytics";
@@ -47,19 +46,24 @@ export default function SeoJobCategoryPage() {
     }
 
     let isMounted = true;
-    async function fetchCategoryJobs() {
+    const cached = getCachedActiveJobsSync();
+    if (cached && cached.length > 0) {
+      const cachedMatched = cached.filter((job) => {
+        if (isJobExpired(job)) return false;
+        if (resolved.indiaScoped && !isIndiaJob(job)) return false;
+        return resolved.filterFn(job);
+      });
+      setJobs(cachedMatched);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+
+    async function fetchCategoryJobs() {
       try {
-        const q = query(
-          collection(db, "jobs"),
-          where("createdAt", ">=", 0),
-          orderBy("createdAt", "desc"),
-          limit(300)
-        );
-        const snapshot = await getDocs(q);
+        const allJobs = await fetchActiveJobsShared(350);
         if (!isMounted) return;
 
-        const allJobs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         const matched = allJobs.filter((job) => {
           if (isJobExpired(job)) return false;
           if (resolved.indiaScoped && !isIndiaJob(job)) return false;
@@ -159,6 +163,7 @@ export default function SeoJobCategoryPage() {
   const relatedCategories = (resolved.relatedSlugs || [])
     .map((s) => SEO_CATEGORIES[s])
     .filter(Boolean);
+  const editorialInsights = getCategoryEditorialInsights(resolved.resolvedSlug);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -338,6 +343,46 @@ export default function SeoJobCategoryPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* Role Market Intelligence & Interview Prep Guide */}
+      {editorialInsights && (
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="space-y-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              2026 Hiring Intelligence • {resolved.shortLabel}
+            </span>
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+              Compensation, Interview Rounds &amp; Application Strategy
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs leading-relaxed">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-1.5">
+              <span className="font-bold text-slate-900 dark:text-white block">Typical Compensation Band</span>
+              <p className="text-blue-700 dark:text-blue-300 font-semibold">{editorialInsights.salaryRange}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-1.5">
+              <span className="font-bold text-slate-900 dark:text-white block">Core Screening &amp; Interview Focus</span>
+              <p className="text-slate-600 dark:text-slate-300">{editorialInsights.interviewFocus}</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-1.5">
+              <span className="font-bold text-slate-900 dark:text-white block">Shortlisting Tip</span>
+              <p className="text-slate-600 dark:text-slate-300">{editorialInsights.hiringTip}</p>
+            </div>
+          </div>
+
+          {editorialInsights.faqs?.length > 0 && (
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+              {editorialInsights.faqs.map((item, idx) => (
+                <div key={idx} className="space-y-1">
+                  <h3 className="font-bold text-slate-900 dark:text-white">{item.q}</h3>
+                  <p className="text-slate-600 dark:text-slate-400">{item.a}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {/* Related Categories & Editorial Guide Internal Links */}
