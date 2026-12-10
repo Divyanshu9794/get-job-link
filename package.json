@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/prerender.js && node scripts/generate-sitemap.js",
+    "build": "node scripts/generate-sitemap.js && vite build && node scripts/prerender.js",
     "lint": "eslint .",
     "test": "node --test src/utils/__tests__/*.test.js",
     "sync:jobfound": "node scripts/sync-jobfound.js",
