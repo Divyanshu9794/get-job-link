@@ -86,6 +86,17 @@ async function fetchActiveLiveJobs() {
     }
     return { fetched: true, jobs };
   } catch (err) {
+    try {
+      if (fs.existsSync(SNAPSHOT_PATH)) {
+        const cached = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, "utf-8"));
+        if (Array.isArray(cached) && cached.length > 0) {
+          console.warn(`⚠️ Live Firestore job fetch skipped (${err.message}); falling back to cached snapshot.`);
+          return { fetched: true, jobs: cached.filter((j) => j.id && !isJobExpired(j)), fromSnapshot: true };
+        }
+      }
+    } catch {
+      // Ignore snapshot read error
+    }
     console.warn(`⚠️ Live Firestore job fetch skipped during sitemap build (${err.message}). Using verified static/guide/category URLs.`);
     return { fetched: false, jobs: [] };
   }
@@ -202,10 +213,13 @@ export async function generateSitemap() {
     }
   });
 
-  // Active Individual Job Detail Pages (only non-expired postings with substantial descriptions)
+  // Active Individual Job Detail Pages (only non-expired postings with >= 40 words matching JobDetailPage indexability)
   if (fetched && jobs.length > 0) {
     jobs
-      .filter((job) => String(job.jd || job.description || "").trim().length >= 160)
+      .filter((job) => {
+        const words = String(job.jd || job.description || "").trim().split(/\s+/).filter(Boolean).length;
+        return words >= 40;
+      })
       .slice(0, 200)
       .forEach((job) => {
         urls.push({

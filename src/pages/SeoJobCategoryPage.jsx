@@ -159,7 +159,6 @@ export default function SeoJobCategoryPage() {
     );
   }
 
-  const isEmptyAfterLoad = !loading && jobs.length === 0;
   const relatedCategories = (resolved.relatedSlugs || [])
     .map((s) => SEO_CATEGORIES[s])
     .filter(Boolean);
@@ -171,7 +170,6 @@ export default function SeoJobCategoryPage() {
         title={seoTitle}
         description={resolved.metaDescription}
         canonicalUrl={resolved.canonicalPath}
-        noIndex={isEmptyAfterLoad}
         jsonLd={seoJsonLd}
       />
 
