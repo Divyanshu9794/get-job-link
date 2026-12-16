@@ -69,6 +69,7 @@ import AdminHiringAnalytics from "../components/AdminHiringAnalytics";
 import AdminJobStagingHub from "../components/AdminJobStagingHub";
 import AdminPageUsageAnalytics from "../components/AdminPageUsageAnalytics";
 import { generateDigestEmailTemplate, filterJobsByTimeWindow } from "../utils/jobAlertEngine";
+import { clearSharedJobsCache } from "../utils/sharedJobsService";
 
 const PAGE_SIZE = 50;
 
@@ -747,6 +748,7 @@ export default function AdminPage() {
       const docRef = await addDoc(collection(db, "jobs"), newJobData);
 
       setJobs((prev) => [{ id: docRef.id, ...newJobData }, ...prev]);
+      clearSharedJobsCache();
       setIsAddModalOpen(false);
       setFormData(initialFormState);
       showToast("New job link published successfully!");
@@ -804,6 +806,7 @@ export default function AdminPage() {
       setJobs((prev) =>
         prev.map((j) => (j.id === editingJob.id ? { ...j, ...updatedData } : j))
       );
+      clearSharedJobsCache();
       setEditingJob(null);
       showToast("Job record updated successfully!");
     } catch (err) {
@@ -820,6 +823,7 @@ export default function AdminPage() {
     setSubmitting(true);
     try {
       await deleteDoc(doc(db, "jobs", deletingJob.id));
+      clearSharedJobsCache();
       setJobs((prev) => prev.filter((j) => j.id !== deletingJob.id));
       setSelectedIds((prev) => {
         const next = new Set(prev);
@@ -854,6 +858,7 @@ export default function AdminPage() {
       }
 
       setJobs((prev) => prev.filter((j) => !selectedIds.has(j.id)));
+      clearSharedJobsCache();
       showToast(`Successfully deleted ${selectedIds.size} jobs.`);
       setSelectedIds(new Set());
       setIsBulkDeleteModalOpen(false);

@@ -34,6 +34,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { isJobDuplicate } from "../utils/jobFetchEngine";
 import { normalizeJobfoundPayload } from "../utils/jobfoundClientHelper";
+import { clearSharedJobsCache } from "../utils/sharedJobsService";
 
 const CLOUD_FN_URL =
   import.meta.env?.VITE_JOBFOUND_FUNCTION_URL ||
@@ -276,7 +277,10 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
       setBackendMissingNotice(false);
       await loadSourceFromFirestore();
       if (onStagingUpdated) onStagingUpdated(newStagingItems);
-      if (published > 0 && onJobPublished) onJobPublished();
+      if (published > 0) {
+        clearSharedJobsCache();
+        if (onJobPublished) onJobPublished();
+      }
 
       return { totalFetched, newlyDiscovered, duplicatesSkipped, pendingApproval, published };
     },

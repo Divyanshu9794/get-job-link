@@ -27,6 +27,7 @@ import {
   clearStagedJobsPersistent,
 } from "../utils/jobFetchEngine";
 import { getCompanyInitials, getCompanyColor, formatDisplaySalary, validateJobRecord, sanitizeJobUrl } from "../utils/jobClassification";
+import { clearSharedJobsCache } from "../utils/sharedJobsService";
 import { useToast } from "../context/ToastContext";
 
 export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }) {
@@ -234,6 +235,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
       });
 
       showToast(`Approved & published "${job.title}" to live database!`);
+      clearSharedJobsCache();
       if (onJobPublished) onJobPublished({ id: docRef.id, ...newJobDoc });
     } catch (err) {
       console.error("Error publishing job:", err);
@@ -304,6 +306,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
       setSelectedStagingIds(new Set());
 
       showToast(`Bulk approved and published ${publishedCount} jobs to live site!`);
+      clearSharedJobsCache();
       if (onJobPublished) onJobPublished();
     } catch (err) {
       console.error("Bulk approve error:", err);

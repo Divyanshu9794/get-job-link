@@ -163,14 +163,22 @@ export async function fetchActiveJobsShared(limitCount = 350, forceRefresh = fal
 }
 
 /**
- * Clears the shared active jobs cache
+ * Clears the shared active jobs cache and listing Page-1 caches
  */
 export function clearSharedJobsCache() {
   inMemoryJobs = null;
   inMemoryTimestamp = 0;
   try {
     if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(CACHE_KEY);
-    if (typeof localStorage !== "undefined") localStorage.removeItem(CACHE_KEY);
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem(CACHE_KEY);
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("gjl_listing_p1_")) {
+          localStorage.removeItem(k);
+        }
+      }
+    }
   } catch {
     // ignore
   }

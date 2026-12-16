@@ -99,6 +99,8 @@ export default function JobListingPage() {
   // Cache stores arrays of processed jobs by page number: { 1: [jobs], 2: [jobs] }
   const [pageCache, setPageCache] = useState({});
   const cursorsRef = useRef({ 1: null }); // { pageNumber: lastDocSnapshot }
+  const fetchedPagesRef = useRef(new Set()); // Tracks pages genuinely verified fresh in this view
+  const [retryTick, setRetryTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [totalCount, setTotalCount] = useState(BASELINE_TOTALS[category]);
@@ -136,6 +138,7 @@ export default function JobListingPage() {
   useEffect(() => {
     setPageCache({});
     cursorsRef.current = { 1: null };
+    fetchedPagesRef.current.clear();
     setCurrentPage(1);
     setTotalCount(BASELINE_TOTALS[category] || 776);
   }, [category]);
@@ -158,6 +161,7 @@ export default function JobListingPage() {
     setCurrentPage(1);
     setPageCache({});
     cursorsRef.current = { 1: null };
+    fetchedPagesRef.current.clear();
   };
 
   const handleSearchChange = (term) => {
@@ -165,6 +169,7 @@ export default function JobListingPage() {
     setCurrentPage(1);
     setPageCache({});
     cursorsRef.current = { 1: null };
+    fetchedPagesRef.current.clear();
   };
 
   const handleClearFilters = () => {
@@ -180,6 +185,7 @@ export default function JobListingPage() {
     setCurrentPage(1);
     setPageCache({});
     cursorsRef.current = { 1: null };
+    fetchedPagesRef.current.clear();
   };
 
   // Helper filter matching
@@ -274,28 +280,37 @@ export default function JobListingPage() {
       currentPage === 1 &&
       !searchTerm.trim() &&
       !filters.experience &&
+      !filters.employmentType &&
+      !filters.country &&
       !filters.domain &&
       !filters.workMode &&
       !filters.postedDate;
-    const storageCacheKey = `gjl_listing_p1_${category}_v1`;
+    const storageCacheKey = `gjl_listing_p1_${category}_v2`;
+    const fetchKey = `${category}|${searchTerm}|${JSON.stringify(filters)}|${currentPage}`;
 
     async function loadPageJobs() {
-      // If page is already cached, no need to query Firestore
-      if (pageCache[currentPage]) {
+      // Skip only if this exact page+filter combination was already freshly resolved
+      if (fetchedPagesRef.current.has(fetchKey)) {
         setLoading(false);
         return;
       }
 
+      let usedCachedInitial = false;
       if (isUnfilteredPage1 && typeof localStorage !== "undefined") {
         try {
           const raw = localStorage.getItem(storageCacheKey);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed?.jobs) && parsed.jobs.length > 0 && Date.now() - (parsed.ts || 0) < 10 * 60 * 1000) {
+            if (Array.isArray(parsed?.jobs) && parsed.jobs.length > 0) {
               setPageCache((prev) => ({ ...prev, 1: parsed.jobs }));
               setHasMore(Boolean(parsed.hasMore));
               setLoading(false);
-              return;
+              usedCachedInitial = true;
+              // Skip network query only if refreshed within the last 60 seconds
+              if (Date.now() - (parsed.ts || 0) < 60 * 1000) {
+                fetchedPagesRef.current.add(fetchKey);
+                return;
+              }
             }
           }
         } catch {
@@ -303,7 +318,9 @@ export default function JobListingPage() {
         }
       }
 
-      setLoading(true);
+      if (!usedCachedInitial) {
+        setLoading(true);
+      }
       setError(null);
 
       try {
@@ -368,6 +385,7 @@ export default function JobListingPage() {
         collected.sort((a, b) => (getJobTimestamp(b) || 0) - (getJobTimestamp(a) || 0));
 
         if (isMounted) {
+          fetchedPagesRef.current.add(fetchKey);
           setPageCache((prev) => ({ ...prev, [currentPage]: collected }));
           const nextHasMore = !(hitEnd && collected.length < PAGE_SIZE);
           setHasMore(nextHasMore);
@@ -434,7 +452,7 @@ export default function JobListingPage() {
     return () => {
       isMounted = false;
     };
-  }, [currentPage, matchJob, pageCache, category, searchTerm, filters]);
+  }, [currentPage, matchJob, category, searchTerm, filters, retryTick]);
 
   // Real-time live synchronization for new job postings: updates feed automatically without page refresh
   useEffect(() => {
@@ -454,9 +472,27 @@ export default function JobListingPage() {
       (snapshot) => {
         if (!isMounted) return;
 
-        // Skip notifying on initial load, only handle live updates
+        // Skip toast notifications on initial load, but still merge any newer docs into Page 1
+        // so stale cached listings never hide today's newly published jobs
         if (isInitialSnapshot) {
           isInitialSnapshot = false;
+          const initialDocs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() })).filter(matchJob);
+          if (initialDocs.length > 0) {
+            setPageCache((prevCache) => {
+              const existing = prevCache[1] || [];
+              const mergedMap = new Map(existing.map((j) => [j.id, j]));
+              let changed = existing.length === 0;
+              initialDocs.forEach((docItem) => {
+                if (!mergedMap.has(docItem.id)) changed = true;
+                mergedMap.set(docItem.id, docItem);
+              });
+              if (!changed) return prevCache;
+              const sorted = Array.from(mergedMap.values())
+                .sort((a, b) => (getJobTimestamp(b) || 0) - (getJobTimestamp(a) || 0))
+                .slice(0, PAGE_SIZE);
+              return { ...prevCache, 1: sorted };
+            });
+          }
           return;
         }
 
@@ -1176,8 +1212,10 @@ export default function JobListingPage() {
             </div>
             <button
               onClick={() => {
+                fetchedPagesRef.current.clear();
                 setPageCache({});
                 setCurrentPage(1);
+                setRetryTick((t) => t + 1);
               }}
               className="px-3 py-1 bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-semibold rounded-lg text-xs hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors"
             >
