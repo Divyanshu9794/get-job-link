@@ -666,5 +666,18 @@ describe("Unsubscribe Token Security, Job Matching & Duplicate-Send Prevention",
     assert.equal(campaignRes.dryRun, true);
     assert.match(campaignUrl, /actions\/workflows\/weekly-job-digest\.yml\/dispatches$/);
     assert.deepEqual(campaignBody.inputs, { dry_run: true });
+
+    await assert.rejects(
+      () =>
+        dispatchDigestCampaignWorkflow({
+          token: "Bearer   pat_with_whitespace\n",
+          campaignType: "daily",
+          fetchImpl: async (_url, opts) => {
+            assert.equal(opts.headers.Authorization, "Bearer pat_with_whitespace");
+            throw new TypeError("Failed to fetch");
+          },
+        }),
+      /Browser blocked or could not reach api\.github\.com/
+    );
   });
 });

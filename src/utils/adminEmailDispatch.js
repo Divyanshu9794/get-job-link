@@ -24,22 +24,43 @@ async function triggerGitHubWorkflow({
   ref = "main",
   fetchImpl = globalThis.fetch,
 }) {
-  const cleanToken = String(token || "").trim();
+  const cleanToken = String(token || "")
+    .trim()
+    .replace(/^Bearer\s+/i, "")
+    .replace(/\s+/g, "");
   if (!cleanToken) {
     throw new Error("GitHub Actions token is required to trigger the workflow from this UI.");
   }
+  if (!/^[\x21-\x7E]+$/.test(cleanToken)) {
+    throw new Error("GitHub token contains invalid characters. Clear and re-paste your fine-grained PAT cleanly.");
+  }
 
   const endpoint = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/actions/workflows/${workflowFile}/dispatches`;
-  const response = await fetchImpl(endpoint, {
-    method: "POST",
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${cleanToken}`,
-      "Content-Type": "application/json",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-    body: JSON.stringify({ ref, inputs }),
-  });
+  const caller =
+    fetchImpl === globalThis.fetch && typeof globalThis.fetch === "function"
+      ? (...args) => globalThis.fetch(...args)
+      : fetchImpl;
+
+  let response;
+  try {
+    response = await caller(endpoint, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${cleanToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ref, inputs }),
+    });
+  } catch (networkErr) {
+    const rawMsg = networkErr?.message || "Failed to reach api.github.com";
+    throw new Error(
+      `Browser blocked or could not reach api.github.com (${rawMsg}). Disable Brave Shields/ad-blocker for getjoblink.in or click "Open on GitHub" to run the workflow directly.`,
+      { cause: networkErr }
+    );
+  }
 
   if (!response.ok) {
     const errText = await response.text().catch(() => "");

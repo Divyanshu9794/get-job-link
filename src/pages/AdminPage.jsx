@@ -494,7 +494,10 @@ export default function AdminPage() {
   };
 
   const handleSaveBroadcastRunnerToken = () => {
-    const clean = broadcastTokenInput.trim();
+    const clean = broadcastTokenInput
+      .trim()
+      .replace(/^Bearer\s+/i, "")
+      .replace(/\s+/g, "");
     if (!clean) return;
     try {
       localStorage.setItem(GITHUB_PAT_STORAGE_KEY, clean);
@@ -503,7 +506,19 @@ export default function AdminPage() {
     }
     setBroadcastTokenInput("");
     setHasRunnerToken(true);
+    setBroadcastFeedback(null);
     showToast("GitHub Runner Token saved locally in this browser.");
+  };
+
+  const handleClearBroadcastRunnerToken = () => {
+    try {
+      localStorage.removeItem(GITHUB_PAT_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setHasRunnerToken(false);
+    setBroadcastFeedback(null);
+    showToast("GitHub Runner Token cleared from this browser.");
   };
 
   const handleExecuteBrevoDigest = async ({ dryRun = false } = {}) => {
@@ -2499,15 +2514,26 @@ export default function AdminPage() {
                     Each subscriber receives only jobs matching their subscribed role, skills, location, and experience.
                   </span>
                 </div>
-                <span
-                  className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                    automationEnabledForDispatch
-                      ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
-                      : "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
-                  }`}
-                >
-                  {automationEnabledForDispatch ? "Automation Active" : "Paused (Will Enable on Send)"}
-                </span>
+                <div className="flex items-center space-x-2">
+                  {hasRunnerToken && (
+                    <button
+                      type="button"
+                      onClick={handleClearBroadcastRunnerToken}
+                      className="text-[10px] font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline"
+                    >
+                      Change Token
+                    </button>
+                  )}
+                  <span
+                    className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                      automationEnabledForDispatch
+                        ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
+                        : "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
+                    }`}
+                  >
+                    {automationEnabledForDispatch ? "Automation Active" : "Paused (Will Enable on Send)"}
+                  </span>
+                </div>
               </div>
 
               {!hasRunnerToken && (
@@ -2622,6 +2648,15 @@ export default function AdminPage() {
                           : "Enable & Send Real Emails via Brevo"}
                       </span>
                     </button>
+                    <a
+                      href={getDigestWorkflowUrl(dispatchSummary.type)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center space-x-1"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open on GitHub</span>
+                    </a>
                   </>
                 ) : (
                   <a
