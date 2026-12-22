@@ -28,13 +28,18 @@ jobs:
       - name: Poll newly published jobs for Instant alerts
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
           EMAIL_UNSUBSCRIBE_SECRET: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
           DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
         run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || [ -z "$BREVO_API_KEY" ]; then
-            echo "Required email runner secrets are not configured; skipping instant poll."
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "Missing Firebase service account secret (FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_JSON); skipping instant poll."
+            exit 0
+          fi
+          if [ -z "$BREVO_API_KEY" ]; then
+            echo "Missing BREVO_API_KEY secret; skipping instant poll."
             exit 0
           fi
           node scripts/run-email-digest.js --mode=instant-poll

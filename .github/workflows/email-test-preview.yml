@@ -44,10 +44,20 @@ jobs:
       - name: Execute email test or preview
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
           EMAIL_UNSUBSCRIBE_SECRET: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
           EMAIL_MODE: ${{ inputs.mode }}
           TEST_RECIPIENT_EMAIL: ${{ inputs.recipient_email }}
           CAMPAIGN_TYPE: ${{ inputs.campaign_type }}
-        run: node scripts/run-email-digest.js
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] && [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "ERROR: Missing Firebase service account secret. Add FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_JSON in GitHub Actions Secrets."
+            exit 1
+          fi
+          if [ "$EMAIL_MODE" != "preview" ] && [ -z "$BREVO_API_KEY" ]; then
+            echo "ERROR: Missing BREVO_API_KEY in GitHub Actions Secrets."
+            exit 1
+          fi
+          node scripts/run-email-digest.js

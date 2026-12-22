@@ -42,10 +42,23 @@ function parseArgs(argv = process.argv.slice(2)) {
   return args;
 }
 
+function parseServiceAccountValue(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("{")) {
+    return JSON.parse(trimmed);
+  }
+  const decoded = Buffer.from(trimmed, "base64").toString("utf8").trim();
+  if (decoded.startsWith("{")) {
+    return JSON.parse(decoded);
+  }
+  throw new Error("Service account environment variable is not valid JSON or base64-encoded JSON.");
+}
+
 function loadServiceAccount() {
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (rawJson) {
-    return JSON.parse(rawJson);
+  if (rawJson && String(rawJson).trim()) {
+    return parseServiceAccountValue(rawJson);
   }
   const candidatePaths = [
     path.join(ROOT_DIR, "service-account.json"),
@@ -62,11 +75,15 @@ function loadServiceAccount() {
 function initFirestore() {
   if (!admin.apps.length) {
     const sa = loadServiceAccount();
-    if (sa) {
-      admin.initializeApp({ credential: admin.credential.cert(sa) });
-    } else {
-      admin.initializeApp();
+    if (!sa) {
+      throw new Error(
+        "Missing Firebase service account credentials. Configure FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_JSON in GitHub Actions Secrets (or place service-account.json locally)."
+      );
     }
+    admin.initializeApp({
+      credential: admin.credential.cert(sa),
+      projectId: sa.project_id || process.env.GCLOUD_PROJECT || "get-job-link",
+    });
   }
   return admin.firestore();
 }
