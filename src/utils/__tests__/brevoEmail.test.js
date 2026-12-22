@@ -1,7 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { dispatchEmailTestWorkflow, isValidRecipientEmail } from "../adminEmailDispatch.js";
+import {
+  dispatchEmailTestWorkflow,
+  dispatchDigestCampaignWorkflow,
+  getDigestWorkflowUrl,
+  isValidRecipientEmail,
+} from "../adminEmailDispatch.js";
 
 const require = createRequire(import.meta.url);
 const {
@@ -639,5 +644,27 @@ describe("Unsubscribe Token Security, Job Matching & Duplicate-Send Prevention",
         }),
       /GitHub authentication failed \(403\)/
     );
+
+    // Digest campaign workflow dispatch (Daily & Weekly)
+    assert.match(getDigestWorkflowUrl("daily"), /daily-job-digest\.yml$/);
+    assert.match(getDigestWorkflowUrl("weekly"), /weekly-job-digest\.yml$/);
+
+    let campaignUrl = "";
+    let campaignBody = null;
+    const campaignRes = await dispatchDigestCampaignWorkflow({
+      token: "pat_campaign",
+      campaignType: "weekly",
+      dryRun: true,
+      fetchImpl: async (url, opts) => {
+        campaignUrl = url;
+        campaignBody = JSON.parse(opts.body);
+        return { ok: true, status: 204, text: async () => "" };
+      },
+    });
+    assert.equal(campaignRes.ok, true);
+    assert.equal(campaignRes.campaignType, "weekly");
+    assert.equal(campaignRes.dryRun, true);
+    assert.match(campaignUrl, /actions\/workflows\/weekly-job-digest\.yml\/dispatches$/);
+    assert.deepEqual(campaignBody.inputs, { dry_run: true });
   });
 });

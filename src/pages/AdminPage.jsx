@@ -7,6 +7,8 @@ import {
   updateDoc,
   deleteDoc,
   doc,
+  getDoc,
+  setDoc,
   writeBatch,
   query,
   orderBy,
@@ -46,6 +48,8 @@ import {
   Send,
   Copy,
   Check,
+  KeyRound,
+  Loader2,
 } from "lucide-react";
 import { db } from "../firebase";
 import { useAuth, ADMIN_EMAIL } from "../context/AuthContext";
@@ -65,6 +69,11 @@ import AdminGa4AnalyticsPanel from "../components/AdminGa4AnalyticsPanel";
 import AdminEmailAutomationPanel from "../components/AdminEmailAutomationPanel";
 import { generateDigestEmailTemplate, filterJobsByTimeWindow } from "../utils/jobAlertEngine";
 import { clearSharedJobsCache } from "../utils/sharedJobsService";
+import {
+  GITHUB_PAT_STORAGE_KEY,
+  dispatchDigestCampaignWorkflow,
+  getDigestWorkflowUrl,
+} from "../utils/adminEmailDispatch";
 
 const PAGE_SIZE = 50;
 
@@ -334,47 +343,75 @@ export default function AdminPage() {
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
   const [dispatchSummary, setDispatchSummary] = useState(null);
   const [copiedTemplate, setCopiedTemplate] = useState(false);
+  const [automationEnabledForDispatch, setAutomationEnabledForDispatch] = useState(false);
+  const [sendingRealBroadcast, setSendingRealBroadcast] = useState(false);
+  const [broadcastFeedback, setBroadcastFeedback] = useState(null);
+  const [broadcastTokenInput, setBroadcastTokenInput] = useState("");
+  const [hasRunnerToken, setHasRunnerToken] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(GITHUB_PAT_STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  });
 
   const handleSendReminderDigest = async (type = "daily") => {
     if (!currentUser) return;
     setDispatchingReminder(true);
+    setBroadcastFeedback(null);
     try {
-      // 1. Gather all active recipients (both newsletter_subscribers and logged-in users)
-      const recipientMap = new Map(); // email -> recipient
+      const unsubscribedEmails = new Set(
+        subscribersList
+          .filter((s) => s.active === false && s.email)
+          .map((s) => s.email.toLowerCase().trim())
+      );
 
-      // A: From newsletter_subscribers collection
+      // 1. Gather active recipients for the requested campaign frequency
+      const recipientMap = new Map();
+
       subscribersList.forEach((sub) => {
-        if (sub.active !== false && sub.email) {
+        if (sub.active !== false && sub.email && sub.suppressed !== true) {
           const email = sub.email.toLowerCase().trim();
-          if (type === "daily" || (sub.frequency || "weekly") === "weekly") {
+          const subFreq = (sub.frequency || "weekly").toLowerCase();
+          if (subFreq === type) {
             recipientMap.set(email, {
               email,
               name: sub.displayName || sub.name || email.split("@")[0],
-              frequency: sub.frequency || "daily",
+              frequency: subFreq,
               source: "newsletter_subscriber",
             });
           }
         }
       });
 
-      // B: From registered users who have dailyReminder !== false and emailNotifications !== false
-      registeredUsers.forEach((u) => {
-        if (u.email && u.emailNotifications !== false && u.dailyReminder !== false) {
-          const email = u.email.toLowerCase().trim();
-          if (!recipientMap.has(email)) {
-            recipientMap.set(email, {
-              email,
-              name: u.displayName || email.split("@")[0],
-              frequency: u.reminderFrequency || "daily",
-              source: "registered_user",
-            });
+      if (type === "daily") {
+        registeredUsers.forEach((u) => {
+          if (u.email && u.emailNotifications !== false && u.dailyReminder !== false) {
+            const email = u.email.toLowerCase().trim();
+            if (!unsubscribedEmails.has(email) && !recipientMap.has(email)) {
+              recipientMap.set(email, {
+                email,
+                name: u.displayName || email.split("@")[0],
+                frequency: "daily",
+                source: "registered_user",
+              });
+            }
           }
-        }
-      });
+        });
+      }
+
+      let isAutoEnabled = false;
+      try {
+        const autoSnap = await getDoc(doc(db, "email_settings", "automation"));
+        isAutoEnabled = autoSnap.exists() && autoSnap.data()?.enabled === true;
+      } catch {
+        // Non-blocking
+      }
+      setAutomationEnabledForDispatch(isAutoEnabled);
 
       const recipients = Array.from(recipientMap.values());
       if (recipients.length === 0) {
-        showToast("No active subscribers or logged-in users found for reminder dispatch.", "info");
+        showToast("No active subscribers or logged-in users found for this digest frequency.", "info");
         setDispatchingReminder(false);
         return;
       }
@@ -439,15 +476,91 @@ export default function AdminPage() {
         template,
         recipients,
       });
+      try {
+        setHasRunnerToken(Boolean(localStorage.getItem(GITHUB_PAT_STORAGE_KEY)));
+      } catch {
+        setHasRunnerToken(false);
+      }
       setDispatchModalOpen(true);
       showToast(
-        `Generated ${type === "daily" ? "Daily" : "Weekly"} update for ${recipients.length} active users!`
+        `Prepared ${type === "daily" ? "Daily" : "Weekly"} digest for ${recipients.length} eligible recipients. Confirm to send via Brevo.`
       );
     } catch (err) {
       console.error("Reminder dispatch error:", err);
       showToast("Error generating reminder: " + err.message, "error");
     } finally {
       setDispatchingReminder(false);
+    }
+  };
+
+  const handleSaveBroadcastRunnerToken = () => {
+    const clean = broadcastTokenInput.trim();
+    if (!clean) return;
+    try {
+      localStorage.setItem(GITHUB_PAT_STORAGE_KEY, clean);
+    } catch {
+      // Ignore storage quota errors
+    }
+    setBroadcastTokenInput("");
+    setHasRunnerToken(true);
+    showToast("GitHub Runner Token saved locally in this browser.");
+  };
+
+  const handleExecuteBrevoDigest = async ({ dryRun = false } = {}) => {
+    if (!dispatchSummary) return;
+    let token;
+    try {
+      token = localStorage.getItem(GITHUB_PAT_STORAGE_KEY) || "";
+    } catch {
+      token = "";
+    }
+    if (!token) {
+      showToast("Save your browser-only GitHub Actions token below first to dispatch emails.", "error");
+      return;
+    }
+
+    setSendingRealBroadcast(true);
+    setBroadcastFeedback(null);
+    try {
+      if (!dryRun && !automationEnabledForDispatch) {
+        await setDoc(
+          doc(db, "email_settings", "automation"),
+          {
+            enabled: true,
+            updatedBy: currentUser?.email || "admin",
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        setAutomationEnabledForDispatch(true);
+      }
+
+      const res = await dispatchDigestCampaignWorkflow({
+        token,
+        campaignType: dispatchSummary.type,
+        dryRun,
+      });
+      setBroadcastFeedback({
+        ok: true,
+        workflowUrl: res.workflowUrl,
+        message: dryRun
+          ? `Dry-run queued for ${dispatchSummary.type} digest. No emails will be sent; check GitHub Actions output.`
+          : `${dispatchSummary.type === "daily" ? "Daily" : "Weekly"} personalized Brevo digest queued! Subscribers will receive only jobs matching their preferences.`,
+      });
+      showToast(
+        dryRun
+          ? `Dry-run workflow started for ${dispatchSummary.type} digest.`
+          : `${dispatchSummary.type === "daily" ? "Daily" : "Weekly"} email campaign dispatched via Brevo!`
+      );
+    } catch (err) {
+      setBroadcastFeedback({
+        ok: false,
+        workflowUrl: getDigestWorkflowUrl(dispatchSummary.type),
+        message: err?.message || "Failed to dispatch digest workflow.",
+      });
+      showToast(err?.message || "Failed to trigger digest workflow.", "error");
+    } finally {
+      setSendingRealBroadcast(false);
     }
   };
 
@@ -2375,9 +2488,81 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Actions: Send / Copy */}
+            {/* Brevo Execution Controls & Token Setup */}
+            <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 space-y-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-bold text-slate-900 dark:text-white block">
+                    Real Brevo Delivery (Preference-Matched)
+                  </span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                    Each subscriber receives only jobs matching their subscribed role, skills, location, and experience.
+                  </span>
+                </div>
+                <span
+                  className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                    automationEnabledForDispatch
+                      ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
+                      : "bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
+                  }`}
+                >
+                  {automationEnabledForDispatch ? "Automation Active" : "Paused (Will Enable on Send)"}
+                </span>
+              </div>
+
+              {!hasRunnerToken && (
+                <div className="bg-white dark:bg-slate-900 border border-blue-200 dark:border-slate-700 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center space-x-1.5 font-bold text-slate-800 dark:text-slate-200">
+                    <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Connect Browser-Only GitHub Runner Token to Send Directly</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Paste a fine-grained GitHub PAT with <strong>Actions: Read &amp; write</strong> on{" "}
+                    <code>Divyanshu9794/get-job-link</code> (stored only in <code>localStorage</code>).
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="password"
+                      value={broadcastTokenInput}
+                      onChange={(e) => setBroadcastTokenInput(e.target.value)}
+                      placeholder="github_pat_..."
+                      className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-[11px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveBroadcastRunnerToken}
+                      className="px-3 py-1.5 bg-slate-900 dark:bg-blue-600 text-white font-bold rounded-lg hover:opacity-90"
+                    >
+                      Save Token
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {broadcastFeedback && (
+                <div
+                  className={`rounded-xl px-3 py-2 text-[11px] font-medium flex items-center justify-between gap-2 ${
+                    broadcastFeedback.ok
+                      ? "bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                      : "bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200"
+                  }`}
+                >
+                  <span>{broadcastFeedback.message}</span>
+                  <a
+                    href={broadcastFeedback.workflowUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 font-bold underline"
+                  >
+                    View Run
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Actions: Real Brevo Send / Dry Run / Copy */}
             <div className="pt-2 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 dark:border-slate-800">
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={async () => {
@@ -2389,7 +2574,7 @@ export default function AdminPage() {
                   className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors"
                 >
                   {copiedTemplate === "emails" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Copy BCC Emails</span>
+                  <span>Copy Emails</span>
                 </button>
 
                 <button
@@ -2403,31 +2588,59 @@ export default function AdminPage() {
                   className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors"
                 >
                   {copiedTemplate === "text" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Copy Email Text</span>
+                  <span>Copy Preview</span>
                 </button>
               </div>
 
-              <div className="flex items-center space-x-2">
-                <a
-                  href={`mailto:?bcc=${encodeURIComponent(
-                    dispatchSummary.recipients.map((r) => r.email).join(",")
-                  )}&subject=${encodeURIComponent(dispatchSummary.template.subject)}&body=${encodeURIComponent(
-                    dispatchSummary.template.text
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center space-x-1.5 shadow-xs"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Send via Email Client</span>
-                </a>
+              <div className="flex flex-wrap items-center gap-2">
+                {hasRunnerToken ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={sendingRealBroadcast}
+                      onClick={() => handleExecuteBrevoDigest({ dryRun: true })}
+                      className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-60 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-colors"
+                    >
+                      Dry Run
+                    </button>
+                    <button
+                      type="button"
+                      disabled={sendingRealBroadcast}
+                      onClick={() => handleExecuteBrevoDigest({ dryRun: false })}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition-colors flex items-center space-x-1.5 shadow-xs"
+                    >
+                      {sendingRealBroadcast ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {sendingRealBroadcast
+                          ? "Dispatching..."
+                          : automationEnabledForDispatch
+                          ? "Send Real Emails via Brevo"
+                          : "Enable & Send Real Emails via Brevo"}
+                      </span>
+                    </button>
+                  </>
+                ) : (
+                  <a
+                    href={getDigestWorkflowUrl(dispatchSummary.type)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center space-x-1.5 shadow-xs"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Run in GitHub Actions</span>
+                  </a>
+                )}
 
                 <button
                   type="button"
                   onClick={() => setDispatchModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-colors"
+                  className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-colors"
                 >
-                  Done
+                  Close
                 </button>
               </div>
             </div>
