@@ -95,6 +95,96 @@ function isJobEligibleForEmail(job, nowMs = Date.now()) {
   return Boolean(job.title && job.company);
 }
 
+function normalizeStringList(raw) {
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item || "").trim()).filter(Boolean);
+  }
+  if (typeof raw === "string") {
+    return raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+const GENERAL_SOFTWARE_TOKENS = [
+  "software",
+  "engineer",
+  "developer",
+  "sde",
+  "swe",
+  "backend",
+  "frontend",
+  "full stack",
+  "fullstack",
+  "devops",
+  "qa",
+  "test",
+  "android",
+  "ios",
+  "mobile",
+  "cloud",
+  "engineering",
+];
+
+const LOCATION_ALIASES = {
+  india: ["india", "bengaluru", "bangalore", "hyderabad", "pune", "mumbai", "delhi", "ncr", "gurugram", "gurgaon", "noida", "chennai", "kolkata"],
+  bengaluru: ["bengaluru", "bangalore"],
+  bangalore: ["bengaluru", "bangalore"],
+  "delhi ncr": ["delhi", "ncr", "gurugram", "gurgaon", "noida", "faridabad", "ghaziabad"],
+  delhi: ["delhi", "ncr", "new delhi"],
+};
+
+function matchesSingleLocation(prefLocRaw, job) {
+  const prefLoc = String(prefLocRaw || "").toLowerCase().trim();
+  if (!prefLoc || prefLoc === "any" || prefLoc === "all") return true;
+
+  const isRemote =
+    job.isRemote === true ||
+    /remote/i.test(String(job.location || "")) ||
+    /remote/i.test(String(job.workplaceType || ""));
+  if (prefLoc.includes("remote")) return isRemote;
+
+  const jobLoc = `${job.location || ""} ${job.country || ""}`.toLowerCase();
+  const aliases = LOCATION_ALIASES[prefLoc] || [prefLoc];
+  return aliases.some((alias) => jobLoc.includes(alias));
+}
+
+function matchesSingleRole(prefRoleRaw, haystack) {
+  const prefRole = String(prefRoleRaw || "").toLowerCase().trim();
+  if (!prefRole || prefRole.includes("all tech") || prefRole === "any" || prefRole === "all") {
+    return true;
+  }
+
+  if (
+    prefRole === "software engineer" ||
+    prefRole === "software developer" ||
+    prefRole === "sde" ||
+    prefRole === "swe"
+  ) {
+    return GENERAL_SOFTWARE_TOKENS.some((tok) => haystack.includes(tok));
+  }
+
+  const normalized = prefRole
+    .replace(/full[\s-]?stack/g, "fullstack")
+    .replace(/front[\s-]?end/g, "frontend")
+    .replace(/back[\s-]?end/g, "backend");
+  const extraTokens = [];
+  if (normalized.includes("fullstack")) extraTokens.push("full stack", "fullstack");
+  if (normalized.includes("frontend")) extraTokens.push("front-end", "frontend", "react", "ui");
+  if (normalized.includes("backend")) extraTokens.push("back-end", "backend", "api", "server");
+  if (normalized.includes("devops")) extraTokens.push("devops", "sre", "platform", "kubernetes", "aws");
+  if (normalized.includes("qa") || normalized.includes("test")) extraTokens.push("qa", "quality", "test", "automation", "sdet");
+
+  const baseTokens = normalized
+    .split(/[\s,/]+/)
+    .filter((w) => w.length > 2 && w !== "engineer" && w !== "developer");
+  const tokens = [...new Set([...baseTokens, ...extraTokens])];
+  if (tokens.length === 0) return true;
+  return tokens.some((tok) => haystack.includes(tok));
+}
+
 function normalizeExpBucket(raw = "") {
   const lower = String(raw || "").toLowerCase().trim();
   if (!lower || lower.includes("all")) return "";
@@ -105,6 +195,9 @@ function normalizeExpBucket(raw = "") {
   return lower;
 }
 
+/**
+ * Checks whether a single job matches a subscriber profile or Smart Alert configuration.
+ */
 function matchesSubscriberPreferences(subscriber = {}, job = {}) {
   if (!isJobEligibleForEmail(job)) return false;
 
@@ -113,7 +206,7 @@ function matchesSubscriberPreferences(subscriber = {}, job = {}) {
     /remote/i.test(String(job.location || "")) ||
     /remote/i.test(String(job.workplaceType || ""));
 
-  if (subscriber.includeRemote === false && isRemote && String(job.category || "").toLowerCase() === "remote") {
+  if (subscriber.includeRemote === false && isRemote) {
     return false;
   }
   if (subscriber.isRemoteOnly === true && !isRemote) {
@@ -127,19 +220,41 @@ function matchesSubscriberPreferences(subscriber = {}, job = {}) {
     if (prefCat !== "remote" && jobCat && jobCat !== prefCat) return false;
   }
 
-  const prefLoc = String(subscriber.locationPreference || subscriber.location || "").toLowerCase().trim();
-  if (prefLoc && prefLoc !== "any" && prefLoc !== "all") {
-    const jobLoc = `${job.location || ""} ${job.country || ""}`.toLowerCase();
-    if (!jobLoc.includes(prefLoc) && !(isRemote && prefLoc.includes("remote"))) {
-      return false;
-    }
+  const locations = [
+    ...normalizeStringList(subscriber.locationPreference),
+    ...normalizeStringList(subscriber.location),
+    ...normalizeStringList(subscriber.preferredLocations),
+  ].filter((loc) => {
+    const lower = loc.toLowerCase();
+    return lower && lower !== "any" && lower !== "all";
+  });
+
+  if (locations.length > 0 && !locations.some((loc) => matchesSingleLocation(loc, job))) {
+    return false;
   }
 
-  const prefRole = String(subscriber.rolePreference || subscriber.role || "").toLowerCase().trim();
-  if (prefRole && !prefRole.includes("all tech") && prefRole !== "any") {
-    const roleTokens = prefRole.split(/[\s,/]+/).filter((w) => w.length > 2 && w !== "engineer" && w !== "developer");
-    const haystack = `${job.title || ""} ${job.domain || ""} ${Array.isArray(job.requiredSkills) ? job.requiredSkills.join(" ") : job.skills || ""}`.toLowerCase();
-    if (roleTokens.length > 0 && !roleTokens.some((tok) => haystack.includes(tok))) {
+  const roles = [
+    ...normalizeStringList(subscriber.rolePreference),
+    ...normalizeStringList(subscriber.role),
+    ...normalizeStringList(subscriber.preferredRoles),
+  ].filter((r) => {
+    const lower = r.toLowerCase();
+    return lower && !lower.includes("all tech") && lower !== "any" && lower !== "all";
+  });
+
+  const skills = normalizeStringList(subscriber.skills);
+  const jobText = `${job.title || ""} ${job.domain || ""} ${job.category || ""} ${
+    Array.isArray(job.requiredSkills) ? job.requiredSkills.join(" ") : job.skills || ""
+  } ${job.description || ""}`.toLowerCase();
+  const roleHaystack = `${job.title || ""} ${job.domain || ""} ${
+    Array.isArray(job.requiredSkills) ? job.requiredSkills.join(" ") : job.skills || ""
+  }`.toLowerCase();
+
+  if (roles.length > 0 || skills.length > 0) {
+    const roleMatched = roles.length > 0 && roles.some((r) => matchesSingleRole(r, roleHaystack));
+    const skillMatched =
+      skills.length > 0 && skills.some((skill) => jobText.includes(skill.toLowerCase()));
+    if (!roleMatched && !skillMatched) {
       return false;
     }
   }
@@ -155,16 +270,61 @@ function matchesSubscriberPreferences(subscriber = {}, job = {}) {
   return true;
 }
 
+function buildPreferenceSummary(profiles = []) {
+  const parts = [];
+  const seen = new Set();
+  const pushUnique = (val) => {
+    const trimmed = String(val || "").trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    parts.push(trimmed);
+  };
+
+  for (const profile of profiles) {
+    if (!profile) continue;
+    if (profile.alertTitle) {
+      pushUnique(profile.alertTitle);
+    }
+    for (const r of [
+      ...normalizeStringList(profile.rolePreference),
+      ...normalizeStringList(profile.role),
+      ...normalizeStringList(profile.preferredRoles),
+    ]) {
+      pushUnique(r);
+    }
+    for (const s of normalizeStringList(profile.skills).slice(0, 3)) {
+      pushUnique(s);
+    }
+    for (const l of [
+      ...normalizeStringList(profile.locationPreference),
+      ...normalizeStringList(profile.location),
+      ...normalizeStringList(profile.preferredLocations),
+    ]) {
+      pushUnique(l);
+    }
+    if (profile.experienceLevel && !/all/i.test(profile.experienceLevel)) {
+      pushUnique(profile.experienceLevel);
+    }
+  }
+
+  return parts.slice(0, 4).join(" \u2022 ");
+}
+
 /**
- * Selects matching, deduplicated jobs for a subscriber within a lookback window.
+ * Selects matching, deduplicated jobs across one or more preference profiles within a lookback window.
  */
 function selectJobsForSubscriber(subscriber = {}, allJobs = [], { hours = 24, maxJobs = 8, nowMs = Date.now() } = {}) {
+  const profiles = Array.isArray(subscriber) ? subscriber : [subscriber];
   const cutoffMs = nowMs - hours * 60 * 60 * 1000;
   const eligible = allJobs
     .filter((job) => isJobEligibleForEmail(job, nowMs) && getJobTimestampMs(job) >= cutoffMs)
     .sort((a, b) => getJobTimestampMs(b) - getJobTimestampMs(a));
 
-  const matched = eligible.filter((job) => matchesSubscriberPreferences(subscriber, job));
+  const matched = eligible.filter((job) =>
+    profiles.some((profile) => matchesSubscriberPreferences(profile, job))
+  );
   const seenIds = new Set();
   const seenSignatures = new Set();
   const selected = [];
@@ -231,6 +391,7 @@ function renderJobDigestEmail({
   unsubscribeExp,
   unsubscribeJti,
   unsubscribeSecret,
+  preferenceSummary = "",
 } = {}) {
   const isDaily = campaignType === "daily";
   const isInstant = campaignType === "instant";
@@ -272,7 +433,11 @@ function renderJobDigestEmail({
     ? "Here are today's freshly verified technology openings with 100% direct company ATS links:"
     : "Here is your weekly digest of top verified engineering openings on GetJobLink:";
 
-  const textLines = [greeting, "", introText, ""];
+  const textLines = [greeting, "", introText];
+  if (preferenceSummary) {
+    textLines.push(`Matched for your subscription: ${preferenceSummary}`);
+  }
+  textLines.push("");
   jobs.forEach((job, idx) => {
     const detailUrl = withEmailUtm(`/job/${job.id}`);
     textLines.push(`${idx + 1}. ${job.title} at ${job.company}`);
@@ -332,7 +497,12 @@ function renderJobDigestEmail({
     <tr>
       <td style="padding:24px;">
         <p style="margin:0 0 10px 0;font-size:15px;font-weight:700;color:#0f172a;">${escapeHtml(greeting)}</p>
-        <p style="margin:0 0 18px 0;font-size:13px;line-height:1.55;color:#475569;">${escapeHtml(introText)}</p>
+        <p style="margin:0 0 ${preferenceSummary ? "10px" : "18px"} 0;font-size:13px;line-height:1.55;color:#475569;">${escapeHtml(introText)}</p>
+        ${
+          preferenceSummary
+            ? `<p style="margin:0 0 18px 0;padding:8px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12px;color:#1d4ed8;"><strong>Matched for your preferences:</strong> ${escapeHtml(preferenceSummary)}</p>`
+            : ""
+        }
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           ${cardsHtml}
         </table>
@@ -430,21 +600,117 @@ async function runScheduledDigestCampaign({
     return { skipped: true, reason: "daily_send_cap_reached", campaignType, sent: 0 };
   }
 
-  const [subsSnap, suppSnap, jobsSnap] = await Promise.all([
-    db.collection("newsletter_subscribers").where("active", "==", true).get(),
+  const [allSubsSnap, suppSnap, jobsSnap, usersSnap, alertsSnap] = await Promise.all([
+    db.collection("newsletter_subscribers").get(),
     db.collection("email_suppressions").get(),
     db.collection("jobs").orderBy("createdAt", "desc").limit(200).get(),
+    typeof db.collection === "function" ? db.collection("users").get().catch(() => ({ docs: [] })) : Promise.resolve({ docs: [] }),
+    typeof db.collectionGroup === "function" ? db.collectionGroup("alerts").get().catch(() => ({ docs: [] })) : Promise.resolve({ docs: [] }),
   ]);
 
-  const suppressedEmails = new Set(suppSnap.docs.map((d) => normalizeEmail(d.data()?.email || d.id)));
-  const allJobs = jobsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const suppressedEmails = new Set((suppSnap?.docs || []).map((d) => normalizeEmail(d.data()?.email || d.id)));
+  const allJobs = (jobsSnap?.docs || []).map((d) => ({ id: d.id, ...d.data() }));
   const periodKey = buildPeriodKey(campaignType, new Date(nowMs));
   const lookbackHours = campaignType === "weekly" ? 7 * 24 : 24;
 
-  const targetSubscribers = subsSnap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .filter((sub) => (sub.frequency || "weekly").toLowerCase() === campaignType)
-    .filter((sub) => canReceiveDigestEmail(sub, suppressedEmails).allowed);
+  const usersByUid = new Map();
+  const usersByEmail = new Map();
+  for (const uDoc of usersSnap?.docs || []) {
+    const uData = { uid: uDoc.id, ...uDoc.data() };
+    usersByUid.set(uDoc.id, uData);
+    const uEmail = normalizeEmail(uData.email || "");
+    if (uEmail) usersByEmail.set(uEmail, uData);
+  }
+
+  const unsubscribedEmails = new Set();
+  const subsByEmail = new Map();
+  for (const sDoc of allSubsSnap?.docs || []) {
+    const sub = { id: sDoc.id, ...sDoc.data() };
+    const email = normalizeEmail(sub.email || "");
+    if (!email) continue;
+    if (sub.active === false) {
+      unsubscribedEmails.add(email);
+      continue;
+    }
+    subsByEmail.set(email, sub);
+  }
+
+  const recipientMap = new Map();
+
+  for (const [email, sub] of subsByEmail.entries()) {
+    if ((sub.frequency || "weekly").toLowerCase() !== campaignType) continue;
+    const userDoc = (sub.uid && usersByUid.get(sub.uid)) || usersByEmail.get(email);
+    if (userDoc) {
+      if (userDoc.emailNotifications === false) continue;
+      if (campaignType === "daily" && userDoc.dailyReminder === false) continue;
+      if (campaignType === "weekly" && userDoc.weeklyReminder === false) continue;
+    }
+    if (!canReceiveDigestEmail(sub, suppressedEmails).allowed) continue;
+
+    const uPrefs = userDoc?.preferences || {};
+    const enrichedProfile = {
+      ...sub,
+      preferredRoles: sub.rolePreference ? undefined : uPrefs.preferredRoles,
+      skills: sub.skills || uPrefs.skills,
+      preferredLocations: sub.locationPreference ? undefined : uPrefs.preferredLocations,
+      experienceLevel: sub.experienceLevel || uPrefs.experienceLevel,
+      isRemoteOnly: sub.isRemoteOnly !== undefined ? sub.isRemoteOnly : uPrefs.workMode === "Remote",
+    };
+
+    recipientMap.set(email, {
+      email,
+      displayName: sub.displayName || sub.name || userDoc?.displayName || "",
+      profiles: [enrichedProfile],
+    });
+  }
+
+  for (const alertDoc of alertsSnap?.docs || []) {
+    const alert = alertDoc.data() || {};
+    if (alert.active === false || alert.paused === true) continue;
+    if (String(alert.frequency || "Daily").toLowerCase() !== campaignType) continue;
+
+    const uid = alertDoc.ref?.parent?.parent?.id;
+    const userDoc = uid ? usersByUid.get(uid) : null;
+    if (userDoc) {
+      if (userDoc.emailNotifications === false) continue;
+      if (campaignType === "daily" && userDoc.dailyReminder === false) continue;
+      if (campaignType === "weekly" && userDoc.weeklyReminder === false) continue;
+    }
+
+    const email = normalizeEmail(alert.email || userDoc?.email || "");
+    if (!email || unsubscribedEmails.has(email)) continue;
+
+    const existingSub = subsByEmail.get(email);
+    const eligibilityRecord = existingSub || { email, active: true, consentVerified: true };
+    if (!canReceiveDigestEmail(eligibilityRecord, suppressedEmails).allowed) continue;
+
+    const existingEntry = recipientMap.get(email);
+    const alertProfile = {
+      ...alert,
+      alertTitle: alert.title || "",
+    };
+    if (existingEntry) {
+      if (
+        existingEntry.profiles.length === 1 &&
+        existingEntry.profiles[0].source === "user_login" &&
+        !existingEntry.profiles[0].rolePreference &&
+        !(existingEntry.profiles[0].preferredRoles || []).length &&
+        !(existingEntry.profiles[0].skills || []).length
+      ) {
+        existingEntry.profiles = [alertProfile];
+      } else {
+        existingEntry.profiles.push(alertProfile);
+      }
+    } else {
+      recipientMap.set(email, {
+        email,
+        displayName: alert.displayName || userDoc?.displayName || "",
+        profiles: [alertProfile],
+      });
+    }
+  }
+
+  const targetSubscribers = Array.from(recipientMap.values());
 
   let sent = 0;
   let failed = 0;
@@ -463,7 +729,7 @@ async function runScheduledDigestCampaign({
         continue;
       }
 
-      const matchedJobs = selectJobsForSubscriber(sub, allJobs, {
+      const matchedJobs = selectJobsForSubscriber(sub.profiles, allJobs, {
         hours: lookbackHours,
         maxJobs: campaignType === "weekly" ? 8 : 6,
         nowMs,
@@ -474,6 +740,7 @@ async function runScheduledDigestCampaign({
         continue;
       }
 
+      const preferenceSummary = buildPreferenceSummary(sub.profiles);
       const exp = nowMs + UNSUBSCRIBE_TOKEN_TTL_MS;
       const jti = crypto.randomBytes(12).toString("hex");
       const token = createUnsubscribeToken(sub.email, unsubscribeSecret, { exp, jti });
@@ -481,11 +748,12 @@ async function runScheduledDigestCampaign({
         campaignType,
         jobs: matchedJobs,
         subscriberEmail: sub.email,
-        recipientName: sub.displayName || sub.name || "",
+        recipientName: sub.displayName || "",
         unsubscribeToken: token,
         unsubscribeExp: exp,
         unsubscribeJti: jti,
         unsubscribeSecret,
+        preferenceSummary,
       });
 
       if (dryRun) {
@@ -498,7 +766,7 @@ async function runScheduledDigestCampaign({
           apiKey,
           senderEmail,
           toEmail: sub.email,
-          toName: sub.displayName || sub.name || "",
+          toName: sub.displayName || "",
           subject: rendered.subject,
           htmlContent: rendered.htmlContent,
           textContent: rendered.textContent,
@@ -515,6 +783,7 @@ async function runScheduledDigestCampaign({
           messageId: res.messageId || null,
           status: "accepted_by_provider",
           jobIds: matchedJobs.map((j) => j.id),
+          preferenceSummary: preferenceSummary || "All verified tech jobs",
           createdAt: new Date(nowMs).toISOString(),
           monthKey: todayKey.slice(0, 7),
           dayKey: todayKey,
@@ -660,6 +929,7 @@ async function runInstantJobAlertForJob({
       continue;
     }
 
+    const preferenceSummary = buildPreferenceSummary([{ ...alert, alertTitle: alert.title || "" }]);
     const token = createUnsubscribeToken(recipientEmail, unsubscribeSecret);
     const rendered = renderJobDigestEmail({
       campaignType: "instant",
@@ -667,6 +937,7 @@ async function runInstantJobAlertForJob({
       subscriberEmail: recipientEmail,
       recipientName,
       unsubscribeToken: token,
+      preferenceSummary,
     });
 
     try {
@@ -811,6 +1082,7 @@ module.exports = {
   verifyUnsubscribeToken,
   isJobEligibleForEmail,
   matchesSubscriberPreferences,
+  buildPreferenceSummary,
   selectJobsForSubscriber,
   hasVerifiableConsent,
   canReceiveDigestEmail,

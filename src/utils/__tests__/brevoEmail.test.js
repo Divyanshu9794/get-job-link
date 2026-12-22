@@ -14,6 +14,8 @@ const {
   createUnsubscribeToken,
   verifyUnsubscribeToken,
   isJobEligibleForEmail,
+  matchesSubscriberPreferences,
+  buildPreferenceSummary,
   selectJobsForSubscriber,
   hasVerifiableConsent,
   canReceiveDigestEmail,
@@ -430,5 +432,161 @@ describe("Unsubscribe Token Security, Job Matching & Duplicate-Send Prevention",
     });
     assert.equal(dryRes.dryRun, true);
     assert.equal(dryRes.wouldSend, 1);
+  });
+
+  it("matches subscribers strictly by their subscribed preferences, roles, skills, and alert frequencies", async () => {
+    const now = Date.now();
+    const backendJob = {
+      id: "j_be",
+      title: "Backend Developer",
+      company: "Acme Cloud",
+      domain: "Engineering",
+      location: "Bengaluru",
+      country: "India",
+      experience: "1 - 3 Years",
+      skills: "Node.js, PostgreSQL, AWS",
+      url: "https://acme.example/be",
+      status: "active",
+      createdAt: new Date(now - 3600_000).toISOString(),
+    };
+    const dataJob = {
+      id: "j_da",
+      title: "Data Analyst",
+      company: "MetricsCo",
+      domain: "Data",
+      location: "Hyderabad",
+      country: "India",
+      experience: "Fresher (0 - 1 Years)",
+      skills: "SQL, Tableau, Python",
+      url: "https://metricsco.example/da",
+      status: "active",
+      createdAt: new Date(now - 3600_000).toISOString(),
+    };
+    const remoteJob = {
+      id: "j_rem",
+      title: "Frontend Engineer (Remote)",
+      company: "RemoteLabs",
+      domain: "Engineering",
+      location: "Remote",
+      isRemote: true,
+      experience: "Fresher (0 - 1 Years)",
+      skills: "React, TypeScript",
+      url: "https://remotelabs.example/fe",
+      status: "active",
+      createdAt: new Date(now - 3600_000).toISOString(),
+    };
+
+    // Broad "Software Engineer" modal preference matches general engineering roles without requiring literal "software"
+    assert.equal(
+      matchesSubscriberPreferences({ rolePreference: "Software Engineer", experienceLevel: "1 - 3 Years" }, backendJob),
+      true
+    );
+    assert.equal(
+      matchesSubscriberPreferences({ rolePreference: "Frontend Developer" }, dataJob),
+      false
+    );
+    // Opting out of remote excludes remote jobs
+    assert.equal(
+      matchesSubscriberPreferences({ rolePreference: "Frontend Developer", includeRemote: false }, remoteJob),
+      false
+    );
+    // Skills-based preference from Smart Alerts or Profile matches even when role string differs
+    assert.equal(
+      matchesSubscriberPreferences({ role: "SQL Specialist", skills: "SQL, Python", location: "India" }, dataJob),
+      true
+    );
+    assert.ok(
+      buildPreferenceSummary([
+        { rolePreference: "Backend Developer", locationPreference: "Bengaluru", experienceLevel: "1 - 3 Years" },
+      ]).includes("Backend Developer")
+    );
+
+    const db = createMockFirestore({
+      email_settings: { automation: { enabled: true, dailyLimit: 280 } },
+      newsletter_subscribers: {
+        be_example_com: {
+          email: "be@example.com",
+          active: true,
+          frequency: "daily",
+          rolePreference: "Backend Developer",
+          experienceLevel: "1 - 3 Years",
+          consentVerified: true,
+        },
+        muted_example_com: {
+          email: "muted@example.com",
+          uid: "u_muted",
+          active: true,
+          frequency: "daily",
+          consentVerified: true,
+        },
+        weekly_example_com: {
+          email: "weekly@example.com",
+          active: true,
+          frequency: "weekly",
+          rolePreference: "Data Analyst",
+          consentVerified: true,
+        },
+      },
+      users: {
+        u_muted: { email: "muted@example.com", emailNotifications: true, dailyReminder: false },
+        u_alert: { email: "alertonly@example.com", displayName: "Asha", emailNotifications: true },
+      },
+      jobs: {
+        j_be: backendJob,
+        j_da: dataJob,
+        j_rem: remoteJob,
+      },
+    });
+
+    // Attach collectionGroup("alerts") mock containing a Daily Smart Alert for alertonly@example.com
+    db.collectionGroup = (name) => ({
+      async get() {
+        if (name !== "alerts") return { docs: [] };
+        return {
+          docs: [
+            {
+              id: "alert_1",
+              ref: { parent: { parent: { id: "u_alert" } } },
+              data: () => ({
+                title: "React Remote Alerts",
+                role: "Frontend Developer",
+                skills: "React, TypeScript",
+                isRemoteOnly: true,
+                frequency: "Daily",
+                active: true,
+              }),
+            },
+          ],
+        };
+      },
+    });
+
+    const deliveries = [];
+    const fakeFetch = async (url, opts) => {
+      if (url.endsWith("/account")) {
+        return { ok: true, status: 200, json: async () => ({ email: "jobs@getjoblink.in", plan: [{ type: "free", creditsType: "sendLimit", credits: 300 }] }) };
+      }
+      const payload = JSON.parse(opts.body);
+      deliveries.push(payload);
+      return { ok: true, status: 201, text: async () => JSON.stringify({ messageId: `<m_${deliveries.length}>` }) };
+    };
+
+    const res = await runScheduledDigestCampaign({
+      db,
+      campaignType: "daily",
+      apiKey: "unit_key",
+      senderEmail: "jobs@getjoblink.in",
+      fetchImpl: fakeFetch,
+      nowMs: now,
+    });
+
+    assert.equal(res.sent, 2); // be@example.com + alertonly@example.com (muted skipped, weekly skipped)
+    const beDelivery = deliveries.find((d) => d.to[0].email === "be@example.com");
+    const alertDelivery = deliveries.find((d) => d.to[0].email === "alertonly@example.com");
+    assert.ok(beDelivery.htmlContent.includes("Backend Developer"));
+    assert.equal(beDelivery.htmlContent.includes("Data Analyst"), false);
+    assert.ok(beDelivery.htmlContent.includes("Matched for your preferences:"));
+    assert.ok(alertDelivery.htmlContent.includes("Frontend Engineer (Remote)"));
+    assert.equal(alertDelivery.htmlContent.includes("Backend Developer"), false);
   });
 });
