@@ -7,6 +7,7 @@ import {
   setAnalyticsAdminMode,
   syncRouteAnalyticsContext,
   trackEmailLandingIfPresent,
+  trackShareLinkVisitIfPresent,
 } from "../utils/gaAnalytics";
 
 export default function PageUsageTracker() {
@@ -16,6 +17,7 @@ export default function PageUsageTracker() {
   useEffect(() => {
     captureAttributionFromUrl(location.search);
     trackEmailLandingIfPresent(location.search, location.pathname);
+    trackShareLinkVisitIfPresent(location.search, location.pathname);
   }, [location.search, location.pathname]);
 
   useLayoutEffect(() => {
@@ -27,6 +29,7 @@ export default function PageUsageTracker() {
     const handleConsentUpdate = () => {
       syncRouteAnalyticsContext(location.pathname);
       trackEmailLandingIfPresent(location.search, location.pathname);
+      trackShareLinkVisitIfPresent(location.search, location.pathname);
     };
     window.addEventListener("gjl_consent_updated", handleConsentUpdate);
     return () => window.removeEventListener("gjl_consent_updated", handleConsentUpdate);

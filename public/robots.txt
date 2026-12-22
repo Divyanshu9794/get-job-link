@@ -25,6 +25,7 @@ Allow: /companies/
 Allow: /opportunity-map
 Allow: /opportunity-forecast
 Allow: /hiring-leaderboard
+Allow: /daily-jobs
 Allow: /job-drops
 Allow: /collections
 Allow: /resume

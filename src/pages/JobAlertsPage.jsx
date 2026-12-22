@@ -23,7 +23,11 @@ import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import SEO from "../components/SEO";
-import { trackCreateJobAlert } from "../utils/gaAnalytics";
+import { loadCompanyWatchlist } from "../services/watchlistService";
+import {
+  trackCreateJobAlert,
+  trackJobAlertStatusChange,
+} from "../utils/gaAnalytics";
 
 export default function JobAlertsPage() {
   const { currentUser } = useAuth();
@@ -41,11 +45,22 @@ export default function JobAlertsPage() {
     skills: "React, JavaScript, TypeScript",
     location: "Bengaluru",
     experienceLevel: "Fresher (0 - 1 Years)",
+    followedCompanies: "",
     isRemoteOnly: false,
     frequency: "Daily",
+    consentVerified: true,
     active: true,
   });
+  const [watchlistCompanyNames, setWatchlistCompanyNames] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    loadCompanyWatchlist(currentUser?.uid)
+      .then((res) => {
+        setWatchlistCompanyNames((res.companies || []).map((c) => c.companyName).filter(Boolean));
+      })
+      .catch(() => {});
+  }, [currentUser?.uid]);
 
   // Load alerts from Firestore or LocalStorage
   useEffect(() => {
@@ -124,8 +139,15 @@ export default function JobAlertsPage() {
 
     setSubmitting(true);
     const alertId = editingAlert?.id || `alert_${Date.now()}`;
+    const followedCompaniesList = String(formData.followedCompanies || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     const payload = {
       ...formData,
+      followedCompanies: followedCompaniesList,
+      consentVerified: Boolean(formData.consentVerified),
+      consentAt: new Date().toISOString(),
       id: alertId,
       title: formData.title || `${formData.role} in ${formData.location || "Any"}`,
       updatedAt: new Date().toISOString(),
@@ -159,6 +181,7 @@ export default function JobAlertsPage() {
     setSubmitting(false);
     if (!editingAlert) {
       trackCreateJobAlert(formData.role || formData.title, formData.frequency);
+      trackJobAlertStatusChange(true, formData.frequency, formData.role || formData.title);
     }
     showToast(editingAlert ? "Job alert updated!" : "New job alert created!");
     setModalOpen(false);
@@ -182,6 +205,7 @@ export default function JobAlertsPage() {
     });
 
     showToast(updated.active ? "Alert resumed." : "Alert paused.");
+    trackJobAlertStatusChange(updated.active, updated.frequency, updated.role || updated.title);
 
     if (currentUser) {
       try {
@@ -227,8 +251,10 @@ export default function JobAlertsPage() {
       skills: "React, Node.js, Python",
       location: "Bengaluru",
       experienceLevel: "Fresher (0 - 1 Years)",
+      followedCompanies: watchlistCompanyNames.join(", "),
       isRemoteOnly: false,
       frequency: "Daily",
+      consentVerified: true,
       active: true,
     });
     setModalOpen(true);
@@ -242,8 +268,12 @@ export default function JobAlertsPage() {
       skills: al.skills || "",
       location: al.location || "",
       experienceLevel: al.experienceLevel || "Fresher (0 - 1 Years)",
+      followedCompanies: Array.isArray(al.followedCompanies)
+        ? al.followedCompanies.join(", ")
+        : al.followedCompanies || "",
       isRemoteOnly: al.isRemoteOnly || false,
       frequency: al.frequency || "Daily",
+      consentVerified: al.consentVerified !== false,
       active: al.active !== false,
     });
     setModalOpen(true);
@@ -385,6 +415,11 @@ export default function JobAlertsPage() {
                     🎓 {al.experienceLevel}
                   </span>
                 )}
+                {Array.isArray(al.followedCompanies) && al.followedCompanies.length > 0 && (
+                  <span className="px-2.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-semibold border border-rose-200 dark:border-rose-800">
+                    Companies: {al.followedCompanies.join(", ")}
+                  </span>
+                )}
               </div>
 
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-400">
@@ -469,6 +504,19 @@ export default function JobAlertsPage() {
                 />
               </div>
 
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Followed Companies (optional, comma-separated)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Google, Microsoft, Amazon, Adobe, Atlassian"
+                  value={formData.followedCompanies}
+                  onChange={(e) => setFormData({ ...formData, followedCompanies: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Experience</label>
@@ -507,6 +555,20 @@ export default function JobAlertsPage() {
                 />
                 <label htmlFor="remote-only-alert" className="font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
                   Only notify for 100% Remote positions
+                </label>
+              </div>
+
+              <div className="flex items-start space-x-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="consent-alert-email"
+                  required
+                  checked={formData.consentVerified}
+                  onChange={(e) => setFormData({ ...formData, consentVerified: e.target.checked })}
+                  className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 mt-0.5 cursor-pointer"
+                />
+                <label htmlFor="consent-alert-email" className="text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer leading-relaxed">
+                  I explicitly consent to receive verified job alerts matching these criteria (1-click unsubscribe anytime).
                 </label>
               </div>
 

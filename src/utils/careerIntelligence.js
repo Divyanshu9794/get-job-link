@@ -249,48 +249,136 @@ export const CURATED_COLLECTION_TEMPLATES = [
   },
 ];
 
+function isVerifiedActiveJob(job) {
+  if (!job || !job.id) return false;
+  const status = String(job.status || "active").toLowerCase();
+  if (["expired", "closed", "pending_approval", "rejected", "stale_review", "draft"].includes(status)) {
+    return false;
+  }
+  if (job.isExpired === true) return false;
+  if (job.expiresAt || job.validThrough) {
+    const expMs = new Date(job.expiresAt || job.validThrough).getTime();
+    if (!Number.isNaN(expMs) && expMs < Date.now()) return false;
+  }
+  return Boolean(job.title && job.company);
+}
+
+function isFresherOpening(job) {
+  const exp = String(job.experience || "").toLowerCase();
+  const title = String(job.title || "").toLowerCase();
+  return (
+    exp.includes("fresher") ||
+    exp.includes("0 - 1") ||
+    exp.includes("0-1") ||
+    exp === "0" ||
+    exp.includes("intern") ||
+    title.includes("intern") ||
+    title.includes("fresher") ||
+    title.includes("trainee")
+  );
+}
+
+function isExperiencedOpening(job) {
+  if (isFresherOpening(job)) return false;
+  const exp = String(job.experience || "").toLowerCase();
+  const match = exp.match(/(\d+)/);
+  if (match && Number(match[1]) >= 1) return true;
+  return exp.includes("senior") || exp.includes("lead") || exp.includes("mid") || exp.includes("year");
+}
+
+function getClosingTimestampMs(job) {
+  const raw = job?.expiresAt || job?.validThrough;
+  if (!raw) return null;
+  const ms = new Date(raw).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}
+
 /**
- * Computes Daily Job Drop metadata from jobs collection.
+ * Computes Daily Job Drop metadata from approved, active, deduplicated job records.
+ * Never fabricates deadlines or closing windows.
  */
-export function computeDailyJobDrop(jobs = []) {
-  const now = new Date();
+export function computeDailyJobDrop(jobs = [], nowMs = Date.now()) {
+  const now = new Date(nowMs);
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const past24Hours = now.getTime() - 24 * 60 * 60 * 1000;
+  const past24Hours = nowMs - 24 * 60 * 60 * 1000;
+  const next7Days = nowMs + 7 * 24 * 60 * 60 * 1000;
 
-  // Filter jobs added in the current drop window
-  const dropJobs = jobs.filter((j) => {
+  const seenIds = new Set();
+  const seenSignatures = new Set();
+  const activeUniqueJobs = [];
+
+  for (const j of jobs || []) {
+    if (!isVerifiedActiveJob(j)) continue;
+    const sig = `${String(j.company || "").toLowerCase().trim()}|${String(j.title || "").toLowerCase().trim()}`;
+    if (seenIds.has(j.id) || seenSignatures.has(sig)) continue;
+    seenIds.add(j.id);
+    seenSignatures.add(sig);
+    activeUniqueJobs.push(j);
+  }
+
+  activeUniqueJobs.sort((a, b) => (getJobTimestamp(b) || 0) - (getJobTimestamp(a) || 0));
+
+  const last24hJobs = activeUniqueJobs.filter((j) => {
     const ts = getJobTimestamp(j) || 0;
-    return j.date === todayStr || ts >= startOfToday || ts >= past24Hours;
+    return ts >= past24Hours;
   });
 
-  const targetList = dropJobs.length >= 10 ? dropJobs : jobs.slice(0, 24);
+  // Preserve recent drop items for backwards-compatibility when < 10 jobs in exact 24h
+  const targetList = last24hJobs.length >= 10 ? last24hJobs : activeUniqueJobs.slice(0, 40);
 
-  const fresherJobs = targetList.filter((j) => {
-    const exp = String(j.experience || "").toLowerCase();
-    return exp.includes("fresher") || exp.includes("0") || exp.includes("intern");
-  });
-
+  const fresherJobs = targetList.filter((j) => isFresherOpening(j));
+  const experiencedJobs = targetList.filter((j) => isExperiencedOpening(j));
   const remoteJobs = targetList.filter((j) => isRemoteJob(j));
 
-  // Companies hiring in this drop
+  // Closing soon: strictly jobs with an explicit verified deadline within the next 7 days
+  const closingSoonJobs = activeUniqueJobs
+    .filter((j) => {
+      const expMs = getClosingTimestampMs(j);
+      return expMs !== null && expMs >= nowMs && expMs <= next7Days;
+    })
+    .sort((a, b) => (getClosingTimestampMs(a) || 0) - (getClosingTimestampMs(b) || 0));
+
+  // Companies hiring in active drop & companies with multiple verified openings (>= 2)
   const companyCounts = {};
-  targetList.forEach((j) => {
-    const c = j.company || "Verified Tech Co";
+  activeUniqueJobs.forEach((j) => {
+    const c = j.company.trim();
     companyCounts[c] = (companyCounts[c] || 0) + 1;
   });
 
-  const topHiringCompanies = Object.entries(companyCounts)
+  const multiOpeningCompanyNames = new Set(
+    Object.entries(companyCounts)
+      .filter(([, count]) => count >= 2)
+      .map(([name]) => name)
+  );
+
+  const multiOpeningJobs = targetList.filter((j) => multiOpeningCompanyNames.has(j.company.trim()));
+
+  const dropCompanyCounts = {};
+  targetList.forEach((j) => {
+    const c = j.company?.trim() || "Verified Tech Co";
+    dropCompanyCounts[c] = (dropCompanyCounts[c] || 0) + 1;
+  });
+
+  const topHiringCompanies = Object.entries(dropCompanyCounts)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
+    .slice(0, 10)
     .map(([name, count]) => ({ name, count }));
 
   return {
     dropDate: todayStr,
     totalDropCount: targetList.length,
+    last24hCount: last24hJobs.length,
     jobs: targetList,
+    last24hJobs,
     fresherJobs,
+    experiencedJobs,
     remoteJobs,
+    multiOpeningJobs,
+    multiOpeningCompanies: Object.entries(companyCounts)
+      .filter(([, count]) => count >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({ name, count })),
+    closingSoonJobs,
     topHiringCompanies,
   };
 }

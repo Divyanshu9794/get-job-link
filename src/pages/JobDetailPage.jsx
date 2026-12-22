@@ -25,6 +25,8 @@ import {
   Flag,
   Send,
   X,
+  PlusCircle,
+  MessageSquare,
 } from "lucide-react";
 import { doc, getDoc, getDocs, collection, query, orderBy, limit, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
@@ -48,6 +50,12 @@ import { extractPdfText } from "../utils/pdfExtractor";
 import { useToast } from "../context/ToastContext";
 import SEO from "../components/SEO";
 import ShareJobModal from "../components/ShareJobModal";
+import JobFitReportCard from "../components/CareerCompanion/JobFitReportCard";
+import InterviewPrepSection from "../components/CareerCompanion/InterviewPrepSection";
+import {
+  addJobToApplicationTracker,
+  saveJobFitAnalysisRecord,
+} from "../services/careerCompanionService";
 import { calculateJobMatch } from "../utils/jobMatchEngine";
 import { extractSkillsFromText } from "../utils/jobFetchEngine";
 import {
@@ -57,6 +65,8 @@ import {
   trackAtsCheckerUsage,
   trackReturnToJob,
   trackResumeUpload,
+  trackInterviewPrepOpened,
+  trackJobAddedToTracker,
 } from "../utils/gaAnalytics";
 import { isJobExpired, buildJobPostingJsonLd, buildBreadcrumbJsonLd } from "../utils/seoHelpers";
 import { fetchStaticJobsSnapshot, getCachedActiveJobsSync } from "../utils/sharedJobsService";
@@ -71,6 +81,8 @@ export default function JobDetailPage() {
     isJobSaved,
     toggleSaveJob,
     saveAtsEvaluation,
+    saveUserResume,
+    loginWithGoogle,
   } = useAuth();
 
   const [job, setJob] = useState(null);
@@ -84,6 +96,10 @@ export default function JobDetailPage() {
   const [extractingPdf, setExtractingPdf] = useState(false);
   const [usingDefaultResume, setUsingDefaultResume] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [showJobFitPanel, setShowJobFitPanel] = useState(false);
+  const [showInterviewPrep, setShowInterviewPrep] = useState(false);
+  const [addingToTracker, setAddingToTracker] = useState(false);
+  const [addedToTracker, setAddedToTracker] = useState(false);
 
   // Reporting modal state
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -248,6 +264,51 @@ export default function JobDetailPage() {
     const el = document.getElementById("ats-section");
     if (el) {
       el.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const handleOpenJobFit = () => {
+    setShowJobFitPanel(true);
+    setTimeout(() => {
+      const el = document.getElementById("jobfit-section");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    }, 80);
+  };
+
+  const handleOpenInterviewPrep = () => {
+    setShowInterviewPrep((prev) => {
+      const next = !prev;
+      if (next && job) {
+        trackInterviewPrepOpened(job);
+      }
+      return next;
+    });
+    setTimeout(() => {
+      const el = document.getElementById("interview-prep-section");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    }, 80);
+  };
+
+  const handleAddToTracker = async () => {
+    if (!job) return;
+    if (!currentUser) {
+      showToast("Please sign in to add jobs to your Application Tracker.", "info");
+      return;
+    }
+    setAddingToTracker(true);
+    try {
+      const res = await addJobToApplicationTracker(currentUser.uid, { job, status: "Saved" });
+      setAddedToTracker(true);
+      if (res.duplicate) {
+        showToast("This job is already in your Application Tracker.", "info");
+      } else {
+        trackJobAddedToTracker(job, "Saved");
+        showToast(`Added "${job.title}" to your Career Companion Application Tracker!`);
+      }
+    } catch (err) {
+      showToast(err?.message || "Could not add job to Application Tracker.", "error");
+    } finally {
+      setAddingToTracker(false);
     }
   };
 
@@ -611,6 +672,30 @@ export default function JobDetailPage() {
               <Flag className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              onClick={handleAddToTracker}
+              disabled={addingToTracker}
+              className={`inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl border transition-colors shadow-2xs ${
+                addedToTracker
+                  ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
+                  : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+              title="Add this job to your Career Companion Application Tracker"
+            >
+              <PlusCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>{addedToTracker ? "In Tracker" : addingToTracker ? "Adding..." : "Add to Tracker"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenJobFit}
+              className="inline-flex items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs transition-all"
+              title="Run JobFit analysis comparing your resume against this job description"
+            >
+              <Target className="w-4 h-4" />
+              <span>Check My Fit</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 scrollToAts();
                 if (resumeText.trim()) {
@@ -747,6 +832,60 @@ export default function JobDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Interactive JobFit Section (Career Companion) */}
+      {showJobFitPanel && (
+        <section id="jobfit-section" className="mb-6 scroll-mt-20">
+          <JobFitReportCard
+            job={job}
+            currentUser={currentUser}
+            userProfile={userProfile}
+            onLogin={loginWithGoogle}
+            onSaveResume={saveUserResume}
+            onSaveAnalysis={async (analysis) => {
+              if (!currentUser) return;
+              await saveJobFitAnalysisRecord(currentUser.uid, analysis);
+              showToast("JobFit report saved to Career Companion!");
+            }}
+            onOpenRoadmap={() => navigate(`/career-companion?tab=roadmap&jobId=${job.id}`)}
+            onOpenInterviewPrep={() => handleOpenInterviewPrep()}
+            onAddToTracker={() => handleAddToTracker()}
+            source="job_detail"
+          />
+        </section>
+      )}
+
+      {/* Interactive Interview Preparation Kit */}
+      {showInterviewPrep && (
+        <section id="interview-prep-section" className="mb-6 scroll-mt-20">
+          <InterviewPrepSection selectedJob={job} />
+        </section>
+      )}
+
+      {/* Quick Interview Prep & Career Companion Strip */}
+      <div className="mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
+        <div className="flex items-center space-x-2.5">
+          <MessageSquare className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <span className="text-slate-700 dark:text-slate-300 font-medium">
+            Preparing for <strong className="text-slate-900 dark:text-white">{job.title}</strong>? Generate role-specific technical &amp; HR prep questions or open your full workspace.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenInterviewPrep}
+            className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold"
+          >
+            {showInterviewPrep ? "Hide Interview Prep" : "Open Interview Prep Kit"}
+          </button>
+          <Link
+            to={`/career-companion?tab=overview&jobId=${job.id}`}
+            className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold"
+          >
+            Career Companion →
+          </Link>
+        </div>
+      </div>
 
       {/* ROLE-SPECIFIC ATS & RESUME TIPS SECTION */}
       <section

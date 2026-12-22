@@ -80,6 +80,24 @@ service cloud.firestore {
       match /missions/{missionId} {
         allow read, write: if isOwner(userId) || isAdmin();
       }
+
+      // Career Companion: Saved JobFit Analyses
+      match /jobFitAnalyses/{analysisId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      // Career Companion: Skill Gap Learning Roadmap Progress
+      match /skillRoadmaps/{skillId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      // Career Companion: Candidate Application Tracker
+      match /applicationTracker/{appId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId)
+          && (!("userId" in request.resource.data) || request.resource.data.userId == request.auth.uid);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
     }
 
     // 3. Public Professional Passports (Index Collection for quick vanity URL lookup)

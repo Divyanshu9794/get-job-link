@@ -12,8 +12,16 @@ import {
   ArrowLeft,
   ExternalLink,
   ChevronRight,
+  Heart,
 } from "lucide-react";
 import { db } from "../firebase";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import {
+  followCompanyInWatchlist,
+  loadCompanyWatchlist,
+  unfollowCompanyInWatchlist,
+} from "../services/watchlistService";
 import {
   normalizeCompanyName,
   createCompanySlug,
@@ -27,15 +35,19 @@ import {
   formatDisplaySalary,
 } from "../utils/jobClassification";
 import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
-import { trackApplyClick } from "../utils/gaAnalytics";
+import { trackApplyClick, trackCompanyWatchlistToggle } from "../utils/gaAnalytics";
 import SEO from "../components/SEO";
 
 export default function CompanyIntelligencePage() {
   const { companySlug } = useParams();
+  const { currentUser } = useAuth();
+  const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [company, setCompany] = useState(null);
   const [companyJobs, setCompanyJobs] = useState([]);
   const [error, setError] = useState(null);
+  const [watchlistCompanies, setWatchlistCompanies] = useState([]);
+  const [togglingFollow, setTogglingFollow] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -172,6 +184,51 @@ export default function CompanyIntelligencePage() {
   const color = getCompanyColor(companyName);
   const initials = getCompanyInitials(companyName);
 
+  useEffect(() => {
+    let mounted = true;
+    loadCompanyWatchlist(currentUser?.uid)
+      .then((res) => {
+        if (mounted) setWatchlistCompanies(res.companies || []);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [currentUser?.uid]);
+
+  const isFollowed = watchlistCompanies.some(
+    (c) => (c.companySlug || createCompanySlug(normalizeCompanyName(c.companyName || ""))) === companySlug
+  );
+
+  const handleToggleWatchlist = async () => {
+    setTogglingFollow(true);
+    try {
+      if (isFollowed) {
+        await unfollowCompanyInWatchlist(currentUser?.uid, companyName);
+        setWatchlistCompanies((prev) =>
+          prev.filter(
+            (c) =>
+              (c.companySlug || createCompanySlug(normalizeCompanyName(c.companyName || ""))) !==
+              companySlug
+          )
+        );
+        trackCompanyWatchlistToggle(companyName, false, "company_profile");
+        showToast(`Removed ${companyName} from your Watchlist.`, "info");
+      } else {
+        const res = await followCompanyInWatchlist(currentUser?.uid, companyName, watchlistCompanies);
+        if (!res.duplicate) {
+          setWatchlistCompanies((prev) => [res.item, ...prev]);
+          trackCompanyWatchlistToggle(companyName, true, "company_profile");
+        }
+        showToast(`Following ${companyName} in your Watchlist!`);
+      }
+    } catch (err) {
+      showToast(err?.message || "Could not update Watchlist.", "error");
+    } finally {
+      setTogglingFollow(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased pb-20 transition-colors duration-150">
       <SEO
@@ -216,8 +273,23 @@ export default function CompanyIntelligencePage() {
               </div>
             </div>
 
-            {/* Quick Stats Pill */}
-            <div className="flex items-center space-x-3 bg-slate-50 dark:bg-slate-800/80 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 shrink-0 self-start sm:self-auto text-xs">
+            {/* Quick Stats Pill & Follow Toggle */}
+            <div className="flex flex-wrap items-center gap-3 shrink-0 self-start sm:self-auto">
+              <button
+                type="button"
+                disabled={togglingFollow}
+                onClick={handleToggleWatchlist}
+                className={`inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold border transition-colors ${
+                  isFollowed
+                    ? "bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+                    : "bg-blue-600 hover:bg-blue-700 border-blue-600 text-white"
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${isFollowed ? "fill-rose-500 text-rose-500" : ""}`} />
+                <span>{isFollowed ? "Following Company" : "Follow Company"}</span>
+              </button>
+
+              <div className="flex items-center space-x-3 bg-slate-50 dark:bg-slate-800/80 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs">
               <div>
                 <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block">Active Listings</span>
                 <span className="font-extrabold text-slate-900 dark:text-white text-sm">
@@ -230,6 +302,7 @@ export default function CompanyIntelligencePage() {
                 <span className="font-extrabold text-emerald-700 dark:text-emerald-400 text-sm">
                   +{company?.jobsLast7d || 0}
                 </span>
+              </div>
               </div>
             </div>
           </div>

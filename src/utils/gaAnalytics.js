@@ -193,7 +193,7 @@ export function getPageType(pathname = "/") {
   if (clean.startsWith("/jobs/")) return "seo_category";
   if (clean.startsWith("/job/")) return "job_detail";
   if (clean === "/for-you") return "for_you";
-  if (clean === "/job-drops") return "job_drops";
+  if (clean === "/job-drops" || clean === "/daily-jobs") return "daily_jobs";
   if (clean.startsWith("/collections")) return "collections";
   if (clean.startsWith("/companies/") || clean.startsWith("/hiring-radar/company/")) {
     return "company_intelligence";
@@ -216,6 +216,7 @@ export function getPageType(pathname = "/") {
   if (clean === "/opportunity-unlocker") return "opportunity_unlocker";
   if (clean === "/salary-benchmark") return "salary_benchmark";
   if (clean === "/typing-speed-test" || clean === "/typing-test") return "typing_test";
+  if (clean === "/career-companion") return "career_companion";
   if (clean.startsWith("/admin")) return "admin";
   if (clean === "/privacy" || clean === "/privacy-policy") return "privacy";
   if (clean === "/terms" || clean === "/terms-and-conditions") return "terms";
@@ -237,7 +238,7 @@ export function getDefaultRouteTitle(pathname = "/") {
   if (clean.startsWith("/jobs/")) return "Category Tech Jobs | GetJobLink";
   if (clean.startsWith("/job/")) return "Job Details & Direct Apply | GetJobLink";
   if (clean === "/for-you") return "For You Personalized Jobs | GetJobLink";
-  if (clean === "/job-drops") return "Daily Tech Job Drop | GetJobLink";
+  if (clean === "/job-drops" || clean === "/daily-jobs") return "Daily Job Drop — Verified Tech Jobs | GetJobLink";
   if (clean.startsWith("/collections")) return "Curated Tech Job Collections | GetJobLink";
   if (clean === "/companies") return "Top Hiring Companies | GetJobLink";
   if (clean.startsWith("/companies/") || clean.startsWith("/hiring-radar/company/")) {
@@ -257,6 +258,7 @@ export function getDefaultRouteTitle(pathname = "/") {
   if (clean.startsWith("/passport")) return "Job Seeker Passport | GetJobLink";
   if (clean === "/salary-benchmark") return "Tech Salary Benchmarks | GetJobLink";
   if (clean === "/typing-speed-test" || clean === "/typing-test") return "Developer Typing Test | GetJobLink";
+  if (clean === "/career-companion") return "GetJobLink Career Companion — Find Your Fit & Track Applications";
   if (clean.startsWith("/admin")) return "Admin Portal | GetJobLink";
   if (clean === "/privacy" || clean === "/privacy-policy") return "Privacy Policy | GetJobLink";
   if (clean === "/terms" || clean === "/terms-and-conditions") return "Terms of Service | GetJobLink";
@@ -627,6 +629,172 @@ export function trackEmailLandingIfPresent(search = "", pathname = "/") {
   }
   return trackGaEvent("email_job_click", {
     campaign: String(utm.utm_campaign || "daily_job_digest").slice(0, 60),
+    landing_path: cleanPath,
+    page_type: getPageType(cleanPath),
+  });
+}
+
+/**
+ * Tracks Career Companion dashboard/landing views (`career_companion_view`).
+ */
+export function trackCareerCompanionView(section = "overview", isAuthenticated = false) {
+  const cleanSection = String(section || "overview").slice(0, 40);
+  if (shouldSkipEvent(`career_companion_view:${cleanSection}`, 2000)) return false;
+  return trackGaEvent("career_companion_view", {
+    section: cleanSection,
+    auth_state: isAuthenticated ? "signed_in" : "guest",
+    page_type: "career_companion",
+  });
+}
+
+/**
+ * Tracks initiating a JobFit Resume-vs-JD analysis (`job_fit_started`). Never sends resume contents.
+ */
+export function trackJobFitStarted(job = null, source = "job_detail") {
+  const jobId = String(job?.id || job?.jobId || "custom").slice(0, 80);
+  if (shouldSkipEvent(`job_fit_started:${jobId}:${source}`, 1500)) return false;
+  return trackGaEvent("job_fit_started", {
+    ...(job ? buildJobEventParams(job) : { page_type: "career_companion" }),
+    source: String(source || "job_detail").slice(0, 40),
+  });
+}
+
+/**
+ * Tracks completing a JobFit evaluation (`job_fit_completed`). Never sends resume contents.
+ */
+export function trackJobFitCompleted(job = null, overallMatch = 0) {
+  const jobId = String(job?.id || job?.jobId || "custom").slice(0, 80);
+  if (shouldSkipEvent(`job_fit_completed:${jobId}:${overallMatch}`, 1500)) return false;
+  return trackGaEvent("job_fit_completed", {
+    ...(job ? buildJobEventParams(job) : { page_type: "career_companion" }),
+    match_percentage: Math.max(0, Math.min(100, Math.round(Number(overallMatch) || 0))),
+  });
+}
+
+/**
+ * Tracks viewing the Skill Gap Roadmap (`roadmap_viewed`).
+ */
+export function trackRoadmapViewed(skillCount = 0) {
+  if (shouldSkipEvent(`roadmap_viewed:${skillCount}`, 2000)) return false;
+  return trackGaEvent("roadmap_viewed", {
+    skill_count: Math.max(0, Math.round(Number(skillCount) || 0)),
+    page_type: "career_companion",
+  });
+}
+
+/**
+ * Tracks updating a skill's learning status (`skill_progress_updated`).
+ */
+export function trackSkillProgressUpdated(skillName = "", status = "learning") {
+  const cleanSkill = String(skillName || "skill").slice(0, 50);
+  return trackGaEvent("skill_progress_updated", {
+    skill_name: cleanSkill,
+    progress_status: String(status || "learning").slice(0, 30),
+    page_type: "career_companion",
+  });
+}
+
+/**
+ * Tracks opening the Interview Preparation Kit (`interview_prep_opened`).
+ */
+export function trackInterviewPrepOpened(job = null) {
+  const jobId = String(job?.id || job?.jobId || "general").slice(0, 80);
+  if (shouldSkipEvent(`interview_prep_opened:${jobId}`, 1500)) return false;
+  return trackGaEvent("interview_prep_opened", {
+    ...(job ? buildJobEventParams(job) : { page_type: "career_companion" }),
+  });
+}
+
+/**
+ * Tracks adding a job to the candidate Application Tracker (`job_added_to_tracker`).
+ */
+export function trackJobAddedToTracker(job = null, status = "Saved") {
+  const jobId = String(job?.id || job?.jobId || "custom").slice(0, 80);
+  if (shouldSkipEvent(`job_added_to_tracker:${jobId}`, 1500)) return false;
+  return trackGaEvent("job_added_to_tracker", {
+    ...(job ? buildJobEventParams(job) : { page_type: "career_companion" }),
+    tracker_status: String(status || "Saved").slice(0, 30),
+  });
+}
+
+/**
+ * Tracks updating or deleting an entry inside Application Tracker (`application_tracker_updated`).
+ */
+export function trackApplicationTrackerUpdated(status = "Applied", action = "status_change") {
+  return trackGaEvent("application_tracker_updated", {
+    tracker_status: String(status || "Applied").slice(0, 30),
+    action: String(action || "status_change").slice(0, 30),
+    page_type: "career_companion",
+  });
+}
+
+/**
+ * Tracks Daily Job Drop page & segment views (`daily_job_drop_view`).
+ */
+export function trackDailyJobDropView(tab = "all", count = 0) {
+  const cleanTab = String(tab || "all").slice(0, 30);
+  if (shouldSkipEvent(`daily_job_drop_view:${cleanTab}`, 2000)) return false;
+  return trackGaEvent("daily_job_drop_view", {
+    drop_tab: cleanTab,
+    result_count: Math.max(0, Math.round(Number(count) || 0)),
+    page_type: "daily_jobs",
+  });
+}
+
+/**
+ * Tracks adding or removing a company from the candidate's watchlist
+ * (`company_watchlist_added` / `company_watchlist_removed`).
+ */
+export function trackCompanyWatchlistToggle(companyName = "", added = true, source = "companies_directory") {
+  const cleanCompany = String(companyName || "").trim().slice(0, 80);
+  if (!cleanCompany) return false;
+  const eventName = added ? "company_watchlist_added" : "company_watchlist_removed";
+  return trackGaEvent(eventName, {
+    company_name: cleanCompany,
+    source: String(source || "companies_directory").slice(0, 40),
+  });
+}
+
+/**
+ * Tracks enabling or disabling a job alert (`job_alert_enabled` / `job_alert_disabled`).
+ */
+export function trackJobAlertStatusChange(enabled = true, frequency = "Daily", role = "Tech") {
+  const eventName = enabled ? "job_alert_enabled" : "job_alert_disabled";
+  return trackGaEvent(eventName, {
+    frequency: String(frequency || "Daily").slice(0, 20),
+    role: String(role || "Tech").slice(0, 50),
+  });
+}
+
+/**
+ * Tracks creating/opening a shareable job card or link (`job_share_created`).
+ */
+export function trackJobShareCreated(method = "copy_link", job = null) {
+  const jobId = String(job?.id || job?.jobId || "drop").slice(0, 80);
+  if (shouldSkipEvent(`job_share_created:${jobId}:${method}`, 1000)) return false;
+  return trackGaEvent("job_share_created", {
+    method: String(method || "copy_link").slice(0, 30),
+    ...(job ? buildJobEventParams(job) : { page_type: "daily_jobs" }),
+  });
+}
+
+/**
+ * Tracks visits arriving via shared GetJobLink opportunity links (`share_link_visit`).
+ */
+export function trackShareLinkVisitIfPresent(search = "", pathname = "/") {
+  const utm = parseUtmParams(search);
+  const campaign = String(utm?.utm_campaign || "").toLowerCase();
+  if (!utm || !["job_share", "user_share", "daily_drop_share"].includes(campaign)) {
+    return false;
+  }
+  const cleanPath = String(pathname || "/").slice(0, 120);
+  if (shouldSkipEvent(`share_link_visit:${cleanPath}:${campaign}`, 5000, pathname)) {
+    return false;
+  }
+  return trackGaEvent("share_link_visit", {
+    utm_source: String(utm.utm_source || "social").slice(0, 40),
+    utm_medium: String(utm.utm_medium || "social").slice(0, 40),
+    utm_campaign: campaign.slice(0, 60),
     landing_path: cleanPath,
     page_type: getPageType(cleanPath),
   });

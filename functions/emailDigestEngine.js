@@ -213,6 +213,18 @@ function matchesSubscriberPreferences(subscriber = {}, job = {}) {
     return false;
   }
 
+  const followedCompanies = normalizeStringList(subscriber.followedCompanies);
+  if (followedCompanies.length > 0) {
+    const jobCompanyLower = String(job.company || "").toLowerCase().trim();
+    const companyMatched = followedCompanies.some((fc) => {
+      const target = fc.toLowerCase().trim();
+      return target && (jobCompanyLower === target || jobCompanyLower.includes(target));
+    });
+    if (!companyMatched) {
+      return false;
+    }
+  }
+
   const prefCat = String(subscriber.categoryPreference || subscriber.category || "").toLowerCase().trim();
   if (prefCat && prefCat !== "all") {
     const jobCat = String(job.category || "").toLowerCase();

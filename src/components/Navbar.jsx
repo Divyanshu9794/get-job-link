@@ -99,6 +99,7 @@ export default function Navbar() {
       "/opportunity-map",
       "/hiring-radar",
       "/hiring-leaderboard",
+      "/daily-jobs",
       "/job-drops",
       "/collections",
       "/opportunity-forecast",
@@ -171,9 +172,9 @@ export default function Navbar() {
       icon: Trophy,
     },
     {
-      name: "Job Drops",
-      path: "/job-drops",
-      desc: "Daily curated opportunities & drop countdown",
+      name: "Daily Job Drop",
+      path: "/daily-jobs",
+      desc: "Fresh 24h verified openings, fresher, remote & closing soon",
       icon: Zap,
       badge: "Daily",
     },
@@ -192,6 +193,13 @@ export default function Navbar() {
   ];
 
   const toolsLinks = [
+    {
+      name: "Career Companion",
+      path: "/career-companion",
+      desc: "JobFit check, skill roadmap, interview prep & tracker",
+      icon: Compass,
+      badge: "Workspace",
+    },
     {
       name: "Resume Builder",
       path: "/resume",
@@ -287,7 +295,7 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Hierarchical Navigation */}
-            <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2 shrink-0">
+            <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1.5 shrink-0">
               {/* Home */}
               <Link
                 to="/"
@@ -385,6 +393,32 @@ export default function Navbar() {
               >
                 <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
                 <span>Companies</span>
+              </Link>
+
+                {/* Daily Jobs */}
+                <Link
+                  to="/daily-jobs"
+                  className={`hidden xl:inline-flex items-center space-x-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                    currentPath.startsWith("/daily-jobs") || currentPath.startsWith("/job-drops")
+                      ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                  <span>Daily Jobs</span>
+                </Link>
+
+                {/* Career Companion */}
+              <Link
+                to="/career-companion"
+                className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                  currentPath.startsWith("/career-companion")
+                    ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
+                }`}
+              >
+                <Target className="w-3.5 h-3.5 shrink-0 text-blue-500 dark:text-blue-400" />
+                <span>Career Companion</span>
               </Link>
 
               {/* Career Tools Dropdown */}
@@ -726,12 +760,28 @@ export default function Navbar() {
                   <span>Community</span>
                 </Link>
                 <Link
+                  to="/daily-jobs"
+                  onClick={handleNavClick}
+                  className="flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 col-span-2"
+                >
+                  <Zap className="w-4 h-4 text-amber-500" />
+                  <span>Daily Job Drop (Last 24h &amp; Watchlist)</span>
+                </Link>
+                <Link
                   to="/career-guides"
                   onClick={handleNavClick}
                   className="flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 col-span-2"
                 >
                   <BookOpen className="w-4 h-4 text-amber-600" />
-                  <span>Editorial Career Guides & Roadmaps</span>
+                  <span>Editorial Career Guides &amp; Roadmaps</span>
+                </Link>
+                <Link
+                  to="/career-companion"
+                  onClick={handleNavClick}
+                  className="flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 col-span-2"
+                >
+                  <Target className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span>Career Companion (JobFit, Roadmap &amp; Tracker)</span>
                 </Link>
               </div>
             </div>

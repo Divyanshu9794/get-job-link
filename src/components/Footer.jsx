@@ -105,6 +105,11 @@ export default function Footer() {
             </h4>
             <ul className="space-y-1 text-xs text-slate-300">
               <li>
+                <Link to="/career-companion" className="hover:text-white text-blue-300 font-semibold transition-colors flex items-center min-h-[24px] py-0.5">
+                  Career Companion
+                </Link>
+              </li>
+              <li>
                 <Link to="/resume" className="hover:text-white transition-colors flex items-center min-h-[24px] py-0.5">
                   ATS Resume Builder
                 </Link>

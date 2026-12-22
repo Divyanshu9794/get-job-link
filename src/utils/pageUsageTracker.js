@@ -5,13 +5,14 @@ import { isAdminEmail } from "../config/adminConfig.js";
 // Mapping of route patterns to canonical feature metadata
 export const PAGE_REGISTRY = [
   { key: "for-you", match: (p) => p === "/for-you", name: "Personalized For You Feed", category: "Core Discovery", icon: "Sparkles" },
+  { key: "career-companion", match: (p) => p === "/career-companion", name: "Career Companion", category: "Career Tools", icon: "Compass" },
   { key: "resume", match: (p) => p === "/resume", name: "Resume Builder", category: "Career Tools", icon: "FileText" },
   { key: "ats-checker", match: (p) => p === "/ats-checker", name: "ATS Score Evaluator", category: "Career Tools", icon: "CheckCircle2" },
   { key: "passport", match: (p) => p.startsWith("/passport"), name: "Job Seeker Passport", category: "Identity", icon: "QrCode" },
   { key: "opportunity-map", match: (p) => p === "/opportunity-map", name: "Opportunity Map", category: "Exploration", icon: "Map" },
   { key: "hiring-radar", match: (p) => p.startsWith("/hiring-radar"), name: "Hiring Signal Radar", category: "Market Intelligence", icon: "Radio" },
   { key: "hiring-leaderboard", match: (p) => p === "/hiring-leaderboard", name: "Hiring Wave Leaderboard", category: "Market Intelligence", icon: "Trophy" },
-  { key: "job-drops", match: (p) => p === "/job-drops", name: "Daily Job Drops", category: "Curated Drops", icon: "Zap" },
+  { key: "job-drops", match: (p) => p === "/job-drops" || p === "/daily-jobs", name: "Daily Job Drops", category: "Curated Drops", icon: "Zap" },
   { key: "collections", match: (p) => p.startsWith("/collections"), name: "Job Bundles & Collections", category: "Curated Drops", icon: "Package" },
   { key: "opportunity-forecast", match: (p) => p === "/opportunity-forecast", name: "Opportunity Forecast", category: "Market Intelligence", icon: "TrendingUp" },
   { key: "companies", match: (p) => p.startsWith("/companies"), name: "Company Intelligence Directory", category: "Intelligence", icon: "Building2" },

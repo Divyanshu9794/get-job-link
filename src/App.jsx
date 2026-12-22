@@ -49,6 +49,7 @@ const OpportunityUnlockerPage = lazyWithRetry(() => import("./pages/OpportunityU
 const OpportunityForecastPage = lazyWithRetry(() => import("./pages/OpportunityForecastPage"));
 const SalaryBenchmarkPage = lazyWithRetry(() => import("./pages/SalaryBenchmarkPage"));
 const TypingSpeedTestPage = lazyWithRetry(() => import("./pages/TypingSpeedTestPage"));
+const CareerCompanionPage = lazyWithRetry(() => import("./pages/CareerCompanionPage"));
 const NotFoundPage = lazyWithRetry(() => import("./pages/NotFoundPage"));
 
 function PageLoading() {
@@ -123,6 +124,7 @@ function AppRoutesShell() {
                   <Route path="/hiring-radar" element={<HiringRadarPage />} />
                   <Route path="/hiring-radar/company/:companySlug" element={<CompanyIntelligencePage />} />
                   <Route path="/hiring-leaderboard" element={<HiringLeaderboardPage />} />
+                  <Route path="/daily-jobs" element={<JobDropPage />} />
                   <Route path="/job-drops" element={<JobDropPage />} />
                   <Route path="/collections" element={<JobBundlesPage />} />
                   <Route path="/collections/:collectionSlug" element={<JobBundlesPage />} />
@@ -147,6 +149,7 @@ function AppRoutesShell() {
                   <Route path="/career-guides/:slug" element={<CareerGuideDetailPage />} />
 
                   {/* Candidate Tools */}
+                  <Route path="/career-companion" element={<CareerCompanionPage />} />
                   <Route path="/resume" element={<ResumePage />} />
                   <Route path="/ats-checker" element={<AtsCheckerPage />} />
                   <Route path="/salary-benchmark" element={<SalaryBenchmarkPage />} />

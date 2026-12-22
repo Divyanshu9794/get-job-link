@@ -153,6 +153,7 @@ export async function generateSitemap() {
     { path: "/career-guides", lastmod: todayIso, changefreq: "weekly", priority: "0.9" },
     { path: "/companies", lastmod: todayIso, changefreq: "daily", priority: "0.85" },
     { path: "/hiring-radar", lastmod: todayIso, changefreq: "daily", priority: "0.85" },
+    { path: "/daily-jobs", lastmod: todayIso, changefreq: "daily", priority: "0.85" },
     { path: "/job-drops", lastmod: todayIso, changefreq: "daily", priority: "0.8" },
     { path: "/collections", lastmod: todayIso, changefreq: "weekly", priority: "0.8" },
     { path: "/opportunity-map", lastmod: todayIso, changefreq: "weekly", priority: "0.8" },
