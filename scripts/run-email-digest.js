@@ -20,6 +20,7 @@ const {
 const {
   maskEmail,
   isJobEligibleForEmail,
+  buildPreferenceSummary,
   selectJobsForSubscriber,
   renderJobDigestEmail,
   runScheduledDigestCampaign,
@@ -224,6 +225,7 @@ async function runCli() {
         {
           lastTestEmail: {
             recipientEmail: maskEmail(recipientEmail),
+            mode: "send-test-email",
             messageId: result.messageId || null,
             status: "accepted_by_provider",
             sender: result.sender,
@@ -247,9 +249,41 @@ async function runCli() {
     if (!isValidEmail(recipientEmail)) {
       throw new Error("Valid --to=<email> or TEST_RECIPIENT_EMAIL is required.");
     }
-    const jobsSnap = await db.collection("jobs").orderBy("createdAt", "desc").limit(150).get();
+    const subId = sanitizeSubscriberId(recipientEmail);
+    const [jobsSnap, subSnap, usersSnap] = await Promise.all([
+      db.collection("jobs").orderBy("createdAt", "desc").limit(150).get(),
+      db.collection("newsletter_subscribers").doc(subId).get(),
+      db.collection("users").where("email", "==", recipientEmail).limit(1).get(),
+    ]);
+
     const allJobs = jobsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    let selected = selectJobsForSubscriber({}, allJobs, {
+    const subData = subSnap.exists ? subSnap.data() || {} : null;
+    const userDoc = !usersSnap.empty ? { uid: usersSnap.docs[0].id, ...usersSnap.docs[0].data() } : null;
+
+    const profiles = [];
+    if (subData || userDoc?.preferences) {
+      const uPrefs = userDoc?.preferences || {};
+      profiles.push({
+        ...(subData || {}),
+        preferredRoles: subData?.rolePreference ? undefined : uPrefs.preferredRoles,
+        skills: subData?.skills || uPrefs.skills,
+        preferredLocations: subData?.locationPreference ? undefined : uPrefs.preferredLocations,
+        experienceLevel: subData?.experienceLevel || uPrefs.experienceLevel,
+        isRemoteOnly: subData?.isRemoteOnly !== undefined ? subData.isRemoteOnly : uPrefs.workMode === "Remote",
+      });
+    }
+
+    if (userDoc?.uid) {
+      const alertsSnap = await db.collection("users").doc(userDoc.uid).collection("alerts").get();
+      for (const aDoc of alertsSnap.docs) {
+        const alert = aDoc.data() || {};
+        if (alert.active === false || alert.paused === true) continue;
+        profiles.push({ ...alert, alertTitle: alert.title || "" });
+      }
+    }
+
+    const activeProfiles = profiles.length > 0 ? profiles : [{}];
+    let selected = selectJobsForSubscriber(activeProfiles, allJobs, {
       hours: campaignType === "weekly" ? 7 * 24 : 48,
       maxJobs: 6,
     });
@@ -259,14 +293,19 @@ async function runCli() {
     if (selected.length === 0) {
       throw new Error("No eligible active jobs found in Firestore to build a test digest.");
     }
+
+    const preferenceSummary = profiles.length > 0 ? buildPreferenceSummary(profiles) : "";
+    const recipientName = subData?.displayName || subData?.name || userDoc?.displayName || "";
     const rendered = renderJobDigestEmail({
       campaignType,
       jobs: selected,
       subscriberEmail: recipientEmail,
-      recipientName: "Divyanshu",
+      recipientName,
+      preferenceSummary,
     });
     const res = await sendBrevoEmail({
       toEmail: recipientEmail,
+      toName: recipientName,
       subject: `[TEST] ${rendered.subject}`,
       htmlContent: rendered.htmlContent,
       textContent: rendered.textContent,
@@ -275,20 +314,38 @@ async function runCli() {
     });
     const nowIso = res.acceptedAt || new Date().toISOString();
     const dayKey = nowIso.split("T")[0];
-    await db.collection("email_delivery_logs").add({
-      campaignType: `${campaignType}_test_digest`,
-      email: recipientEmail,
-      messageId: res.messageId || null,
-      status: "accepted_by_provider",
-      jobIds: selected.map((j) => j.id),
-      createdAt: nowIso,
-      dayKey,
-      monthKey: dayKey.slice(0, 7),
-    });
+    await Promise.all([
+      db.collection("email_delivery_logs").add({
+        campaignType: `${campaignType}_test_digest`,
+        email: recipientEmail,
+        messageId: res.messageId || null,
+        status: "accepted_by_provider",
+        jobIds: selected.map((j) => j.id),
+        preferenceSummary: preferenceSummary || "General test digest",
+        createdAt: nowIso,
+        dayKey,
+        monthKey: dayKey.slice(0, 7),
+      }),
+      db.collection("email_settings").doc("status").set(
+        {
+          lastTestEmail: {
+            recipientEmail: maskEmail(recipientEmail),
+            mode: `${campaignType}_test_digest`,
+            messageId: res.messageId || null,
+            status: "accepted_by_provider",
+            sender: process.env.BREVO_SENDER_EMAIL || "jobs@getjoblink.in",
+            sentAt: nowIso,
+            triggeredBy: process.env.GITHUB_ACTOR || "cli_runner",
+          },
+        },
+        { merge: true }
+      ),
+    ]);
     console.log("Single Test Digest Sent:", JSON.stringify({
       ok: true,
       campaignType,
       jobsIncluded: selected.length,
+      preferenceSummary: preferenceSummary || null,
       messageId: res.messageId,
       recipient: maskEmail(recipientEmail),
     }, null, 2));

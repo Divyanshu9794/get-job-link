@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { dispatchEmailTestWorkflow, isValidRecipientEmail } from "../adminEmailDispatch.js";
 
 const require = createRequire(import.meta.url);
 const {
@@ -588,5 +589,55 @@ describe("Unsubscribe Token Security, Job Matching & Duplicate-Send Prevention",
     assert.ok(beDelivery.htmlContent.includes("Matched for your preferences:"));
     assert.ok(alertDelivery.htmlContent.includes("Frontend Engineer (Remote)"));
     assert.equal(alertDelivery.htmlContent.includes("Backend Developer"), false);
+  });
+
+  it("validates recipient email and dispatches GitHub Actions test workflow cleanly", async () => {
+    assert.equal(isValidRecipientEmail("other@gmail.com"), true);
+    assert.equal(isValidRecipientEmail("invalid-email"), false);
+
+    await assert.rejects(
+      () => dispatchEmailTestWorkflow({ token: "", mode: "send-test-email", recipientEmail: "other@gmail.com" }),
+      /token is required/i
+    );
+    await assert.rejects(
+      () => dispatchEmailTestWorkflow({ token: "pat_123", mode: "send-test-email", recipientEmail: "bad" }),
+      /valid recipient email/i
+    );
+
+    let capturedUrl = "";
+    let capturedOpts = null;
+    const res = await dispatchEmailTestWorkflow({
+      token: "pat_test_scope",
+      mode: "send-test-digest",
+      recipientEmail: "Friend@Example.com",
+      campaignType: "weekly",
+      fetchImpl: async (url, opts) => {
+        capturedUrl = url;
+        capturedOpts = opts;
+        return { ok: true, status: 204, text: async () => "" };
+      },
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.recipientEmail, "friend@example.com");
+    assert.match(capturedUrl, /actions\/workflows\/email-test-preview\.yml\/dispatches$/);
+    assert.equal(capturedOpts.headers.Authorization, "Bearer pat_test_scope");
+    const sentBody = JSON.parse(capturedOpts.body);
+    assert.deepEqual(sentBody.inputs, {
+      mode: "send-test-digest",
+      recipient_email: "friend@example.com",
+      campaign_type: "weekly",
+    });
+
+    await assert.rejects(
+      () =>
+        dispatchEmailTestWorkflow({
+          token: "bad_pat",
+          mode: "send-test-email",
+          recipientEmail: "a@b.com",
+          fetchImpl: async () => ({ ok: false, status: 403, text: async () => '{"message":"Forbidden"}' }),
+        }),
+      /GitHub authentication failed \(403\)/
+    );
   });
 });

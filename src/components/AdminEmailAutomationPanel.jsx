@@ -13,7 +13,10 @@ import {
   Eye,
   ExternalLink,
   Clock,
-  Info,
+  KeyRound,
+  Copy,
+  Check,
+  Loader2,
 } from "lucide-react";
 import {
   collection,
@@ -31,9 +34,12 @@ import { useToast } from "../context/ToastContext";
 import { getJobTimestamp } from "../utils/jobClassification";
 import { isJobExpired } from "../utils/seoHelpers";
 import { generateDigestEmailTemplate } from "../utils/jobAlertEngine";
-
-const GITHUB_TEST_WORKFLOW_URL =
-  "https://github.com/Divyanshu9794/get-job-link/actions/workflows/email-test-preview.yml";
+import {
+  GITHUB_PAT_STORAGE_KEY,
+  GITHUB_TEST_WORKFLOW_URL,
+  dispatchEmailTestWorkflow,
+  isValidRecipientEmail,
+} from "../utils/adminEmailDispatch";
 
 export default function AdminEmailAutomationPanel({ subscribersList = [], jobs = [] }) {
   const { currentUser } = useAuth();
@@ -54,6 +60,23 @@ export default function AdminEmailAutomationPanel({ subscribersList = [], jobs =
 
   const [previewType, setPreviewType] = useState("daily");
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  // Interactive Test Email Dispatch State (Browser-local PAT only — never persisted to Firestore)
+  const [testRecipient, setTestRecipient] = useState(() => currentUser?.email || "");
+  const [testMode, setTestMode] = useState("send-test-email");
+  const [ghToken, setGhToken] = useState(() => {
+    try {
+      return localStorage.getItem(GITHUB_PAT_STORAGE_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [ghTokenInput, setGhTokenInput] = useState("");
+  const [showTokenSetup, setShowTokenSetup] = useState(false);
+  const [sendingTest, setSendingTest] = useState(false);
+  const [syncingEvents, setSyncingEvents] = useState(false);
+  const [dispatchFeedback, setDispatchFeedback] = useState(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   const loadEmailStatus = useCallback(async () => {
     if (!currentUser) return;
@@ -94,6 +117,144 @@ export default function AdminEmailAutomationPanel({ subscribersList = [], jobs =
   useEffect(() => {
     loadEmailStatus();
   }, [loadEmailStatus]);
+
+  useEffect(() => {
+    if (!testRecipient && currentUser?.email) {
+      setTestRecipient(currentUser.email);
+    }
+  }, [currentUser, testRecipient]);
+
+  // Poll Firestore briefly after dispatching a workflow run so status updates automatically
+  useEffect(() => {
+    if (!dispatchFeedback?.dispatchedAt) return undefined;
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts += 1;
+      loadEmailStatus();
+      if (attempts >= 6) {
+        clearInterval(timer);
+      }
+    }, 7000);
+    return () => clearInterval(timer);
+  }, [dispatchFeedback?.dispatchedAt, loadEmailStatus]);
+
+  const handleSaveGhToken = (e) => {
+    e.preventDefault();
+    const trimmed = ghTokenInput.trim();
+    if (!trimmed) return;
+    try {
+      localStorage.setItem(GITHUB_PAT_STORAGE_KEY, trimmed);
+    } catch {
+      // Ignore storage quota issues; keep in memory for this session
+    }
+    setGhToken(trimmed);
+    setGhTokenInput("");
+    setShowTokenSetup(false);
+    showToast("GitHub Runner Token saved locally in this browser.");
+  };
+
+  const handleClearGhToken = () => {
+    try {
+      localStorage.removeItem(GITHUB_PAT_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setGhToken("");
+    showToast("GitHub Runner Token removed from this browser.");
+  };
+
+  const handleSendTestFromUi = async (e) => {
+    e.preventDefault();
+    const cleanEmail = testRecipient.trim().toLowerCase();
+    if (!isValidRecipientEmail(cleanEmail)) {
+      showToast("Please enter a valid recipient email address.", "error");
+      return;
+    }
+
+    if (!ghToken) {
+      try {
+        await navigator.clipboard?.writeText(cleanEmail);
+        setCopiedEmail(true);
+        setTimeout(() => setCopiedEmail(false), 2500);
+      } catch {
+        // Ignore clipboard unavailability
+      }
+      setShowTokenSetup(true);
+      showToast("Add your browser-only GitHub Actions token for 1-click send, or paste the copied email in GitHub Actions.");
+      return;
+    }
+
+    setSendingTest(true);
+    setDispatchFeedback(null);
+    try {
+      const workflowMode = testMode === "send-test-email" ? "send-test-email" : "send-test-digest";
+      const campaignType = testMode === "send-test-digest-weekly" ? "weekly" : "daily";
+      const result = await dispatchEmailTestWorkflow({
+        token: ghToken,
+        mode: workflowMode,
+        recipientEmail: cleanEmail,
+        campaignType,
+      });
+      setDispatchFeedback({
+        ok: true,
+        recipientEmail: cleanEmail,
+        mode: testMode,
+        dispatchedAt: result.dispatchedAt,
+        message: `Test queued for ${cleanEmail}. GitHub Actions + Brevo typically delivers within 15–30s.`,
+      });
+      showToast(`Test email dispatched to ${cleanEmail}!`);
+    } catch (err) {
+      setDispatchFeedback({
+        ok: false,
+        message: err?.message || "Failed to trigger test email workflow.",
+      });
+      showToast(err?.message || "Failed to send test email.", "error");
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
+  const handleSyncBrevoEvents = async () => {
+    if (!ghToken) {
+      setShowTokenSetup(true);
+      showToast("Save your browser-only GitHub Actions token to sync Brevo events from this UI.");
+      return;
+    }
+    setSyncingEvents(true);
+    try {
+      const res = await dispatchEmailTestWorkflow({
+        token: ghToken,
+        mode: "sync-brevo-events",
+      });
+      setDispatchFeedback({
+        ok: true,
+        dispatchedAt: res.dispatchedAt,
+        message: "Brevo SMTP delivery event sync queued. Logs will refresh automatically shortly.",
+      });
+      showToast("Brevo delivery event sync triggered.");
+    } catch (err) {
+      showToast(err?.message || "Could not trigger Brevo sync.", "error");
+    } finally {
+      setSyncingEvents(false);
+    }
+  };
+
+  const quickRecipientSuggestions = useMemo(() => {
+    const list = [];
+    const seen = new Set();
+    if (currentUser?.email) {
+      seen.add(currentUser.email.toLowerCase());
+      list.push(currentUser.email.toLowerCase());
+    }
+    for (const s of subscribersList) {
+      const e = String(s.email || "").trim().toLowerCase();
+      if (!e || seen.has(e) || s.active === false) continue;
+      seen.add(e);
+      list.push(e);
+      if (list.length >= 4) break;
+    }
+    return list;
+  }, [currentUser, subscribersList]);
 
   const handleUpdateAutomation = async (patch) => {
     setUpdatingAutomation(true);
@@ -198,39 +359,198 @@ export default function AdminEmailAutomationPanel({ subscribersList = [], jobs =
             </button>
           </div>
 
-          <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/70 rounded-2xl p-3.5 text-xs text-blue-900 dark:text-blue-200 space-y-2">
-            <div className="flex items-start space-x-2">
-              <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-bold block">
-                  Features executed via GitHub Actions (requires backend secret)
+          <form
+            onSubmit={handleSendTestFromUi}
+            className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/70 rounded-2xl p-4 text-xs text-blue-900 dark:text-blue-200 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="font-bold text-sm block text-slate-900 dark:text-white">
+                  Send Test Email to Any Recipient
                 </span>
-                <p className="leading-relaxed opacity-90">
-                  Live test email sending, single-recipient digest tests, Brevo account quota checks,
-                  and SMTP event sync run in GitHub Actions without needing Firebase Blaze Cloud Functions.
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                  Test real inbox delivery to yourself or another email address (Brevo integration test or job digest).
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowTokenSetup((v) => !v)}
+                className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                  ghToken
+                    ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+                    : "bg-white dark:bg-slate-800 border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                }`}
+                title="Configure browser-only GitHub Actions Personal Access Token for 1-click sends"
+              >
+                <KeyRound className="w-3 h-3" />
+                <span>{ghToken ? "1-Click Token Ready" : "Connect Runner Token"}</span>
+              </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+
+            {showTokenSetup && (
+              <div className="bg-white dark:bg-slate-900 border border-blue-200 dark:border-slate-700 rounded-xl p-3 space-y-2 text-[11px] text-slate-600 dark:text-slate-300">
+                <p className="leading-relaxed">
+                  Paste a fine-grained GitHub Personal Access Token with{" "}
+                  <strong>Actions: Read &amp; write</strong> permission on{" "}
+                  <code>Divyanshu9794/get-job-link</code>. Stored only in this browser&apos;s{" "}
+                  <code>localStorage</code> (never uploaded to Firestore or Git).
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="password"
+                    value={ghTokenInput}
+                    onChange={(e) => setGhTokenInput(e.target.value)}
+                    placeholder="github_pat_..."
+                    className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-[11px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveGhToken}
+                    className="px-3 py-1.5 bg-slate-900 dark:bg-blue-600 text-white font-bold rounded-lg hover:opacity-90"
+                  >
+                    Save in Browser
+                  </button>
+                  {ghToken && (
+                    <button
+                      type="button"
+                      onClick={handleClearGhToken}
+                      className="px-2.5 py-1.5 text-rose-600 dark:text-rose-400 font-bold hover:underline"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div className="sm:col-span-7">
+                <label className="sr-only" htmlFor="admin-test-recipient-email">
+                  Recipient Email Address
+                </label>
+                <input
+                  id="admin-test-recipient-email"
+                  type="email"
+                  required
+                  value={testRecipient}
+                  onChange={(e) => setTestRecipient(e.target.value)}
+                  placeholder="Enter any email to test (e.g. test@gmail.com)"
+                  className="w-full px-3 py-2 rounded-xl border border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="sm:col-span-5">
+                <label className="sr-only" htmlFor="admin-test-email-mode">
+                  Test Email Type
+                </label>
+                <select
+                  id="admin-test-email-mode"
+                  value={testMode}
+                  onChange={(e) => setTestMode(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="send-test-email">Integration Test Email</option>
+                  <option value="send-test-digest-daily">Daily Job Digest Test</option>
+                  <option value="send-test-digest-weekly">Weekly Job Digest Test</option>
+                </select>
+              </div>
+            </div>
+
+            {quickRecipientSuggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Quick pick:</span>
+                {quickRecipientSuggestions.map((email) => (
+                  <button
+                    key={email}
+                    type="button"
+                    onClick={() => setTestRecipient(email)}
+                    className={`px-2 py-0.5 rounded-md border transition-colors ${
+                      testRecipient.trim().toLowerCase() === email
+                        ? "bg-blue-600 text-white border-blue-600 font-semibold"
+                        : "bg-white dark:bg-slate-900 border-blue-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400"
+                    }`}
+                  >
+                    {email}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <button
+                type="submit"
+                disabled={sendingTest}
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold rounded-xl transition-colors"
+              >
+                {sendingTest ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                <span>{sendingTest ? "Sending Test..." : "Send Test Email"}</span>
+              </button>
+
               <a
                 href={GITHUB_TEST_WORKFLOW_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-colors"
+                onClick={() => {
+                  if (testRecipient.trim()) {
+                    navigator.clipboard?.writeText(testRecipient.trim()).catch(() => {});
+                    setCopiedEmail(true);
+                    setTimeout(() => setCopiedEmail(false), 2000);
+                  }
+                }}
+                className="inline-flex items-center space-x-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-bold rounded-xl transition-colors"
+                title="Open GitHub Actions workflow directly (copies recipient email)"
               >
-                <span>Open Test &amp; Preview Workflow</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                {copiedEmail ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>GitHub Workflow</span>
+                <ExternalLink className="w-3 h-3" />
               </a>
+
               <button
                 type="button"
                 onClick={() => setPreviewOpen((v) => !v)}
-                className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-bold rounded-xl transition-colors"
+                className="inline-flex items-center space-x-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-bold rounded-xl transition-colors"
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>{previewOpen ? "Hide Digest Preview" : "Preview Digest In-Browser"}</span>
+                <span>{previewOpen ? "Hide Preview" : "Preview Digest"}</span>
               </button>
+
+              {ghToken && (
+                <button
+                  type="button"
+                  disabled={syncingEvents}
+                  onClick={handleSyncBrevoEvents}
+                  className="inline-flex items-center space-x-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 font-bold rounded-xl transition-colors disabled:opacity-60"
+                  title="Sync latest Brevo delivery/bounce statuses into Firestore logs"
+                >
+                  <Activity className={`w-3.5 h-3.5 ${syncingEvents ? "animate-pulse text-blue-600" : ""}`} />
+                  <span>{syncingEvents ? "Syncing..." : "Sync Brevo Logs"}</span>
+                </button>
+              )}
             </div>
-          </div>
+
+            {dispatchFeedback && (
+              <div
+                className={`rounded-xl px-3 py-2 text-[11px] font-medium flex items-center justify-between gap-2 ${
+                  dispatchFeedback.ok
+                    ? "bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                    : "bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200"
+                }`}
+              >
+                <span>{dispatchFeedback.message}</span>
+                <a
+                  href={GITHUB_TEST_WORKFLOW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 font-bold underline"
+                >
+                  View Run
+                </a>
+              </div>
+            )}
+          </form>
 
           {/* Last Test Delivery Status (Live from Firestore) */}
           <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700 rounded-2xl p-3.5 text-xs">

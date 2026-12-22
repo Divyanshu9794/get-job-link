@@ -1,0 +1,92 @@
+export const GITHUB_REPO_OWNER = "Divyanshu9794";
+export const GITHUB_REPO_NAME = "get-job-link";
+export const GITHUB_TEST_WORKFLOW_FILE = "email-test-preview.yml";
+export const GITHUB_TEST_WORKFLOW_URL = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/actions/workflows/${GITHUB_TEST_WORKFLOW_FILE}`;
+export const GITHUB_PAT_STORAGE_KEY = "gjl_admin_gh_actions_token";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function isValidRecipientEmail(email = "") {
+  return EMAIL_REGEX.test(String(email || "").trim());
+}
+
+/**
+ * Triggers the GitHub Actions Email Test & Preview workflow directly from the Admin UI
+ * using an admin-supplied browser-local GitHub Personal Access Token (Actions: write).
+ */
+export async function dispatchEmailTestWorkflow({
+  token,
+  mode = "send-test-email",
+  recipientEmail = "",
+  campaignType = "daily",
+  ref = "main",
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const cleanToken = String(token || "").trim();
+  if (!cleanToken) {
+    throw new Error("GitHub Actions token is required to trigger the workflow from this UI.");
+  }
+
+  const cleanEmail = String(recipientEmail || "").trim().toLowerCase();
+  if (["send-test-email", "send-test-digest"].includes(mode) && !isValidRecipientEmail(cleanEmail)) {
+    throw new Error("Enter a valid recipient email address.");
+  }
+
+  const validModes = new Set([
+    "test-connection",
+    "preview",
+    "send-test-email",
+    "send-test-digest",
+    "sync-brevo-events",
+  ]);
+  if (!validModes.has(mode)) {
+    throw new Error(`Unsupported workflow mode: ${mode}`);
+  }
+
+  const cleanCampaignType = campaignType === "weekly" ? "weekly" : "daily";
+  const endpoint = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/actions/workflows/${GITHUB_TEST_WORKFLOW_FILE}/dispatches`;
+
+  const response = await fetchImpl(endpoint, {
+    method: "POST",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${cleanToken}`,
+      "Content-Type": "application/json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    body: JSON.stringify({
+      ref,
+      inputs: {
+        mode,
+        recipient_email: cleanEmail,
+        campaign_type: cleanCampaignType,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    let parsedMsg;
+    try {
+      parsedMsg = JSON.parse(errText)?.message || "";
+    } catch {
+      parsedMsg = errText;
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(
+        `GitHub authentication failed (${response.status}). Ensure your fine-grained PAT has Actions: Read & write access on ${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}.`
+      );
+    }
+    throw new Error(parsedMsg || `GitHub workflow dispatch failed (${response.status}).`);
+  }
+
+  return {
+    ok: true,
+    mode,
+    recipientEmail: cleanEmail,
+    campaignType: cleanCampaignType,
+    workflowUrl: GITHUB_TEST_WORKFLOW_URL,
+    dispatchedAt: new Date().toISOString(),
+  };
+}
