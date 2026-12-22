@@ -1,0 +1,40 @@
+name: Instant Job Alerts Polling (Brevo)
+
+# Best-effort polling every 30 minutes (GitHub Actions schedules are not real-time).
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Scan without sending emails"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: email-instant-alerts
+  cancel-in-progress: false
+
+jobs:
+  poll-instant-alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci --prefix functions
+      - name: Poll newly published jobs for Instant alerts
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
+          EMAIL_UNSUBSCRIBE_SECRET: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || [ -z "$BREVO_API_KEY" ]; then
+            echo "Required email runner secrets are not configured; skipping instant poll."
+            exit 0
+          fi
+          node scripts/run-email-digest.js --mode=instant-poll

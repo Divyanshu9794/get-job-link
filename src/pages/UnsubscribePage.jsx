@@ -1,85 +1,139 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Mail, ArrowLeft, CheckCircle, BellOff, Calendar } from "lucide-react";
+import { Mail, ArrowLeft, CheckCircle, BellOff, Calendar, AlertTriangle } from "lucide-react";
 import { doc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { trackEmailUnsubscribe } from "../utils/gaAnalytics";
 import SEO from "../components/SEO";
+
+const CONSUMED_JTI_KEY = "gjl_consumed_unsub_jti";
+
+function isTokenLocallyExpired(expParam) {
+  if (!expParam) return false;
+  const expNum = Number(expParam);
+  return Number.isFinite(expNum) && Date.now() > expNum;
+}
+
+function isJtiLocallyReplayed(jtiParam) {
+  if (!jtiParam || typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage?.getItem(CONSUMED_JTI_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) && list.includes(jtiParam);
+  } catch {
+    return false;
+  }
+}
+
+function markJtiLocallyConsumed(jtiParam) {
+  if (!jtiParam || typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage?.getItem(CONSUMED_JTI_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const next = Array.isArray(list) ? [...new Set([...list, jtiParam])].slice(-25) : [jtiParam];
+    window.localStorage?.setItem(CONSUMED_JTI_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export default function UnsubscribePage() {
   const [searchParams] = useSearchParams();
   const emailParam = searchParams.get("email") || "";
+  const tokenParam = searchParams.get("token") || "";
+  const expParam = searchParams.get("exp") || "";
+  const jtiParam = searchParams.get("jti") || "";
+
   const { currentUser, updateNotificationPreferences } = useAuth();
   const [email, setEmail] = useState(emailParam || currentUser?.email || "");
-  const [unsubscribedType, setUnsubscribedType] = useState(null); // 'all' | 'weekly_only' | 'daily_only'
+  const [unsubscribedType, setUnsubscribedType] = useState(null); // 'all' | 'weekly_only'
+  const [tokenError, setTokenError] = useState(null);
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
 
-  const handleUpdatePreferences = async (actionType) => {
+  const handleUpdatePreferences = useCallback(async (actionType) => {
     const targetEmail = (email || currentUser?.email || "").trim().toLowerCase();
     if (!targetEmail || !targetEmail.includes("@")) {
       showToast("Please enter a valid email address.", "error");
       return;
     }
 
+    if (tokenParam && isTokenLocallyExpired(expParam)) {
+      setTokenError("This unsubscribe link has expired. Confirm your email below to unsubscribe manually.");
+      return;
+    }
+    if (jtiParam && isJtiLocallyReplayed(jtiParam) && !unsubscribedType) {
+      setUnsubscribedType("all");
+      return;
+    }
+
+    setTokenError(null);
     setLoading(true);
     try {
       const subscriberId = targetEmail.replace(/[^a-z0-9]/g, "_");
       const subRef = doc(db, "newsletter_subscribers", subscriberId);
+      const nowIso = new Date().toISOString();
 
       if (actionType === "unsubscribe_all") {
-        // Unsubscribe from both daily and weekly
         await setDoc(
           subRef,
           {
             email: targetEmail,
             active: false,
-            unsubscribedAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+            unsubscribedAt: nowIso,
+            updatedAt: nowIso,
+            unsubscribeSource: tokenParam ? "email_token_link" : "manual_page",
+            ...(tokenParam ? { unsubscribeToken: tokenParam } : {}),
+            ...(expParam ? { unsubscribeTokenExp: Number(expParam) || null } : {}),
+            ...(jtiParam ? { unsubscribeJti: jtiParam } : {}),
           },
           { merge: true }
         );
 
-        // Also update matching users collection record
         if (currentUser && currentUser.email?.toLowerCase() === targetEmail) {
           await updateNotificationPreferences({
             emailNotifications: false,
             dailyReminder: false,
             weeklyReminder: false,
           });
-        } else {
+        } else if (currentUser) {
           try {
             const userQ = query(collection(db, "users"), where("email", "==", targetEmail));
             const userSnap = await getDocs(userQ);
-            userSnap.forEach(async (uDoc) => {
-              await setDoc(
-                doc(db, "users", uDoc.id),
-                {
-                  emailNotifications: false,
-                  dailyReminder: false,
-                  weeklyReminder: false,
-                  updatedAt: new Date().toISOString(),
-                },
-                { merge: true }
-              );
-            });
+            await Promise.all(
+              userSnap.docs.map((uDoc) =>
+                setDoc(
+                  doc(db, "users", uDoc.id),
+                  {
+                    emailNotifications: false,
+                    dailyReminder: false,
+                    weeklyReminder: false,
+                    updatedAt: nowIso,
+                  },
+                  { merge: true }
+                )
+              )
+            );
           } catch (e) {
             console.warn("Could not sync users collection on unsubscribe:", e);
           }
         }
 
+        if (jtiParam) markJtiLocallyConsumed(jtiParam);
+        trackEmailUnsubscribe("all", tokenParam ? "email_token_link" : "manual");
         setUnsubscribedType("all");
         showToast("You have been unsubscribed from all daily and weekly job updates.");
       } else if (actionType === "switch_weekly") {
-        // Change to weekly digest only
         await setDoc(
           subRef,
           {
             email: targetEmail,
             active: true,
             frequency: "weekly",
-            updatedAt: new Date().toISOString(),
+            updatedAt: nowIso,
+            unsubscribeSource: tokenParam ? "email_token_link" : "manual_page",
           },
           { merge: true }
         );
@@ -93,18 +147,24 @@ export default function UnsubscribePage() {
           });
         }
 
+        if (jtiParam) markJtiLocallyConsumed(jtiParam);
+        trackEmailUnsubscribe("weekly_only", tokenParam ? "email_token_link" : "manual");
         setUnsubscribedType("weekly_only");
         showToast("Preferences updated: You will now receive only the Weekly Tech Digest.");
       }
     } catch (err) {
       console.error("Unsubscribe error:", err);
-      // Fallback confirmation to respect user privacy intent
-      setUnsubscribedType(actionType === "switch_weekly" ? "weekly_only" : "all");
-      showToast("Your email preferences have been recorded.");
+      showToast("Could not update preferences right now. Please try again.", "error");
     } finally {
       setLoading(false);
     }
-  };
+  }, [email, currentUser, tokenParam, expParam, jtiParam, unsubscribedType, showToast, updateNotificationPreferences]);
+
+  useEffect(() => {
+    if (emailParam && tokenParam && !unsubscribedType && !tokenError) {
+      handleUpdatePreferences("unsubscribe_all");
+    }
+  }, [emailParam, tokenParam, unsubscribedType, tokenError, handleUpdatePreferences]);
 
   return (
     <div className="max-w-md mx-auto px-4 py-16 text-center space-y-6">
@@ -157,6 +217,13 @@ export default function UnsubscribePage() {
                 Confirm your email address below to customize or unsubscribe from job reminders.
               </p>
             </div>
+
+            {tokenError && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-start space-x-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{tokenError}</span>
+              </div>
+            )}
 
             <div>
               <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">

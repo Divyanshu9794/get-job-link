@@ -1,0 +1,53 @@
+name: Email Test & Preview (Brevo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Runner mode"
+        required: true
+        default: "preview"
+        type: choice
+        options:
+          - test-connection
+          - preview
+          - send-test-email
+          - send-test-digest
+          - sync-brevo-events
+      recipient_email:
+        description: "Single test recipient email (used only for send-test-email / send-test-digest)"
+        required: false
+        default: ""
+        type: string
+      campaign_type:
+        description: "Digest template type"
+        required: false
+        default: "daily"
+        type: choice
+        options:
+          - daily
+          - weekly
+
+concurrency:
+  group: email-test-preview
+  cancel-in-progress: false
+
+jobs:
+  email-test-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci --prefix functions
+      - name: Execute email test or preview
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
+          EMAIL_UNSUBSCRIBE_SECRET: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
+          EMAIL_MODE: ${{ inputs.mode }}
+          TEST_RECIPIENT_EMAIL: ${{ inputs.recipient_email }}
+          CAMPAIGN_TYPE: ${{ inputs.campaign_type }}
+        run: node scripts/run-email-digest.js

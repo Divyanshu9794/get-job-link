@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Package,
@@ -12,6 +12,7 @@ import SEO from "../components/SEO";
 import { CURATED_COLLECTION_TEMPLATES } from "../utils/careerIntelligence";
 import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import { useToast } from "../context/ToastContext";
+import { trackJobListView } from "../utils/gaAnalytics";
 
 export default function JobBundlesPage() {
   const { collectionSlug } = useParams();
@@ -74,6 +75,19 @@ export default function JobBundlesPage() {
       }
     });
   }, [jobs, activeBundle]);
+
+  const lastTrackedBundleRef = useRef("");
+  useEffect(() => {
+    if (loading || !activeBundle?.slug) return;
+    if (lastTrackedBundleRef.current === activeBundle.slug) return;
+    lastTrackedBundleRef.current = activeBundle.slug;
+    trackJobListView({
+      listName: `/collections/${activeBundle.slug}`,
+      category: activeBundle.slug,
+      resultCount: matchingJobs.length,
+      pageType: "collections",
+    });
+  }, [loading, activeBundle, matchingJobs.length]);
 
   const handleCopyLink = async () => {
     const url = window.location.href;

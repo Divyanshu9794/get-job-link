@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { auth, googleProvider, db } from "../firebase";
 import { signInWithPopup, getAdditionalUserInfo, signOut, onAuthStateChanged } from "firebase/auth";
-import { trackAuthEvent } from "../utils/gaAnalytics";
+import { trackAuthEvent, setAnalyticsAdminMode } from "../utils/gaAnalytics";
 import {
   doc,
   getDoc,
@@ -46,7 +46,9 @@ export function AuthProvider({ children }) {
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       if (user) {
         setCurrentUser(user);
-        setIsAdmin(ADMIN_EMAILS.some((em) => em.toLowerCase() === user.email?.toLowerCase()));
+        const adminStatus = ADMIN_EMAILS.some((em) => em.toLowerCase() === user.email?.toLowerCase());
+        setIsAdmin(adminStatus);
+        setAnalyticsAdminMode(adminStatus);
 
         // Ensure user document exists in Firestore and enroll for daily updates
         try {
@@ -91,6 +93,9 @@ export function AuthProvider({ children }) {
                 frequency: "daily",
                 active: true,
                 source: "user_login",
+                consentVerified: true,
+                consentSource: "user_login",
+                consentTimestamp: new Date().toISOString(),
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
                 lastLoginAt: serverTimestamp(),
@@ -141,6 +146,7 @@ export function AuthProvider({ children }) {
       } else {
         setCurrentUser(null);
         setIsAdmin(false);
+        setAnalyticsAdminMode(false);
         setUserProfile(null);
         setSavedJobIds(new Set());
         if (unsubSavedJobs) unsubSavedJobs();
@@ -160,7 +166,11 @@ export function AuthProvider({ children }) {
     try {
       const res = await signInWithPopup(auth, googleProvider);
       const info = getAdditionalUserInfo(res);
-      trackAuthEvent(info?.isNewUser ? "sign_up" : "login", "google");
+      const adminStatus = isAdminEmail(res.user?.email);
+      setAnalyticsAdminMode(adminStatus);
+      if (!adminStatus) {
+        trackAuthEvent(info?.isNewUser ? "sign_up" : "login", "google");
+      }
       return res.user;
     } catch (err) {
       console.error("Google login failed", err);

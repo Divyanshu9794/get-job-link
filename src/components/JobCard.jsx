@@ -22,7 +22,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import ShareJobModal from "./ShareJobModal";
-import { trackApplyClick, trackSaveJob } from "../utils/gaAnalytics";
+import { trackApplyClick, trackSaveJob, trackShareClick } from "../utils/gaAnalytics";
 
 export default function JobCard({
   job,
@@ -46,7 +46,7 @@ export default function JobCard({
 
   const handleDirectApply = (e) => {
     e.stopPropagation();
-    trackApplyClick(job, "job_card");
+    trackApplyClick(job, { source: "job_card", applicationUrl: applyUrl });
     window.open(applyUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -54,7 +54,7 @@ export default function JobCard({
     e.stopPropagation();
     try {
       const isNowSaved = await toggleSaveJob(job);
-      trackSaveJob(job, isNowSaved);
+      trackSaveJob(job, isNowSaved, "job_card");
       showToast(isNowSaved ? "Job saved to your bookmarks!" : "Job removed from bookmarks.");
     } catch (err) {
       showToast(err.message || "Please log in to save jobs.", "info");
@@ -84,6 +84,7 @@ export default function JobCard({
         textArea.remove();
       }
       setCopied(true);
+      trackShareClick("copy_card_link", job);
       showToast(e.shiftKey ? "Full job details copied for sharing!" : "Job link copied to clipboard!");
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {

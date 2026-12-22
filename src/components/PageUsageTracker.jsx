@@ -1,16 +1,36 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { recordPageUsage } from "../utils/pageUsageTracker";
-import { captureAttributionFromUrl } from "../utils/gaAnalytics";
+import {
+  captureAttributionFromUrl,
+  setAnalyticsAdminMode,
+  syncRouteAnalyticsContext,
+  trackEmailLandingIfPresent,
+} from "../utils/gaAnalytics";
 
 export default function PageUsageTracker() {
   const location = useLocation();
-  const { currentUser } = useAuth();
+  const { currentUser, isAdmin } = useAuth();
 
   useEffect(() => {
     captureAttributionFromUrl(location.search);
-  }, [location.search]);
+    trackEmailLandingIfPresent(location.search, location.pathname);
+  }, [location.search, location.pathname]);
+
+  useLayoutEffect(() => {
+    setAnalyticsAdminMode(isAdmin, location.pathname);
+    syncRouteAnalyticsContext(location.pathname);
+  }, [location.pathname, isAdmin]);
+
+  useEffect(() => {
+    const handleConsentUpdate = () => {
+      syncRouteAnalyticsContext(location.pathname);
+      trackEmailLandingIfPresent(location.search, location.pathname);
+    };
+    window.addEventListener("gjl_consent_updated", handleConsentUpdate);
+    return () => window.removeEventListener("gjl_consent_updated", handleConsentUpdate);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     recordPageUsage({

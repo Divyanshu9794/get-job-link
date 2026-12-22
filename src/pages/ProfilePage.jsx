@@ -30,6 +30,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { timeAgo } from "../utils/jobClassification";
 import { extractPdfText } from "../utils/pdfExtractor";
+import { trackApplyClick, trackSaveJob, trackResumeUpload } from "../utils/gaAnalytics";
 import SEO from "../components/SEO";
 
 export default function ProfilePage() {
@@ -337,6 +338,8 @@ export default function ProfilePage() {
 
     setUploadingResume(true);
     try {
+      const ext = file?.name?.split(".").pop()?.toLowerCase() || "pdf";
+      trackResumeUpload(ext, "profile");
       // 1. Ultra-fast local text extraction using bundled engine (sub-second)
       let extractedText = "";
       if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
@@ -432,6 +435,7 @@ export default function ProfilePage() {
   const handleRemoveSavedJob = async (job) => {
     try {
       await toggleSaveJob(job);
+      trackSaveJob(job, false, "profile_saved");
       setSavedJobsList((prev) => prev.filter((j) => j.id !== job.id));
       showToast("Job removed from saved list.");
     } catch (err) {
@@ -954,6 +958,16 @@ export default function ProfilePage() {
                         href={job.url}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() =>
+                          trackApplyClick(
+                            { ...job, id: job.jobId || job.id },
+                            {
+                              source: "profile_saved",
+                              pageType: "profile",
+                              applicationUrl: job.url,
+                            }
+                          )
+                        }
                         className="inline-flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shadow-xs transition-colors"
                       >
                         <span>Apply</span>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { collection, query, orderBy, limit, onSnapshot, where } from "firebase/firestore";
 import {
   Sparkles,
@@ -19,6 +19,7 @@ import { getJobTimestamp } from "../utils/jobClassification";
 import JobCard from "../components/JobCard";
 import PreferencesModal from "../components/PreferencesModal";
 import SEO from "../components/SEO";
+import { trackJobListView, trackSearchJobs, trackFilterJobs } from "../utils/gaAnalytics";
 
 export default function ForYouFeedPage() {
   const { userProfile } = useAuth();
@@ -233,6 +234,49 @@ export default function ForYouFeedPage() {
       remotes,
     };
   }, [jobsWithMatches, searchTerm, lastVisitTimestamp]);
+
+  // Track For-You list view, tab filter changes, and searches
+  const listTrackedRef = useRef(false);
+  const lastTabRef = useRef("recommended");
+  const lastSearchRef = useRef("");
+
+  useEffect(() => {
+    if (loading || listTrackedRef.current) return;
+    listTrackedRef.current = true;
+    trackJobListView({
+      listName: "/for-you",
+      category: activeTab,
+      resultCount: categorizedFeeds.recommended.length,
+      pageType: "for_you",
+    });
+  }, [loading, activeTab, categorizedFeeds.recommended.length]);
+
+  useEffect(() => {
+    if (loading || activeTab === lastTabRef.current) return;
+    lastTabRef.current = activeTab;
+    const tabCountMap = {
+      recommended: categorizedFeeds.recommended.length,
+      new: categorizedFeeds.newSinceVisit.length,
+      skills: categorizedFeeds.bestSkills.length,
+      fresher: categorizedFeeds.freshers.length,
+      remote: categorizedFeeds.remotes.length,
+    };
+    trackFilterJobs({ feed_tab: activeTab }, tabCountMap[activeTab] || 0, "for_you");
+  }, [activeTab, loading, categorizedFeeds]);
+
+  useEffect(() => {
+    const q = searchTerm.trim();
+    if (!q) {
+      lastSearchRef.current = "";
+      return;
+    }
+    if (loading || lastSearchRef.current === q.toLowerCase()) return;
+    const timer = setTimeout(() => {
+      lastSearchRef.current = q.toLowerCase();
+      trackSearchJobs(q, categorizedFeeds.recommended.length, "/for-you");
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [searchTerm, loading, categorizedFeeds.recommended.length]);
 
   const currentDisplayList = useMemo(() => {
     switch (activeTab) {

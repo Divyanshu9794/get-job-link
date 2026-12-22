@@ -8,6 +8,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import FloatingFeedbackWidget from "./components/FloatingFeedbackWidget";
 import ConversionNudgeBanner from "./components/ConversionNudgeBanner";
+import CookieConsentBanner from "./components/CookieConsentBanner";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PageUsageTracker from "./components/PageUsageTracker";
 
@@ -204,6 +205,9 @@ export default function App() {
 
             {/* Non-intrusive Post-Apply / LinkedIn Alert Conversion Nudge */}
             <ConversionNudgeBanner />
+
+            {/* Google Consent Mode v2 Banner */}
+            <CookieConsentBanner />
           </div>
         </ToastProvider>
       </ThemeProvider>

@@ -74,6 +74,7 @@ export default function SeoJobCategoryPage() {
           listName: resolved.canonicalPath,
           category: resolved.resolvedSlug,
           resultCount: matched.length,
+          pageType: "seo_category",
         });
       } catch (err) {
         console.error("Failed loading SEO category jobs:", err);

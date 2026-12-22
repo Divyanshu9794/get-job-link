@@ -141,6 +141,7 @@ export default function JobDetailPage() {
           const found = Array.isArray(fallbackPool) ? fallbackPool.find((j) => j.id === jobId) : null;
           if (found) {
             setJob(found);
+            trackJobDetailView(found);
           } else {
             setError("Job listing not found or no longer active.");
           }
@@ -152,6 +153,7 @@ export default function JobDetailPage() {
           const found = Array.isArray(fallbackPool) ? fallbackPool.find((j) => j.id === jobId) : null;
           if (found) {
             setJob(found);
+            trackJobDetailView(found);
           } else {
             setError("Unable to load job details. Please check your connection.");
           }
@@ -235,7 +237,7 @@ export default function JobDetailPage() {
     if (!job) return;
     try {
       const isNowSaved = await toggleSaveJob(job);
-      trackSaveJob(job, isNowSaved);
+      trackSaveJob(job, isNowSaved, "job_detail");
       showToast(isNowSaved ? "Job saved to your bookmarks!" : "Job removed from bookmarks.");
     } catch (err) {
       showToast(err.message || "Please log in to save jobs.", "info");
@@ -625,7 +627,13 @@ export default function JobDetailPage() {
               href={applyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackApplyClick(job, "job_detail_top")}
+              onClick={() =>
+                trackApplyClick(job, {
+                  source: "job_detail_top",
+                  pageType: "job_detail",
+                  applicationUrl: applyUrl,
+                })
+              }
               className="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-xs transition-all"
             >
               <span>Apply Now</span>
@@ -1143,7 +1151,13 @@ export default function JobDetailPage() {
           href={applyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => trackApplyClick(job, "job_detail_bottom")}
+          onClick={() =>
+            trackApplyClick(job, {
+              source: "job_detail_bottom",
+              pageType: "job_detail",
+              applicationUrl: applyUrl,
+            })
+          }
           className="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-xs transition-all w-full sm:w-auto justify-center"
         >
           <span>Apply Now on Official Site</span>

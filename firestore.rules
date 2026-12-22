@@ -200,5 +200,26 @@ service cloud.firestore {
     match /email_dispatches/{dispatchId} {
       allow read, write: if isAdmin();
     }
+
+    // 19. Brevo Email Automation Settings, Logs, Campaigns & Suppressions (Admin only)
+    match /email_settings/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /email_delivery_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /email_campaigns/{campaignId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /email_daily_stats/{dayId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /email_suppressions/{suppId} {
+      allow read, write: if isAdmin();
+    }
   }
 }

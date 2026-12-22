@@ -1,0 +1,40 @@
+name: Daily Job Digest (Brevo)
+
+on:
+  schedule:
+    # 08:00 AM Asia/Kolkata = 02:30 UTC
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Evaluate matches without sending emails"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: email-daily-digest
+  cancel-in-progress: false
+
+jobs:
+  send-daily-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci --prefix functions
+      - name: Run daily job digest
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_SENDER_EMAIL: ${{ secrets.BREVO_SENDER_EMAIL }}
+          EMAIL_UNSUBSCRIBE_SECRET: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || [ -z "$BREVO_API_KEY" ]; then
+            echo "Required email runner secrets are not configured; skipping daily digest."
+            exit 0
+          fi
+          node scripts/run-email-digest.js --mode=daily

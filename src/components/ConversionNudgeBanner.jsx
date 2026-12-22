@@ -98,6 +98,9 @@ export default function ConversionNudgeBanner() {
           includeRemote: true,
           active: true,
           source,
+          consentVerified: true,
+          consentSource: source,
+          consentTimestamp: new Date().toISOString(),
           createdAt: serverTimestamp(),
         },
         { merge: true }

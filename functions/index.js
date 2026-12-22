@@ -10,6 +10,21 @@ const {
   verifyImportedJobfoundUrls,
 } = require("./jobfoundFetcher");
 
+const {
+  GA4_PROPERTY_ID,
+  fetchGa4AnalyticsReport,
+} = require("./ga4ReportService");
+const {
+  handleSendTestEmail,
+  handleEmailAdminAction,
+  handlePublicUnsubscribe,
+  handleBrevoWebhook,
+} = require("./emailEndpoints");
+const {
+  runScheduledDigestCampaign,
+  runInstantJobAlertForJob,
+} = require("./emailDigestEngine");
+
 if (!admin.apps.length) {
   admin.initializeApp();
 }
@@ -18,7 +33,6 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const genAI = GEMINI_API_KEY ? new GoogleGenerativeAI(GEMINI_API_KEY) : null;
 
 const ADMIN_EMAILS = ["sdivyanshu352@gmail.com", "getjoblink647@gmail.com"];
-const GA4_PROPERTY_ID = "543069695"; // GA4 Property: https://analytics.google.com/analytics/web/#/a302626524p543069695
 
 /**
  * 1. ATS Scoring Engine (Cloud Function)
@@ -254,158 +268,12 @@ exports.getGA4Analytics = functions.https.onRequest(async (req, res) => {
     }
 
     const analyticsDataClient = new BetaAnalyticsDataClient(clientOptions);
-
-    // Query A: Core Summary Metrics (Total users, new users, active users, page views, event count)
-    const [summaryResponse] = await analyticsDataClient.runReport({
-      property: `properties/${GA4_PROPERTY_ID}`,
-      dateRanges: [{ startDate, endDate }],
-      metrics: [
-        { name: "totalUsers" },
-        { name: "newUsers" },
-        { name: "activeUsers" },
-        { name: "screenPageViews" },
-        { name: "eventCount" },
-      ],
-    });
-
-    const summaryRow = summaryResponse.rows?.[0]?.metricValues || [];
-    const totalUsers = parseInt(summaryRow[0]?.value || "0", 10);
-    const newUsers = parseInt(summaryRow[1]?.value || "0", 10);
-    const activeUsers = parseInt(summaryRow[2]?.value || "0", 10);
-    const screenPageViews = parseInt(summaryRow[3]?.value || "0", 10);
-    const eventCount = parseInt(summaryRow[4]?.value || "0", 10);
-
-    // Query B: Interaction & Feature Usage Events
-    const [eventsResponse] = await analyticsDataClient.runReport({
-      property: `properties/${GA4_PROPERTY_ID}`,
-      dateRanges: [{ startDate, endDate }],
-      dimensions: [{ name: "eventName" }],
-      metrics: [{ name: "eventCount" }],
-    });
-
-    const eventCounts = {};
-    (eventsResponse.rows || []).forEach((row) => {
-      const name = row.dimensionValues?.[0]?.value;
-      const count = parseInt(row.metricValues?.[0]?.value || "0", 10);
-      if (name) eventCounts[name] = count;
-    });
-
-    // Query C: Daily & Monthly Trends
-    const [trendsResponse] = await analyticsDataClient.runReport({
-      property: `properties/${GA4_PROPERTY_ID}`,
-      dateRanges: [{ startDate, endDate }],
-      dimensions: [{ name: "date" }],
-      metrics: [
-        { name: "activeUsers" },
-        { name: "screenPageViews" },
-      ],
-      orderBys: [{ dimension: { dimensionName: "date" } }],
-    });
-
-    const trends = (trendsResponse.rows || []).map((row) => {
-      const rawDate = row.dimensionValues?.[0]?.value || "";
-      const formattedDate =
-        rawDate.length === 8 ? rawDate.replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3") : rawDate;
-      return {
-        date: formattedDate,
-        activeUsers: parseInt(row.metricValues?.[0]?.value || "0", 10),
-        pageViews: parseInt(row.metricValues?.[1]?.value || "0", 10),
-      };
-    });
-
-    // Query D: Top Visited Pages
-    const [pagesResponse] = await analyticsDataClient.runReport({
-      property: `properties/${GA4_PROPERTY_ID}`,
-      dateRanges: [{ startDate, endDate }],
-      dimensions: [{ name: "pagePath" }],
-      metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }],
-      orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
-      limit: 10,
-    });
-
-    const topPages = (pagesResponse.rows || []).map((row) => ({
-      pagePath: row.dimensionValues?.[0]?.value,
-      views: parseInt(row.metricValues?.[0]?.value || "0", 10),
-      users: parseInt(row.metricValues?.[1]?.value || "0", 10),
-    }));
-
-    // Query E: Most Viewed Jobs (URLs with /job/)
-    const [jobsResponse] = await analyticsDataClient.runReport({
-      property: `properties/${GA4_PROPERTY_ID}`,
-      dateRanges: [{ startDate, endDate }],
-      dimensions: [{ name: "pagePath" }],
-      metrics: [{ name: "screenPageViews" }],
-      dimensionFilter: {
-        filter: {
-          fieldName: "pagePath",
-          stringFilter: {
-            matchType: "CONTAINS",
-            value: "/job/",
-          },
-        },
-      },
-      orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
-      limit: 10,
-    });
-
-    const topJobs = (jobsResponse.rows || []).map((row) => ({
-      jobPath: row.dimensionValues?.[0]?.value,
-      views: parseInt(row.metricValues?.[0]?.value || "0", 10),
-    }));
-
-    // Derive feature engagement metrics accurately
-    let jobDetailPageViews = eventCounts["view_job_detail"] || 0;
-    if (!jobDetailPageViews) {
-      topJobs.forEach((j) => {
-        jobDetailPageViews += j.views;
-      });
-    }
-
-    const applyButtonClicks = eventCounts["click_apply"] || eventCounts["click"] || 0;
-
-    const resumeBuilderUsage =
-      eventCounts["use_resume_builder"] ||
-      topPages.find((p) => p.pagePath && (p.pagePath === "/resume" || p.pagePath.startsWith("/resume/")))?.views ||
-      0;
-
-    const atsCheckerUsage =
-      eventCounts["use_ats_checker"] ||
-      topPages.find(
-        (p) =>
-          p.pagePath &&
-          (p.pagePath === "/ats-checker" ||
-            p.pagePath.startsWith("/ats-checker/") ||
-            p.pagePath === "/ats" ||
-            p.pagePath.startsWith("/ats/"))
-      )?.views ||
-      0;
-
-    const savedJobEngagement = eventCounts["save_job"] || eventCounts["bookmark_job"] || 0;
-
-    return res.status(200).json({
-      configured: true,
+    const reportPayload = await fetchGa4AnalyticsReport({
+      client: analyticsDataClient,
       propertyId: GA4_PROPERTY_ID,
-      measurementId: "G-7LPCET02EM",
-      dateRange: dateRangeParam,
-      startDate,
-      endDate,
-      metrics: {
-        totalUsers,
-        newUsers,
-        activeUsers,
-        totalPageViews: screenPageViews,
-        eventCount,
-        jobDetailPageViews,
-        applyButtonClicks,
-        resumeBuilderUsage,
-        atsCheckerUsage,
-        savedJobEngagement,
-      },
-      events: eventCounts,
-      trends,
-      topPages,
-      topJobs,
+      dateRangeParam,
     });
+    return res.status(200).json(reportPayload);
   } catch (apiErr) {
     console.error("GA4 Data API query failed:", apiErr);
     return res.status(200).json({
@@ -959,5 +827,103 @@ exports.scheduledJobfoundFetch = functions
       duplicatesSkipped: summary.duplicatesSkipped || 0,
       invalidRejected: summary.invalidRejected || 0,
     }));
+    return null;
+  });
+
+/**
+ * 7. Brevo Transactional Email Endpoints (Test Email, Admin Hub, Unsubscribe, Webhook)
+ */
+const BREVO_SECRETS = ["BREVO_API_KEY", "BREVO_SENDER_EMAIL", "EMAIL_UNSUBSCRIBE_SECRET"];
+
+exports.sendTestEmail = functions
+  .runWith({ secrets: BREVO_SECRETS, timeoutSeconds: 60, memory: "256MB" })
+  .https.onRequest(async (req, res) => {
+    return handleSendTestEmail({
+      req,
+      res,
+      db: admin.firestore(),
+      authenticateAdminFn: authenticateAdminRequest,
+    });
+  });
+
+exports.emailAdminAction = functions
+  .runWith({ secrets: BREVO_SECRETS, timeoutSeconds: 60, memory: "256MB" })
+  .https.onRequest(async (req, res) => {
+    return handleEmailAdminAction({
+      req,
+      res,
+      db: admin.firestore(),
+      authenticateAdminFn: authenticateAdminRequest,
+    });
+  });
+
+exports.handleUnsubscribe = functions
+  .runWith({ secrets: ["EMAIL_UNSUBSCRIBE_SECRET"], timeoutSeconds: 30, memory: "256MB" })
+  .https.onRequest(async (req, res) => {
+    return handlePublicUnsubscribe({
+      req,
+      res,
+      db: admin.firestore(),
+    });
+  });
+
+exports.brevoWebhook = functions
+  .runWith({ timeoutSeconds: 30, memory: "256MB" })
+  .https.onRequest(async (req, res) => {
+    return handleBrevoWebhook({
+      req,
+      res,
+      db: admin.firestore(),
+    });
+  });
+
+/**
+ * 8. Automated Daily & Weekly Job Digest Schedules (Guarded by email_settings/automation.enabled)
+ */
+exports.scheduledDailyJobDigest = functions
+  .runWith({ secrets: BREVO_SECRETS, timeoutSeconds: 300, memory: "512MB" })
+  .pubsub.schedule("0 8 * * *")
+  .timeZone("Asia/Kolkata")
+  .onRun(async () => {
+    const summary = await runScheduledDigestCampaign({
+      db: admin.firestore(),
+      campaignType: "daily",
+    });
+    console.log("scheduledDailyJobDigest summary:", JSON.stringify(summary));
+    return null;
+  });
+
+exports.scheduledWeeklyJobDigest = functions
+  .runWith({ secrets: BREVO_SECRETS, timeoutSeconds: 300, memory: "512MB" })
+  .pubsub.schedule("0 9 * * 1")
+  .timeZone("Asia/Kolkata")
+  .onRun(async () => {
+    const summary = await runScheduledDigestCampaign({
+      db: admin.firestore(),
+      campaignType: "weekly",
+    });
+    console.log("scheduledWeeklyJobDigest summary:", JSON.stringify(summary));
+    return null;
+  });
+
+exports.onJobPublishedInstantAlert = functions
+  .runWith({ secrets: BREVO_SECRETS, timeoutSeconds: 180, memory: "256MB" })
+  .firestore.document("jobs/{jobId}")
+  .onWrite(async (change) => {
+    if (!change.after.exists) return null;
+    const afterData = { id: change.after.id, ...change.after.data() };
+    const beforeData = change.before.exists ? change.before.data() : null;
+    const beforeStatus = String(beforeData?.status || beforeData?.jobStatus || "").toLowerCase();
+    const afterStatus = String(afterData.status || afterData.jobStatus || "active").toLowerCase();
+    if (beforeData && beforeStatus === "active" && afterStatus === "active") {
+      return null;
+    }
+    if (afterStatus !== "active") return null;
+
+    const summary = await runInstantJobAlertForJob({
+      db: admin.firestore(),
+      job: afterData,
+    });
+    console.log("onJobPublishedInstantAlert summary:", JSON.stringify(summary));
     return null;
   });

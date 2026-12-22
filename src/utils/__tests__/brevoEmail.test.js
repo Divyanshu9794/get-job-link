@@ -1,0 +1,434 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const {
+  isValidEmail,
+  sendBrevoEmail,
+  sendTestBrevoEmail,
+  getBrevoAccountQuota,
+} = require("../../../functions/brevoEmailService.js");
+const {
+  maskEmail,
+  createUnsubscribeToken,
+  verifyUnsubscribeToken,
+  isJobEligibleForEmail,
+  selectJobsForSubscriber,
+  hasVerifiableConsent,
+  canReceiveDigestEmail,
+  renderJobDigestEmail,
+  runScheduledDigestCampaign,
+  reconcilePendingUnsubscribes,
+} = require("../../../functions/emailDigestEngine.js");
+const {
+  handleSendTestEmail,
+  handlePublicUnsubscribe,
+  handleBrevoWebhook,
+} = require("../../../functions/emailEndpoints.js");
+
+function createMockFirestore(initialCollections = {}) {
+  const store = new Map();
+  let autoId = 1;
+  for (const [col, docs] of Object.entries(initialCollections)) {
+    const m = new Map();
+    for (const [id, data] of Object.entries(docs || {})) {
+      m.set(id, { ...data });
+    }
+    store.set(col, m);
+  }
+  const getCol = (name) => {
+    if (!store.has(name)) store.set(name, new Map());
+    return store.get(name);
+  };
+  const makeDocRef = (col, id) => ({
+    id,
+    path: `${col}/${id}`,
+    async get() {
+      const data = getCol(col).get(id);
+      return { id, exists: Boolean(data), data: () => (data ? { ...data } : undefined) };
+    },
+    async set(data, opts = {}) {
+      const prev = getCol(col).get(id) || {};
+      getCol(col).set(id, opts.merge ? { ...prev, ...data } : { ...data });
+    },
+  });
+  const makeQuery = (col, filters = [], lim = null) => ({
+    where(field, op, val) {
+      return makeQuery(col, [...filters, { field, op, val }], lim);
+    },
+    orderBy() {
+      return makeQuery(col, filters, lim);
+    },
+    limit(n) {
+      return makeQuery(col, filters, n);
+    },
+    async get() {
+      let entries = Array.from(getCol(col).entries()).map(([id, data]) => ({
+        id,
+        ref: makeDocRef(col, id),
+        data: () => ({ ...data }),
+      }));
+      for (const f of filters) {
+        if (f.op === "==") entries = entries.filter((e) => e.data()[f.field] === f.val);
+      }
+      if (lim) entries = entries.slice(0, lim);
+      return { docs: entries, size: entries.length, empty: entries.length === 0 };
+    },
+  });
+  return {
+    _store: store,
+    collection(col) {
+      return {
+        doc: (id) => makeDocRef(col, id),
+        add: async (data) => {
+          const id = `auto_${autoId++}`;
+          getCol(col).set(id, { ...data });
+          return makeDocRef(col, id);
+        },
+        ...makeQuery(col),
+      };
+    },
+    async runTransaction(fn) {
+      const tx = {
+        get: (ref) => ref.get(),
+        set: (ref, data, opts) => ref.set(data, opts),
+      };
+      return fn(tx);
+    },
+  };
+}
+
+function makeMockRes() {
+  const out = { statusCode: 200, body: null, headers: {} };
+  return {
+    set(k, v) {
+      out.headers[k] = v;
+    },
+    status(code) {
+      out.statusCode = code;
+      return {
+        send(v) {
+          out.body = v;
+          return out;
+        },
+        json(v) {
+          out.body = v;
+          return out;
+        },
+      };
+    },
+    _out: out,
+  };
+}
+
+describe("Brevo Email Service", () => {
+  it("validates email addresses and rejects invalid inputs", async () => {
+    assert.equal(isValidEmail("jobs@getjoblink.in"), true);
+    assert.equal(isValidEmail("bad-email"), false);
+
+    await assert.rejects(
+      () =>
+        sendBrevoEmail({
+          apiKey: "test-key-only",
+          senderEmail: "jobs@getjoblink.in",
+          toEmail: "not-an-email",
+          subject: "Test",
+          textContent: "Hello",
+        }),
+      /invalid/i
+    );
+  });
+
+  it("sends Phase 3 test email via Brevo API and handles 429 retry without leaking API key", async () => {
+    let calls = 0;
+    const fakeKey = "fake_unit_test_secret_key_do_not_leak";
+    const res = await sendTestBrevoEmail({
+      apiKey: fakeKey,
+      senderEmail: "jobs@getjoblink.in",
+      toEmail: "candidate@example.com",
+      fetchImpl: async (url, opts) => {
+        calls++;
+        assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+        assert.equal(opts.headers["api-key"], fakeKey);
+        const body = JSON.parse(opts.body);
+        assert.equal(body.sender.name, "GetJobLink");
+        assert.equal(body.sender.email, "jobs@getjoblink.in");
+        assert.equal(body.subject, "GetJobLink Email Integration Test");
+        assert.match(body.textContent, /successfully connected to Brevo/i);
+        if (calls === 1) {
+          return { ok: false, status: 429, headers: { get: () => "0" }, text: async () => "rate limit" };
+        }
+        return { ok: true, status: 201, text: async () => JSON.stringify({ messageId: "<msg-123@brevo>" }) };
+      },
+    });
+
+    assert.equal(calls, 2);
+    assert.equal(res.ok, true);
+    assert.equal(res.deliveryState, "accepted_by_provider");
+    assert.equal(res.messageId, "<msg-123@brevo>");
+
+    // Quota check
+    const quota = await getBrevoAccountQuota({
+      apiKey: fakeKey,
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ plan: [{ type: "free", creditsType: "sendLimit", credits: 299 }] }),
+      }),
+    });
+    assert.equal(quota.ok, true);
+    assert.equal(quota.creditsRemaining, 299);
+  });
+});
+
+describe("Test Email Endpoint Security, Validation & Rate Limiting", () => {
+  it("enforces admin auth (401/403), validates email (400), and rate-limits rapid sends (429)", async () => {
+    const db = createMockFirestore();
+
+    // Unauthenticated -> 401
+    const res401 = makeMockRes();
+    await handleSendTestEmail({
+      req: { method: "POST", body: { recipientEmail: "a@b.com" } },
+      res: res401,
+      db,
+      authenticateAdminFn: async (_req, res) => {
+        res.status(401).json({ error: "Unauthorized" });
+        return null;
+      },
+    });
+    assert.equal(res401._out.statusCode, 401);
+
+    // Invalid recipient -> 400
+    const res400 = makeMockRes();
+    await handleSendTestEmail({
+      req: { method: "POST", body: { recipientEmail: "bad" } },
+      res: res400,
+      db,
+      authenticateAdminFn: async () => ({ email: "sdivyanshu352@gmail.com" }),
+    });
+    assert.equal(res400._out.statusCode, 400);
+
+    // Valid send -> 200, immediate second send -> 429 cooldown
+    process.env.BREVO_API_KEY = "unit_test_key";
+    process.env.BREVO_SENDER_EMAIL = "jobs@getjoblink.in";
+    const mockFetch = async () => ({
+      ok: true,
+      status: 201,
+      text: async () => JSON.stringify({ messageId: "<test-1>" }),
+    });
+
+    const res200 = makeMockRes();
+    await handleSendTestEmail({
+      req: { method: "POST", body: { recipientEmail: "owner@example.com" } },
+      res: res200,
+      db,
+      authenticateAdminFn: async () => ({ email: "sdivyanshu352@gmail.com" }),
+      fetchImpl: mockFetch,
+    });
+    assert.equal(res200._out.statusCode, 200);
+    assert.equal(res200._out.body.status, "accepted_by_provider");
+
+    const res429 = makeMockRes();
+    await handleSendTestEmail({
+      req: { method: "POST", body: { recipientEmail: "owner@example.com" } },
+      res: res429,
+      db,
+      authenticateAdminFn: async () => ({ email: "sdivyanshu352@gmail.com" }),
+      fetchImpl: mockFetch,
+    });
+    assert.equal(res429._out.statusCode, 429);
+    delete process.env.BREVO_API_KEY;
+    delete process.env.BREVO_SENDER_EMAIL;
+  });
+});
+
+describe("Unsubscribe Token Security, Job Matching & Duplicate-Send Prevention", () => {
+  it("verifies HMAC unsubscribe tokens and updates subscriber & user state", async () => {
+    const email = "user@example.com";
+    const token = createUnsubscribeToken(email, "test-secret");
+    process.env.EMAIL_UNSUBSCRIBE_SECRET = "test-secret";
+
+    assert.equal(verifyUnsubscribeToken(email, token), true);
+    assert.equal(verifyUnsubscribeToken(email, "tampered"), false);
+
+    const db = createMockFirestore({
+      newsletter_subscribers: {
+        user_example_com: { email, active: true, frequency: "daily" },
+      },
+      users: {
+        u1: { email, emailNotifications: true, dailyReminder: true },
+      },
+    });
+
+    // Rejects invalid token
+    const badRes = makeMockRes();
+    await handlePublicUnsubscribe({
+      req: { method: "POST", body: { email, token: "wrong" }, headers: {} },
+      res: badRes,
+      db,
+    });
+    assert.equal(badRes._out.statusCode, 403);
+
+    // Accepts valid token
+    const okRes = makeMockRes();
+    await handlePublicUnsubscribe({
+      req: { method: "POST", body: { email, token, mode: "all" }, headers: {} },
+      res: okRes,
+      db,
+    });
+    assert.equal(okRes._out.statusCode, 200);
+    assert.equal(db._store.get("newsletter_subscribers").get("user_example_com").active, false);
+    assert.equal(db._store.get("users").get("u1").emailNotifications, false);
+    delete process.env.EMAIL_UNSUBSCRIBE_SECRET;
+  });
+
+  it("filters ineligible/duplicate jobs, prevents duplicate digest sends, and handles bounce webhooks", async () => {
+    const now = Date.now();
+    const jobs = [
+      { id: "j1", title: "Backend Engineer", company: "Stripe", location: "Bengaluru", experience: "1 - 3 Years", url: "https://stripe.com/1", status: "active", createdAt: now - 1000 },
+      { id: "j1_dup", title: "Backend Engineer", company: "Stripe", location: "Bengaluru", experience: "1 - 3 Years", url: "https://stripe.com/1", status: "active", createdAt: now - 2000 },
+      { id: "j_exp", title: "Expired Role", company: "OldCo", url: "https://old.co/1", status: "expired", createdAt: now - 1000 },
+      { id: "j_pend", title: "Pending Role", company: "NewCo", url: "https://new.co/1", status: "pending_approval", createdAt: now - 1000 },
+    ];
+
+    assert.equal(isJobEligibleForEmail(jobs[0], now), true);
+    assert.equal(isJobEligibleForEmail(jobs[2], now), false);
+    assert.equal(isJobEligibleForEmail(jobs[3], now), false);
+
+    const matched = selectJobsForSubscriber({ rolePreference: "Backend", experienceLevel: "1 - 3 Years" }, jobs, { nowMs: now });
+    assert.equal(matched.length, 1);
+    assert.equal(matched[0].id, "j1");
+
+    const rendered = renderJobDigestEmail({
+      campaignType: "daily",
+      jobs: matched,
+      subscriberEmail: "dev@example.com",
+      recipientName: "Dev",
+    });
+    assert.match(rendered.htmlContent, /utm_source=email&utm_medium=email&utm_campaign=daily_job_digest/);
+    assert.equal(rendered.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
+
+    // Disabled by default -> skips cleanly
+    const dbDisabled = createMockFirestore();
+    const skipped = await runScheduledDigestCampaign({ db: dbDisabled, campaignType: "daily", nowMs: now });
+    assert.equal(skipped.skipped, true);
+    assert.equal(skipped.reason, "automation_disabled");
+
+    // Enabled -> sends once, second run skips duplicate via idempotency key
+    let sentCalls = 0;
+    const db = createMockFirestore({
+      email_settings: { automation: { enabled: true, dailyLimit: 10 } },
+      newsletter_subscribers: {
+        dev_example_com: { email: "dev@example.com", active: true, frequency: "daily", consentVerified: true },
+        unsub_example_com: { email: "unsub@example.com", active: false, frequency: "daily" },
+      },
+      jobs: {
+        j1: jobs[0],
+        j_exp: jobs[2],
+      },
+    });
+    const fakeFetch = async (url) => {
+      if (url.includes("/account")) {
+        return { ok: true, status: 200, json: async () => ({ plan: [{ creditsType: "sendLimit", credits: 250 }] }) };
+      }
+      sentCalls++;
+      return { ok: true, status: 201, text: async () => JSON.stringify({ messageId: `<m_${sentCalls}>` }) };
+    };
+
+    const run1 = await runScheduledDigestCampaign({
+      db,
+      campaignType: "daily",
+      apiKey: "unit_key",
+      senderEmail: "jobs@getjoblink.in",
+      fetchImpl: fakeFetch,
+      nowMs: now,
+    });
+    assert.equal(run1.sent, 1);
+    assert.equal(sentCalls, 1);
+
+    const run2 = await runScheduledDigestCampaign({
+      db,
+      campaignType: "daily",
+      apiKey: "unit_key",
+      senderEmail: "jobs@getjoblink.in",
+      fetchImpl: fakeFetch,
+      nowMs: now,
+    });
+    assert.equal(run2.sent, 0);
+    assert.equal(run2.duplicatesSkipped, 1);
+    assert.equal(sentCalls, 1);
+
+    // Webhook hard_bounce suppresses subscriber
+    const whRes = makeMockRes();
+    await handleBrevoWebhook({
+      req: { method: "POST", headers: {}, body: { event: "hard_bounce", email: "dev@example.com", "message-id": "<m_1>" } },
+      res: whRes,
+      db,
+    });
+    assert.equal(whRes._out.statusCode, 200);
+    assert.equal(db._store.get("newsletter_subscribers").get("dev_example_com").suppressed, true);
+    assert.equal(
+      canReceiveDigestEmail(db._store.get("newsletter_subscribers").get("dev_example_com")).allowed,
+      false
+    );
+
+    // Expiring token, replay protection, verifiable consent, maskEmail, and dryRun
+    const nowMs = Date.now();
+    const exp = nowMs + 60_000;
+    const jti = "nonce_abc123";
+    const expToken = createUnsubscribeToken("dev@example.com", "sec_1", { exp, jti });
+    assert.equal(verifyUnsubscribeToken("dev@example.com", expToken, "sec_1", { exp, jti, nowMs }), true);
+    assert.equal(verifyUnsubscribeToken("dev@example.com", expToken, "sec_1", { exp: nowMs - 10, jti, nowMs }), false);
+    assert.equal(maskEmail("divyanshu@getjoblink.in"), "d***u@getjoblink.in");
+
+    assert.equal(hasVerifiableConsent({ email: "x@y.com" }), false);
+    assert.equal(hasVerifiableConsent({ email: "x@y.com", consentVerified: true }), true);
+    assert.equal(hasVerifiableConsent({ email: "x@y.com", source: "website_modal", createdAt: "2026-12-01" }), true);
+
+    const dbReconcile = createMockFirestore({
+      newsletter_subscribers: {
+        sub1: {
+          email: "dev@example.com",
+          active: false,
+          unsubscribeToken: expToken,
+          unsubscribeTokenExp: exp,
+          unsubscribeJti: jti,
+        },
+      },
+      users: {
+        u_dev: { email: "dev@example.com", emailNotifications: true, dailyReminder: true },
+      },
+    });
+    const rec1 = await reconcilePendingUnsubscribes({ db: dbReconcile, unsubscribeSecret: "sec_1", nowMs });
+    assert.equal(rec1.reconciled, 1);
+    assert.equal(dbReconcile._store.get("users").get("u_dev").emailNotifications, false);
+    assert.ok(dbReconcile._store.get("email_unsubscribe_used").get(jti));
+
+    // Replay with same jti blocked
+    await dbReconcile.collection("newsletter_subscribers").doc("sub2").set({
+      email: "dev@example.com",
+      active: false,
+      unsubscribeToken: expToken,
+      unsubscribeTokenExp: exp,
+      unsubscribeJti: jti,
+    });
+    const rec2 = await reconcilePendingUnsubscribes({ db: dbReconcile, unsubscribeSecret: "sec_1", nowMs });
+    assert.equal(rec2.replayedTokens, 1);
+
+    // Dry run succeeds without sending even when automation is disabled
+    const dryRes = await runScheduledDigestCampaign({
+      db: createMockFirestore({
+        newsletter_subscribers: {
+          s1: { email: "ok@example.com", active: true, frequency: "daily", consentVerified: true },
+        },
+        jobs: { j1: jobs[0] },
+      }),
+      campaignType: "daily",
+      dryRun: true,
+      nowMs: now,
+    });
+    assert.equal(dryRes.dryRun, true);
+    assert.equal(dryRes.wouldSend, 1);
+  });
+});

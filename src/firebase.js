@@ -1,8 +1,9 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getAnalytics } from "firebase/analytics";
+import { getAnalytics, setConsent, setAnalyticsCollectionEnabled } from "firebase/analytics";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
+import { applyInitialConsent } from "./utils/consentMode.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAdJURK2WoFuP-gTPqdKD9RV516RZQ-ueo",
@@ -19,7 +20,12 @@ const app = initializeApp(firebaseConfig);
 export let analytics = null;
 if (typeof window !== "undefined") {
   try {
+    // Apply Consent Mode v2 defaults before initializing the single Analytics instance
+    applyInitialConsent(setConsent);
     analytics = getAnalytics(app);
+    if (window.location?.pathname?.startsWith("/admin")) {
+      setAnalyticsCollectionEnabled(analytics, false);
+    }
   } catch (err) {
     console.warn("Firebase Analytics initialization skipped:", err?.message);
   }

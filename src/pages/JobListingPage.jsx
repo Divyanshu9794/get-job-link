@@ -143,17 +143,8 @@ export default function JobListingPage() {
     setTotalCount(BASELINE_TOTALS[category] || 776);
   }, [category]);
 
-  // Track homepage & category list views cleanly
-  useEffect(() => {
-    if (isHomePage) {
-      trackHomepageView(category);
-    } else {
-      trackJobListView({
-        listName: location.pathname,
-        category,
-      });
-    }
-  }, [isHomePage, category, location.pathname]);
+  // Track homepage & category list views cleanly after results settle
+  const lastTrackedListRef = useRef("");
 
   // When search or filters change, reset to page 1 and clear cache
   const handleFilterChange = (newFilters) => {
@@ -573,23 +564,55 @@ export default function JobListingPage() {
     return pageCache[currentPage] || [];
   }, [pageCache, currentPage]);
 
-  // Debounced search & filter analytics (zero PII)
+  const currentJobsCountRef = useRef(0);
+  useEffect(() => {
+    currentJobsCountRef.current = currentJobs.length;
+  }, [currentJobs.length]);
+
+  useEffect(() => {
+    if (loading) return;
+    const listKey = `${location.pathname}:${category}`;
+    if (lastTrackedListRef.current === listKey) return;
+    lastTrackedListRef.current = listKey;
+    if (isHomePage) {
+      trackHomepageView(category, currentJobsCountRef.current);
+    } else {
+      trackJobListView({
+        listName: location.pathname,
+        category,
+        resultCount: currentJobsCountRef.current,
+        pageType: "job_listing",
+      });
+    }
+  }, [loading, isHomePage, category, location.pathname]);
+
+  // Debounced search & filter analytics (zero PII, deduplicated against async count updates)
+  const lastTrackedSearchRef = useRef("");
   const prevFilterSigRef = useRef("");
   useEffect(() => {
     const q = searchTerm.trim();
-    if (!q) return;
+    if (!q) {
+      lastTrackedSearchRef.current = "";
+      return;
+    }
+    if (loading) return;
+    const searchKey = `${location.pathname}:${q.toLowerCase()}`;
+    if (lastTrackedSearchRef.current === searchKey) return;
+
     const timer = setTimeout(() => {
-      trackSearchJobs(q, currentJobs.length, location.pathname);
+      lastTrackedSearchRef.current = searchKey;
+      trackSearchJobs(q, currentJobsCountRef.current, location.pathname);
     }, 700);
     return () => clearTimeout(timer);
-  }, [searchTerm, currentJobs.length, location.pathname]);
+  }, [searchTerm, loading, location.pathname]);
 
   useEffect(() => {
-    const sig = JSON.stringify(filters);
+    if (loading) return;
+    const sig = `${category}:${JSON.stringify(filters)}`;
     if (sig === prevFilterSigRef.current) return;
     prevFilterSigRef.current = sig;
-    trackFilterJobs(filters, currentJobs.length, category);
-  }, [filters, currentJobs.length, category]);
+    trackFilterJobs(filters, currentJobsCountRef.current, category);
+  }, [filters, loading, category]);
 
   // Toggle individual job selection for admin LinkedIn batch sharing
   const handleToggleSelectJob = useCallback((jobId) => {

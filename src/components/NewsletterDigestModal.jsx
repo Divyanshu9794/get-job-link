@@ -46,6 +46,9 @@ export default function NewsletterDigestModal({ isOpen, onClose }) {
         frequency,
         active: true,
         source: "website_modal",
+        consentVerified: true,
+        consentSource: "website_modal",
+        consentTimestamp: new Date().toISOString(),
         createdAt: serverTimestamp(),
       };
 

@@ -28,6 +28,34 @@
     <meta name="twitter:title" content="Verified Daily Tech Jobs in India &amp; Remote | GetJobLink" />
     <meta name="twitter:description" content="Find verified daily tech jobs in India, remote, and worldwide. Apply via 100% direct company ATS links, plus free ATS resume checks and roadmaps." />
     <meta name="twitter:image" content="https://getjoblink.in/logo.jpeg" />
+    <!-- Google Consent Mode v2 Defaults (runs prior to AdSense and Firebase Analytics) -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){window.dataLayer.push(arguments);}
+      (function() {
+        var analyticsGranted = false;
+        var adsGranted = false;
+        try {
+          var raw = localStorage.getItem('gjl_consent_v2');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.version === 2 && parsed.decided) {
+              analyticsGranted = Boolean(parsed.analytics);
+              adsGranted = Boolean(parsed.ads);
+            }
+          }
+        } catch (e) {}
+        gtag('consent', 'default', {
+          ad_storage: adsGranted ? 'granted' : 'denied',
+          ad_user_data: adsGranted ? 'granted' : 'denied',
+          ad_personalization: adsGranted ? 'granted' : 'denied',
+          analytics_storage: analyticsGranted ? 'granted' : 'denied',
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+      })();
+    </script>
     <!-- Google AdSense Official Script & Publisher Meta -->
     <meta name="google-adsense-account" content="ca-pub-6002861264084272" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6002861264084272" crossorigin="anonymous"></script>

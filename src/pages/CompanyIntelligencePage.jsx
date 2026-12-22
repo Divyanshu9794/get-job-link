@@ -27,6 +27,7 @@ import {
   formatDisplaySalary,
 } from "../utils/jobClassification";
 import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
+import { trackApplyClick } from "../utils/gaAnalytics";
 import SEO from "../components/SEO";
 
 export default function CompanyIntelligencePage() {
@@ -399,6 +400,13 @@ export default function CompanyIntelligencePage() {
                           href={applyUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={() =>
+                            trackApplyClick(job, {
+                              source: "company_intelligence",
+                              pageType: "company_intelligence",
+                              applicationUrl: applyUrl,
+                            })
+                          }
                           className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
                         >
                           <span>Apply</span>

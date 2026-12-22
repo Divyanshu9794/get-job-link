@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   Zap,
@@ -16,6 +16,7 @@ import SEO from "../components/SEO";
 import { computeDailyJobDrop } from "../utils/careerIntelligence";
 import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import { useToast } from "../context/ToastContext";
+import { trackJobListView, trackFilterJobs } from "../utils/gaAnalytics";
 
 export default function JobDropPage() {
   const [jobs, setJobs] = useState([]);
@@ -83,6 +84,26 @@ export default function JobDropPage() {
     if (selectedTab === "remote") return dropAnalytics.remoteJobs;
     return dropAnalytics.jobs;
   }, [selectedTab, dropAnalytics]);
+
+  const listTrackedRef = useRef(false);
+  const lastTabRef = useRef("all");
+
+  useEffect(() => {
+    if (loading || listTrackedRef.current) return;
+    listTrackedRef.current = true;
+    trackJobListView({
+      listName: "/job-drops",
+      category: "job_drops",
+      resultCount: dropAnalytics.totalDropCount,
+      pageType: "job_drops",
+    });
+  }, [loading, dropAnalytics.totalDropCount]);
+
+  useEffect(() => {
+    if (loading || selectedTab === lastTabRef.current) return;
+    lastTabRef.current = selectedTab;
+    trackFilterJobs({ drop_tab: selectedTab }, displayedJobs.length, "job_drops");
+  }, [selectedTab, loading, displayedJobs.length]);
 
   const handleShareDrop = async () => {
     const url = window.location.href;

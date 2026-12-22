@@ -1,8 +1,17 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { ShieldCheck, ArrowLeft, SlidersHorizontal } from "lucide-react";
 import SEO from "../components/SEO";
+import { getStoredConsent, openConsentSettings } from "../utils/consentMode";
 
 export default function PrivacyPage() {
+  const [consentState, setConsentState] = useState(() => getStoredConsent());
+
+  useEffect(() => {
+    const sync = () => setConsentState(getStoredConsent());
+    window.addEventListener("gjl_consent_updated", sync);
+    return () => window.removeEventListener("gjl_consent_updated", sync);
+  }, []);
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12 px-4 sm:px-6 transition-colors duration-200">
       <SEO
@@ -102,12 +111,32 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2.5">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">4. Analytics &amp; Performance</h2>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">4. Analytics, Performance &amp; Consent Mode</h2>
             <p>
-              We use Google Analytics to understand aggregate website performance, popular career topics,
-              and job search patterns. This data is collected anonymously and cannot be used to identify
-              individual candidates personally.
+              We use Google Analytics 4 with <strong>Google Consent Mode v2</strong>. By default,
+              analytics and advertising storage remain denied until you grant consent. Analytics
+              events contain only aggregate job discovery and application-intent signals and never
+              include personal emails, resume text, or sensitive identifiers.
             </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="text-xs">
+                <span className="font-bold text-slate-900 dark:text-white block">
+                  Your Current Consent Status
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  Analytics: {consentState?.analytics ? "Granted" : "Denied"} &bull; Ad Personalization:{" "}
+                  {consentState?.ads ? "Granted" : "Denied"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={openConsentSettings}
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Manage Cookie Preferences</span>
+              </button>
+            </div>
           </section>
 
           <section className="space-y-2.5">

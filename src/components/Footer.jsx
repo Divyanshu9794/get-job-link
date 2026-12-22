@@ -10,6 +10,7 @@ import {
   Keyboard,
 } from "lucide-react";
 import logoImg from "../assets/logo.jpeg";
+import { openConsentSettings } from "../utils/consentMode";
 
 export default function Footer() {
   return (
@@ -400,6 +401,14 @@ export default function Footer() {
 
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/privacy-policy" className="text-slate-300 hover:text-white transition-colors inline-flex items-center min-h-[24px] py-0.5">Privacy Policy</Link>
+            <span className="text-slate-600" aria-hidden="true">&bull;</span>
+            <button
+              type="button"
+              onClick={openConsentSettings}
+              className="text-slate-300 hover:text-white transition-colors inline-flex items-center min-h-[24px] py-0.5 cursor-pointer"
+            >
+              Cookie Preferences
+            </button>
             <span className="text-slate-600" aria-hidden="true">&bull;</span>
             <Link to="/terms-and-conditions" className="text-slate-300 hover:text-white transition-colors inline-flex items-center min-h-[24px] py-0.5">Terms of Use</Link>
             <span className="text-slate-600" aria-hidden="true">&bull;</span>
