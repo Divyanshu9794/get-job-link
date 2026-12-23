@@ -47,12 +47,14 @@ export default function Navbar() {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [exploreDropdownOpen, setExploreDropdownOpen] = useState(false);
   const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
+  const [resourcesDropdownOpen, setResourcesDropdownOpen] = useState(false);
   const [prefModalOpen, setPrefModalOpen] = useState(false);
   const [digestModalOpen, setDigestModalOpen] = useState(false);
 
   const dropdownRef = useRef(null);
   const exploreRef = useRef(null);
   const toolsRef = useRef(null);
+  const resourcesRef = useRef(null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -73,6 +75,9 @@ export default function Navbar() {
       if (toolsRef.current && !toolsRef.current.contains(event.target)) {
         setToolsDropdownOpen(false);
       }
+      if (resourcesRef.current && !resourcesRef.current.contains(event.target)) {
+        setResourcesDropdownOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -84,6 +89,7 @@ export default function Navbar() {
     setUserDropdownOpen(false);
     setExploreDropdownOpen(false);
     setToolsDropdownOpen(false);
+    setResourcesDropdownOpen(false);
   }, [location.pathname]);
 
   const isJobsActive = () => {
@@ -122,11 +128,20 @@ export default function Navbar() {
     ].some((p) => currentPath.startsWith(p));
   };
 
+  const isResourcesActive = () => {
+    return [
+      "/career-guides",
+      "/community",
+      "/alerts",
+    ].some((p) => currentPath.startsWith(p));
+  };
+
   const handleNavClick = () => {
     setMobileMenuOpen(false);
     setUserDropdownOpen(false);
     setExploreDropdownOpen(false);
     setToolsDropdownOpen(false);
+    setResourcesDropdownOpen(false);
   };
 
   const handleLogin = async () => {
@@ -268,13 +283,13 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors duration-150">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-2">
+      <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors duration-150">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 gap-2 min-w-0">
             {/* Logo & Brand */}
             <Link
               to="/"
-              className="flex items-center space-x-2.5 group select-none shrink-0"
+              className="flex items-center space-x-2 group select-none shrink-0"
               onClick={handleNavClick}
             >
               <img
@@ -282,44 +297,44 @@ export default function Navbar() {
                 alt="GetJobLink Logo"
                 width="32"
                 height="32"
-                className="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 dark:border-slate-700 group-hover:scale-105 transition-transform"
+                className="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 dark:border-slate-700 group-hover:scale-105 transition-transform shrink-0"
               />
               <div className="flex flex-col">
-                <span className="text-lg font-black tracking-tight text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                <span className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors whitespace-nowrap">
                   GetJob<span className="text-blue-600 dark:text-blue-400">Link</span>
                 </span>
-                <span className="text-xs text-slate-600 dark:text-slate-400 font-medium -mt-0.5 hidden sm:inline">
+                <span className="text-[11px] leading-tight text-slate-600 dark:text-slate-400 font-medium hidden sm:inline lg:hidden xl:inline whitespace-nowrap">
                   Verified Daily Tech Jobs
                 </span>
               </div>
             </Link>
 
             {/* Desktop Hierarchical Navigation */}
-            <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1.5 shrink-0">
-              {/* Home */}
-              <Link
-                to="/"
-                className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                  currentPath === "/"
-                    ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
-                }`}
-              >
-                <Home className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
-                <span>Home</span>
-              </Link>
-
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
               {/* Jobs */}
               <Link
                 to="/jobs/india"
-                className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                  isJobsActive() && currentPath !== "/"
+                className={`inline-flex items-center space-x-1.5 px-2 xl:px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                  isJobsActive() && !currentPath.startsWith("/daily-jobs") && !currentPath.startsWith("/job-drops")
                     ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
                 }`}
               >
                 <Briefcase className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
                 <span>Jobs</span>
+              </Link>
+
+              {/* Daily Jobs */}
+              <Link
+                to="/daily-jobs"
+                className={`hidden xl:inline-flex items-center space-x-1.5 px-2 xl:px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                  currentPath.startsWith("/daily-jobs") || currentPath.startsWith("/job-drops")
+                    ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
+                }`}
+              >
+                <Zap className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                <span>Daily Jobs</span>
               </Link>
 
               {/* Explore Dropdown */}
@@ -329,8 +344,9 @@ export default function Navbar() {
                   onClick={() => {
                     setExploreDropdownOpen(!exploreDropdownOpen);
                     setToolsDropdownOpen(false);
+                    setResourcesDropdownOpen(false);
                   }}
-                  className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                  className={`inline-flex items-center space-x-1.5 px-2 xl:px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                     isExploreActive() || exploreDropdownOpen
                       ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
                       : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
@@ -385,7 +401,7 @@ export default function Navbar() {
               {/* Companies */}
               <Link
                 to="/companies"
-                className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`inline-flex items-center space-x-1.5 px-2 xl:px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                   currentPath.startsWith("/companies") || currentPath.startsWith("/hiring-radar/company/")
                     ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
@@ -395,23 +411,10 @@ export default function Navbar() {
                 <span>Companies</span>
               </Link>
 
-                {/* Daily Jobs */}
-                <Link
-                  to="/daily-jobs"
-                  className={`hidden xl:inline-flex items-center space-x-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                    currentPath.startsWith("/daily-jobs") || currentPath.startsWith("/job-drops")
-                      ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
-                  }`}
-                >
-                  <Zap className="w-3.5 h-3.5 shrink-0 text-amber-500" />
-                  <span>Daily Jobs</span>
-                </Link>
-
-                {/* Career Companion */}
+              {/* Career Companion */}
               <Link
                 to="/career-companion"
-                className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`inline-flex items-center space-x-1.5 px-2 xl:px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                   currentPath.startsWith("/career-companion")
                     ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
@@ -428,8 +431,9 @@ export default function Navbar() {
                   onClick={() => {
                     setToolsDropdownOpen(!toolsDropdownOpen);
                     setExploreDropdownOpen(false);
+                    setResourcesDropdownOpen(false);
                   }}
-                  className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                  className={`inline-flex items-center space-x-1.5 px-2 xl:px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                     isToolsActive() || toolsDropdownOpen
                       ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
                       : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
@@ -481,43 +485,99 @@ export default function Navbar() {
                 )}
               </div>
 
-              {/* Community */}
-              <Link
-                to="/community"
-                className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                  currentPath.startsWith("/community")
-                    ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
-                }`}
-              >
-                <Users className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
-                <span>Community</span>
-              </Link>
+              {/* Resources Dropdown (Community, Career Guides, Smart Alerts) */}
+              <div className="relative" ref={resourcesRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResourcesDropdownOpen(!resourcesDropdownOpen);
+                    setExploreDropdownOpen(false);
+                    setToolsDropdownOpen(false);
+                  }}
+                  className={`inline-flex items-center space-x-1.5 px-2 xl:px-2.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                    isResourcesActive() || resourcesDropdownOpen
+                      ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
+                  }`}
+                  aria-expanded={resourcesDropdownOpen}
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>Resources</span>
+                  <ChevronDown className={`w-3 h-3 transition-transform ${resourcesDropdownOpen ? "rotate-180" : ""}`} />
+                </button>
 
-              {/* Career Guides */}
-              <Link
-                to="/career-guides"
-                className={`inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
-                  currentPath.startsWith("/career-guides")
-                    ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
-                <span>Career Guides</span>
-              </Link>
+                {resourcesDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-2 z-50 animate-in fade-in space-y-0.5">
+                    <div className="px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      Community &amp; Guides
+                    </div>
+                    <Link
+                      to="/career-guides"
+                      onClick={() => setResourcesDropdownOpen(false)}
+                      className={`flex items-start space-x-3 px-3.5 py-2 text-xs transition-colors rounded-lg mx-1 ${
+                        currentPath.startsWith("/career-guides")
+                          ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-blue-600 dark:hover:text-blue-400"
+                      }`}
+                    >
+                      <BookOpen className="w-4 h-4 mt-0.5 shrink-0 text-amber-500" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-semibold truncate">Career Guides</div>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                          Roadmaps, prep strategies &amp; hiring playbooks
+                        </p>
+                      </div>
+                    </Link>
+                    <Link
+                      to="/community"
+                      onClick={() => setResourcesDropdownOpen(false)}
+                      className={`flex items-start space-x-3 px-3.5 py-2 text-xs transition-colors rounded-lg mx-1 ${
+                        currentPath.startsWith("/community")
+                          ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-blue-600 dark:hover:text-blue-400"
+                      }`}
+                    >
+                      <Users className="w-4 h-4 mt-0.5 shrink-0 text-emerald-500" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-semibold truncate">Community</div>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                          Peer prep discussions &amp; candidate wins
+                        </p>
+                      </div>
+                    </Link>
+                    <Link
+                      to="/alerts"
+                      onClick={() => setResourcesDropdownOpen(false)}
+                      className={`flex items-start space-x-3 px-3.5 py-2 text-xs transition-colors rounded-lg mx-1 ${
+                        currentPath.startsWith("/alerts")
+                          ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-blue-600 dark:hover:text-blue-400"
+                      }`}
+                    >
+                      <Bell className="w-4 h-4 mt-0.5 shrink-0 text-blue-500" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-semibold truncate">Smart Job Alerts</div>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                          Custom role, stack &amp; company alerts
+                        </p>
+                      </div>
+                    </Link>
+                  </div>
+                )}
+              </div>
             </nav>
 
             {/* Right Section: Digest, Theme Toggle & Profile/Login */}
-            <div className="hidden sm:flex items-center space-x-2 shrink-0">
+            <div className="hidden lg:flex items-center space-x-1.5 xl:space-x-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setDigestModalOpen(true)}
                 title="Subscribe to Weekly Tech Jobs Digest"
-                className="inline-flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors shadow-2xs shrink-0"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors shadow-2xs shrink-0"
               >
                 <Mail className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-                <span className="hidden xl:inline whitespace-nowrap">Weekly Digest</span>
+                <span className="hidden 2xl:inline whitespace-nowrap">Weekly Digest</span>
+                <span className="hidden xl:inline 2xl:hidden whitespace-nowrap">Digest</span>
               </button>
 
               <ThemeToggle />
