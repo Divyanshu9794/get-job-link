@@ -26,21 +26,14 @@ const SENSITIVE_QUERY_KEYS = new Set([
 
 let adminSessionActive = false;
 let testDispatcher = null;
+let lastConsentGrantedPageViewKey = "";
 const recentEventTimestamps = new Map();
 
 /**
- * Sets whether the current authenticated session belongs to an administrator.
- * Admin activity and `/admin` routes are excluded from GA4 custom tracking.
+ * Admin kill-switch helper — completely separated from user consent logic.
+ * Returns true if the current session is an admin or the route is `/admin`.
  */
-export function setAnalyticsAdminMode(isAdmin, currentPathname) {
-  adminSessionActive = Boolean(isAdmin);
-  syncAnalyticsCollectionState(currentPathname);
-}
-
-/**
- * Returns true if analytics collection/events must be suppressed (admin or no consent).
- */
-export function isAnalyticsSuppressed(pathnameOverride) {
+export function isAdminAnalyticsExcluded(pathnameOverride) {
   if (adminSessionActive) return true;
   const pathname =
     pathnameOverride !== undefined
@@ -48,18 +41,36 @@ export function isAnalyticsSuppressed(pathnameOverride) {
       : typeof window !== "undefined"
       ? window.location?.pathname || ""
       : "";
-  if (String(pathname).startsWith("/admin")) return true;
+  return String(pathname).startsWith("/admin");
+}
+
+/**
+ * Sets whether the current authenticated session belongs to an administrator.
+ * Admin activity and `/admin` routes are excluded from GA4 tracking.
+ */
+export function setAnalyticsAdminMode(isAdmin, currentPathname) {
+  adminSessionActive = Boolean(isAdmin);
+  syncAnalyticsCollectionState(currentPathname);
+}
+
+/**
+ * Returns true if analytics collection/events must be suppressed.
+ * Basic Consent Mode: BOTH admin exclusion AND missing analytics consent suppress collection/events.
+ */
+export function isAnalyticsSuppressed(pathnameOverride) {
+  if (isAdminAnalyticsExcluded(pathnameOverride)) return true;
   if (!hasAnalyticsConsent()) return true;
   return false;
 }
 
 /**
- * Synchronizes Firebase Analytics collection enabled state with admin & consent status.
+ * Synchronizes Firebase Analytics collection enabled state (Basic Consent Mode).
+ * Collection stays disabled for admins AND for visitors who have not granted analytics consent.
  */
 export function syncAnalyticsCollectionState(pathnameOverride) {
   if (typeof window === "undefined" || !analytics) return;
   try {
-    const enabled = !isAnalyticsSuppressed(pathnameOverride);
+    const enabled = !isAdminAnalyticsExcluded(pathnameOverride) && hasAnalyticsConsent();
     setAnalyticsCollectionEnabled(analytics, enabled);
   } catch (err) {
     console.debug("GA4 collection sync skipped:", err?.message);
@@ -78,6 +89,41 @@ export function setAnalyticsDispatcherForTesting(fn) {
  */
 export function resetAnalyticsDedupeForTesting() {
   recentEventTimestamps.clear();
+  lastConsentGrantedPageViewKey = "";
+}
+
+/**
+ * Records exactly ONE `page_view` for the current SPA route when a visitor grants
+ * analytics consent mid-visit (since Basic Consent Mode dropped the initial page_view).
+ * Deduplicated against rapid consent update events and React lifecycle re-renders.
+ */
+export function trackConsentGrantedPageView(pathname = "/", { search = "" } = {}) {
+  if (isAnalyticsSuppressed(pathname)) return false;
+
+  const cleanPath = String(pathname || "/").split("?")[0] || "/";
+  const fullPath = `${cleanPath}${search || ""}`.slice(0, 200);
+  if (lastConsentGrantedPageViewKey === fullPath) return false;
+  if (shouldSkipEvent(`consent_page_view:${fullPath}`, 2000, pathname)) return false;
+
+  lastConsentGrantedPageViewKey = fullPath;
+  const pageType = getPageType(cleanPath);
+  const pageTitle =
+    (typeof document !== "undefined" && document.title) || getDefaultRouteTitle(cleanPath);
+  const pageLocation =
+    typeof window !== "undefined" && window.location?.href
+      ? window.location.href.slice(0, 300)
+      : `https://getjoblink.in${fullPath}`;
+
+  return trackGaEvent(
+    "page_view",
+    {
+      page_path: fullPath,
+      page_location: pageLocation,
+      page_title: pageTitle.slice(0, 150),
+      page_type: pageType,
+    },
+    { pathname: cleanPath }
+  );
 }
 
 function shouldDedupe(key, windowMs = 1500) {

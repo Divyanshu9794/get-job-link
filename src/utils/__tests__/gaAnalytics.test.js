@@ -19,7 +19,9 @@ import {
   trackFilterJobs,
   trackJobListView,
   setAnalyticsAdminMode,
+  isAdminAnalyticsExcluded,
   isAnalyticsSuppressed,
+  trackConsentGrantedPageView,
   setAnalyticsDispatcherForTesting,
   resetAnalyticsDedupeForTesting,
 } from "../gaAnalytics.js";
@@ -137,8 +139,8 @@ describe("Consent Mode v2 Behavior", () => {
     assert.equal(settings.ad_personalization, "denied");
     assert.equal(settings.functionality_storage, "granted");
     assert.deepEqual(firebaseDefault, settings);
-    assert.equal(env.gtagCalls[0][0], "consent");
-    assert.equal(env.gtagCalls[0][1], "default");
+    // Single owner for `consent default`: when firebaseSetConsent is provided, gtag is NOT called redundantly
+    assert.equal(env.gtagCalls.length, 0);
   });
 
   it("updates Consent Mode v2 and persists choices when user grants or revokes consent", () => {
@@ -415,5 +417,105 @@ describe("GA4 Data API Report Service", () => {
     assert.equal(report.retention.cohorts.dau, 120);
     assert.equal(report.jobPerformance.customDimensionsAvailable, false);
     assert.match(report.jobPerformance.customDimensionError, /customEvent:job_id/);
+  });
+});
+
+describe("Basic Consent Mode v2 Regression Suite", () => {
+  let restoreBrowser;
+  let emitted;
+
+  beforeEach(() => {
+    restoreBrowser = installMockBrowser("/jobs/india");
+    emitted = [];
+    resetAnalyticsDedupeForTesting();
+    setAnalyticsAdminMode(false, "/jobs/india");
+    setAnalyticsDispatcherForTesting((name, payload) => {
+      emitted.push({ name, payload });
+    });
+  });
+
+  afterEach(() => {
+    setAnalyticsDispatcherForTesting(null);
+    setAnalyticsAdminMode(false, "/jobs/india");
+    restoreBrowser.restore();
+  });
+
+  it("blocks page_view and custom events on first visit without interaction", () => {
+    assert.equal(hasAnalyticsConsent(), false);
+    assert.equal(isAnalyticsSuppressed("/jobs/india"), true);
+    assert.equal(trackConsentGrantedPageView("/jobs/india"), false);
+    assert.equal(trackGaEvent("view_homepage", { page_type: "home" }), false);
+    assert.equal(emitted.length, 0);
+  });
+
+  it("uses a single owner for consent default when index.html already initialized dataLayer", () => {
+    globalThis.window.dataLayer = [["consent", "default", { analytics_storage: "denied" }]];
+    let fbCalls = 0;
+    applyInitialConsent(() => {
+      fbCalls++;
+    });
+    assert.equal(fbCalls, 0);
+    assert.equal(restoreBrowser.gtagCalls.length, 0);
+  });
+
+  it("uses a single owner for consent update on Accept All and emits exactly one page_view", () => {
+    let fbUpdateCalls = 0;
+    const rec = updateConsentPreferences({ analytics: true, ads: true }, () => {
+      fbUpdateCalls++;
+    });
+    assert.equal(rec.analytics, true);
+    assert.equal(fbUpdateCalls, 1);
+    assert.equal(restoreBrowser.gtagCalls.length, 0);
+
+    // First call emits page_view
+    assert.equal(trackConsentGrantedPageView("/jobs/india", { search: "?exp=fresher" }), true);
+    // Duplicate calls (React StrictMode / repeated consent event) are suppressed
+    assert.equal(trackConsentGrantedPageView("/jobs/india", { search: "?exp=fresher" }), false);
+    assert.equal(emitted.filter((e) => e.name === "page_view").length, 1);
+  });
+
+  it("keeps collection suppressed on Essential Only and allows Analytics ON / Ads OFF", () => {
+    updateConsentPreferences({ analytics: false, ads: false });
+    assert.equal(hasAnalyticsConsent(), false);
+    assert.equal(trackConsentGrantedPageView("/jobs/india"), false);
+    assert.equal(emitted.length, 0);
+
+    updateConsentPreferences({ analytics: true, ads: false });
+    assert.equal(hasAnalyticsConsent(), true);
+    assert.equal(hasAdsConsent(), false);
+    assert.equal(trackConsentGrantedPageView("/jobs/remote"), true);
+    assert.equal(emitted.length, 1);
+    assert.equal(emitted[0].name, "page_view");
+  });
+
+  it("revokes consent cleanly and stops future events", () => {
+    updateConsentPreferences({ analytics: true, ads: true });
+    assert.equal(hasAnalyticsConsent(), true);
+
+    const gtagBeforeRevoke = restoreBrowser.gtagCalls.length;
+    let fbRevokeCalls = 0;
+    resetConsentPreferences(() => {
+      fbRevokeCalls++;
+    });
+    assert.equal(fbRevokeCalls, 1);
+    assert.equal(restoreBrowser.gtagCalls.length, gtagBeforeRevoke);
+    assert.equal(hasAnalyticsConsent(), false);
+    assert.equal(trackConsentGrantedPageView("/jobs/world"), false);
+    assert.equal(trackGaEvent("click_apply", { job_id: "1" }), false);
+    assert.equal(emitted.length, 0);
+  });
+
+  it("separates admin kill switch from user consent and blocks /admin even when consented", () => {
+    updateConsentPreferences({ analytics: true, ads: true });
+    assert.equal(hasAnalyticsConsent(), true);
+    assert.equal(isAdminAnalyticsExcluded("/jobs/india"), false);
+    assert.equal(isAdminAnalyticsExcluded("/admin"), true);
+    assert.equal(isAnalyticsSuppressed("/admin"), true);
+
+    setAnalyticsAdminMode(true, "/jobs/india");
+    assert.equal(isAdminAnalyticsExcluded("/jobs/india"), true);
+    assert.equal(isAnalyticsSuppressed("/jobs/india"), true);
+    assert.equal(trackConsentGrantedPageView("/jobs/india"), false);
+    assert.equal(emitted.length, 0);
   });
 });

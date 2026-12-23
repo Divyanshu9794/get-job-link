@@ -6,6 +6,7 @@ import {
   captureAttributionFromUrl,
   setAnalyticsAdminMode,
   syncRouteAnalyticsContext,
+  trackConsentGrantedPageView,
   trackEmailLandingIfPresent,
   trackShareLinkVisitIfPresent,
 } from "../utils/gaAnalytics";
@@ -26,10 +27,13 @@ export default function PageUsageTracker() {
   }, [location.pathname, isAdmin]);
 
   useEffect(() => {
-    const handleConsentUpdate = () => {
+    const handleConsentUpdate = (event) => {
       syncRouteAnalyticsContext(location.pathname);
-      trackEmailLandingIfPresent(location.search, location.pathname);
-      trackShareLinkVisitIfPresent(location.search, location.pathname);
+      if (event?.detail?.analytics === true) {
+        trackConsentGrantedPageView(location.pathname, { search: location.search });
+        trackEmailLandingIfPresent(location.search, location.pathname);
+        trackShareLinkVisitIfPresent(location.search, location.pathname);
+      }
     };
     window.addEventListener("gjl_consent_updated", handleConsentUpdate);
     return () => window.removeEventListener("gjl_consent_updated", handleConsentUpdate);

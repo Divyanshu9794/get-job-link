@@ -92,19 +92,38 @@ function dispatchGtagConsent(command, settings) {
 }
 
 /**
+ * Checks whether a `gtag('consent', 'default', ...)` command has already been pushed
+ * (e.g., by the synchronous inline script in index.html).
+ */
+function hasDefaultConsentInDataLayer() {
+  if (typeof window === "undefined" || !Array.isArray(window.dataLayer)) return false;
+  return window.dataLayer.some((entry) => {
+    if (!entry) return false;
+    return entry[0] === "consent" && entry[1] === "default";
+  });
+}
+
+/**
  * Applies the initial Consent Mode v2 defaults before Firebase Analytics initializes.
+ * Establishes ONE owner per command:
+ *  - If index.html already pushed `gtag('consent', 'default', ...)`, do not emit a duplicate gtag default.
+ *  - Otherwise emit via `firebaseSetConsent` when provided, or `dispatchGtagConsent` as fallback.
  * @param {(settings: object) => void} [firebaseSetConsent]
  */
 export function applyInitialConsent(firebaseSetConsent) {
   const stored = getStoredConsent();
   const settings = toGtagConsentSettings(stored);
-  dispatchGtagConsent("default", { ...settings, wait_for_update: 500 });
+  const alreadyInitializedByHead = hasDefaultConsentInDataLayer();
 
-  if (typeof firebaseSetConsent === "function") {
-    try {
-      firebaseSetConsent(settings);
-    } catch {
-      // Ignore if analytics is unavailable
+  if (!alreadyInitializedByHead) {
+    if (typeof firebaseSetConsent === "function") {
+      try {
+        firebaseSetConsent(settings);
+      } catch {
+        // Ignore if analytics is unavailable
+      }
+    } else {
+      dispatchGtagConsent("default", { ...settings, wait_for_update: 500 });
     }
   }
   return settings;
@@ -112,6 +131,7 @@ export function applyInitialConsent(firebaseSetConsent) {
 
 /**
  * Persists user consent choices and updates Google Consent Mode v2 + Firebase Analytics.
+ * Uses a SINGLE owner for the `update` command to prevent duplicate Tag Assistant updates.
  * @param {{ analytics: boolean, ads: boolean }} choice
  * @param {(settings: object) => void} [firebaseSetConsent]
  */
@@ -133,14 +153,14 @@ export function updateConsentPreferences(choice, firebaseSetConsent) {
   }
 
   const settings = toGtagConsentSettings(record);
-  dispatchGtagConsent("update", settings);
-
   if (typeof firebaseSetConsent === "function") {
     try {
       firebaseSetConsent(settings);
     } catch {
       // Ignore if analytics is unavailable
     }
+  } else {
+    dispatchGtagConsent("update", settings);
   }
 
   if (typeof window !== "undefined") {
@@ -156,6 +176,7 @@ export function updateConsentPreferences(choice, firebaseSetConsent) {
 
 /**
  * Clears stored consent and reverts Consent Mode v2 to denied defaults.
+ * Uses a SINGLE owner for the `update` command to prevent duplicate Tag Assistant updates.
  * @param {(settings: object) => void} [firebaseSetConsent]
  */
 export function resetConsentPreferences(firebaseSetConsent) {
@@ -167,14 +188,14 @@ export function resetConsentPreferences(firebaseSetConsent) {
     }
   }
   const settings = toGtagConsentSettings(null);
-  dispatchGtagConsent("update", settings);
-
   if (typeof firebaseSetConsent === "function") {
     try {
       firebaseSetConsent(settings);
     } catch {
       // Ignore
     }
+  } else {
+    dispatchGtagConsent("update", settings);
   }
 
   if (typeof window !== "undefined") {
