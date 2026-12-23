@@ -34,6 +34,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { isJobDuplicate } from "../utils/jobFetchEngine";
 import { normalizeJobfoundPayload } from "../utils/jobfoundClientHelper";
+import { isJoboPayload, normalizeJoboPayload } from "../utils/joboClientHelper";
 import { clearSharedJobsCache } from "../utils/sharedJobsService";
 
 const CLOUD_FN_URL =
@@ -203,22 +204,29 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
         const shouldPublish = Boolean(sourceState.autoPublishVerified) && !cand.uncertain;
         const cleanDoc = { ...cand };
         delete cleanDoc.uncertain;
+        const safeDocId = String(
+          cleanDoc.externalId ||
+            cleanDoc.id ||
+            cleanDoc.sourceJobId ||
+            `${cleanDoc.source || "import"}_${Date.now()}_${newlyDiscovered}`
+        ).replace(/[^a-zA-Z0-9_-]/g, "_");
+        cleanDoc.externalId = safeDocId;
 
         if (shouldPublish) {
           batch.set(
-            doc(db, "jobs", cleanDoc.externalId),
+            doc(db, "jobs", safeDocId),
             {
               ...cleanDoc,
               status: "active",
               jobStatus: "active",
-              publishedVia: "jobfound_verified_auto",
+              publishedVia: cleanDoc.source === "jobo" ? "jobo_verified_auto" : "jobfound_verified_auto",
             },
             { merge: true }
           );
           published++;
         } else {
           batch.set(
-            doc(db, "staging_jobs", cleanDoc.externalId),
+            doc(db, "staging_jobs", safeDocId),
             {
               ...cleanDoc,
               status: "pending_approval",
@@ -455,18 +463,21 @@ export default function AdminJobfoundSourceCard({ existingJobs = [], onStagingUp
     const startedAt = new Date().toISOString();
     try {
       const parsed = JSON.parse(rawJsonInput.trim());
-      const { totalFetched, validCandidates, rejectedSamples } = normalizeJobfoundPayload(parsed, startedAt);
+      const usingJobo = isJoboPayload(parsed);
+      const { totalFetched, validCandidates, rejectedSamples } = usingJobo
+        ? normalizeJoboPayload(parsed, startedAt)
+        : normalizeJobfoundPayload(parsed, startedAt);
       const resSummary = await persistNormalizedBatchToFirestore({
         totalFetched,
         validCandidates,
         rejectedSamples,
-        trigger: "manual_json_import",
+        trigger: usingJobo ? "manual_jobo_json_import" : "manual_json_import",
         startedAt,
       });
       setRawJsonInput("");
       setImportOpen(false);
       showToast(
-        `Imported ${resSummary.totalFetched} Jobfound records: ${resSummary.newlyDiscovered} new (${resSummary.pendingApproval} pending approval, ${resSummary.duplicatesSkipped} duplicates).`
+        `Imported ${resSummary.totalFetched} ${usingJobo ? "Jobo" : "Jobfound"} records: ${resSummary.newlyDiscovered} new (${resSummary.pendingApproval} pending approval, ${resSummary.duplicatesSkipped} duplicates).`
       );
     } catch (err) {
       showToast(`Import failed: ${err.message}`, "error");
