@@ -22,6 +22,7 @@ import { processHiringRadarData } from "../utils/hiringRadarAnalytics.js";
 import { getCompanyColor, getCompanyInitials } from "../utils/jobClassification";
 import { fetchActiveJobsShared, getCachedActiveJobsSync } from "../utils/sharedJobsService";
 import SEO from "../components/SEO";
+import HiringRadar3D from "../components/three/HiringRadar3D";
 
 export default function HiringRadarPage() {
   const [loading, setLoading] = useState(true);
@@ -210,6 +211,11 @@ export default function HiringRadarPage() {
 
         {!loading && radarData && (
           <>
+            {/* ========================================================================= */}
+            {/* SECTION A0: INTERACTIVE 3D HIRING RADAR                                   */}
+            {/* ========================================================================= */}
+            <HiringRadar3D companies={filteredCompanies} />
+
             {/* ========================================================================= */}
             {/* SECTION A: OVERVIEW CARDS WITH HISTORICAL COMPARISONS                     */}
             {/* ========================================================================= */}

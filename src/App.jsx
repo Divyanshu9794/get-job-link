@@ -11,6 +11,8 @@ import ConversionNudgeBanner from "./components/ConversionNudgeBanner";
 import CookieConsentBanner from "./components/CookieConsentBanner";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PageUsageTracker from "./components/PageUsageTracker";
+import Global3DScene from "./components/three/Global3DScene";
+import PageTransition3D from "./components/three/PageTransition3D";
 
 // Critical landing page loaded synchronously for immediate render
 import JobListingPage from "./pages/JobListingPage";
@@ -100,6 +102,7 @@ function AppRoutesShell() {
     <ErrorBoundary resetKey={location.pathname}>
       <ScrollToTop />
       <Suspense fallback={<PageLoading />}>
+        <PageTransition3D routeKey={location.pathname}>
         <Routes>
                   {/* Home & Job Categories */}
                   <Route path="/" element={<JobListingPage />} />
@@ -179,6 +182,7 @@ function AppRoutesShell() {
                   {/* Fallback */}
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
+        </PageTransition3D>
       </Suspense>
     </ErrorBoundary>
   );
@@ -191,11 +195,14 @@ export default function App() {
         <PageUsageTracker />
         <ThemeProvider>
           <ToastProvider>
-            <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-150 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
+            <div className="relative isolate min-h-screen flex flex-col bg-slate-50 dark:bg-[#050b18] text-slate-800 dark:text-slate-100 transition-colors duration-150 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
+              {/* Shared Global 3D Spatial Backdrop */}
+              <Global3DScene />
+
               {/* Responsive Navbar with Single Login & Profile Dropdown */}
               <Navbar />
 
-              {/* Application Routes */}
+              {/* Application Routes (no z-index wrapper so fixed z-50 modals always sit above Navbar & Footer) */}
               <div className="flex-1">
                 <AppRoutesShell />
               </div>

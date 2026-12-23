@@ -58,6 +58,7 @@ import {
 } from "../services/careerCompanionService";
 import { calculateJobMatch } from "../utils/jobMatchEngine";
 import { extractSkillsFromText } from "../utils/jobFetchEngine";
+import SkillUniverse3D from "../components/three/SkillUniverse3D";
 import {
   trackJobDetailView,
   trackApplyClick,
@@ -813,22 +814,29 @@ export default function JobDetailPage() {
         </div>
       </div>
 
-      {/* Skills Section (if present) */}
+      {/* 3D Skill Universe & Skills Section (if present) */}
       {skills.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-7 shadow-sm mb-6 transition-colors duration-150">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3 flex items-center space-x-2">
-            <Award className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>Required &amp; Preferred Skills</span>
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {skills.map((skill, idx) => (
-              <span
-                key={idx}
-                className="bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 font-semibold text-xs px-3 py-1 rounded-lg"
-              >
-                {skill}
-              </span>
-            ))}
+        <div className="space-y-4 mb-6">
+          <SkillUniverse3D
+            roleTitle={job.title || "Target Role"}
+            skills={skills}
+            matchedSkills={jobMatch?.matchedSkills || []}
+          />
+          <div className="bg-white/95 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-7 shadow-sm transition-colors duration-150">
+            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3 flex items-center space-x-2">
+              <Award className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>Required &amp; Preferred Skills</span>
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {skills.map((skill, idx) => (
+                <span
+                  key={idx}
+                  className="bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 font-semibold text-xs px-3 py-1 rounded-lg"
+                >
+                  {skill}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       )}

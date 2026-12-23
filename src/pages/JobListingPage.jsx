@@ -32,7 +32,9 @@ import {
   BookOpen,
   TrendingUp,
   ArrowRight,
+  Search,
 } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { CAREER_GUIDES } from "../data/careerGuidesData";
 import { db } from "../firebase";
 import { fetchStaticJobsSnapshot, getCachedActiveJobsSync } from "../utils/sharedJobsService";
@@ -44,6 +46,12 @@ import SEO from "../components/SEO";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import LinkedInBatchShareModal from "../components/LinkedInBatchShareModal";
+import NewsletterDigestModal from "../components/NewsletterDigestModal";
+import HomepageSections from "../components/home/HomepageSections";
+
+const CareerHero3D = lazy(() => import("../components/three/CareerHero3D"));
+const DigitalCity3D = lazy(() => import("../components/three/DigitalCity3D"));
+import MagneticButton from "../components/three/MagneticButton";
 import { appendUtmParams, trackHomepageView, trackJobListView, trackSearchJobs, trackFilterJobs } from "../utils/gaAnalytics";
 import {
   isIndiaJob,
@@ -112,6 +120,7 @@ export default function JobListingPage() {
   const { currentUser, loginWithGoogle, isAdmin } = useAuth();
   const { showToast } = useToast();
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [digestModalOpen, setDigestModalOpen] = useState(false);
   const [quickCopied, setQuickCopied] = useState(false);
   const [selectedJobIds, setSelectedJobIds] = useState(new Set());
   const [customSelectCount, setCustomSelectCount] = useState("10");
@@ -827,216 +836,257 @@ export default function JobListingPage() {
       />
 
       {/* Hero / Value Proposition Section */}
-      <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-8 sm:py-12 transition-colors duration-150">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center space-x-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full text-xs font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-pulse" />
-                  <span>{categoryHeader.badge}</span>
-                </div>
-                <span className="inline-flex items-center space-x-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-1 rounded-full">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+      {isHomePage ? (
+        <section className="relative overflow-hidden gjl-hero-surface text-white border-b border-slate-800/80 py-10 sm:py-16">
+          {/* Interactive 3D Digital Career City Background */}
+          <div className="pointer-events-none absolute inset-0 z-0 opacity-65" aria-hidden="true">
+            <Suspense fallback={null}>
+              <DigitalCity3D />
+            </Suspense>
+          </div>
+          <div className="pointer-events-none absolute inset-0 gjl-hero-grid z-0 opacity-45" aria-hidden="true" />
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Left Column: Copy, Functional Search, Quick Filters & CTAs */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center space-x-1.5 gjl-glass text-blue-200 px-3 py-1 rounded-full text-xs font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+                    <span>{categoryHeader.badge}</span>
+                  </div>
+                  <span className="inline-flex items-center space-x-1.5 text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-1 rounded-full">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                    </span>
+                    <span>Direct Official ATS Links</span>
                   </span>
-                  <span>100% Direct Official ATS</span>
-                </span>
-                <span className="hidden sm:inline-flex items-center space-x-1 text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-full">
-                  <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                  <span>Zero Recruiter Spam</span>
-                </span>
-              </div>
+                </div>
 
-              <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                {isHomePage ? (
-                  <>
-                    Direct Verified Tech Jobs &{" "}
-                    <span className="text-blue-600 dark:text-blue-400">AI Career Intelligence</span>
-                  </>
-                ) : (
-                  categoryHeader.title
-                )}
-              </h1>
+                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.08]">
+                  Your Next Tech Opportunity{" "}
+                  <span className="bg-gradient-to-r from-cyan-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+                    Exists Here.
+                  </span>
+                </h1>
 
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                {isHomePage
-                  ? "Skip recruiter gatekeepers and fake postings. Apply directly on official Greenhouse, Lever & Workday portals. Access free ATS resume tools, auto-matched jobs, and real interview insights."
-                  : categoryHeader.description}
-              </p>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl">
+                  Discover verified direct-hiring opportunities, understand your career fit, and build your next career move inside an interactive 3D career intelligence ecosystem.
+                </p>
 
-              {/* High-Impact Action CTAs for Home Retention */}
-              {isHomePage && (
-                <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                  <Link
-                    to="/for-you"
-                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all active:scale-95"
+                {/* Functional Hero Job Search */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    document.getElementById("live-jobs")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="gjl-glass rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-xl shadow-2xl shadow-slate-950/40"
+                >
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-300 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={(e) => handleSearchChange(e.target.value)}
+                      placeholder="Search role, technology, company, or city..."
+                      aria-label="Search jobs by title, technology, company, or location"
+                      className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/10 focus:bg-white/15 text-white placeholder:text-slate-300 text-xs sm:text-sm outline-none border border-white/10 focus:border-blue-400/60 transition-colors"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/30 transition-all shrink-0 cursor-pointer"
                   >
-                    <Zap className="w-4 h-4 fill-white" />
-                    <span>Match My Resume</span>
-                  </Link>
-                  <Link
-                    to="/resume"
-                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors"
+                    Search Jobs
+                  </button>
+                </form>
+
+                {/* Region & Experience Quick Filters */}
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {[
+                    { label: "India", to: "/jobs/india", active: category === "india" && !filters.experience },
+                    { label: "Remote", to: "/jobs/remote", active: category === "remote" },
+                    { label: "Worldwide", to: "/jobs/world", active: category === "world" },
+                  ].map((pill) => (
+                    <Link
+                      key={pill.to}
+                      to={pill.to}
+                      className={`px-3 py-1.5 rounded-full font-bold transition-all ${
+                        pill.active
+                          ? "bg-white text-slate-900 shadow-sm"
+                          : "gjl-glass text-slate-200 hover:bg-white/15"
+                      }`}
+                    >
+                      {pill.label}
+                    </Link>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleFilterChange({ ...filters, experience: filters.experience === "fresher" ? "" : "fresher" });
+                      document.getElementById("live-jobs")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className={`px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
+                      filters.experience === "fresher"
+                        ? "bg-violet-500 text-white shadow-sm"
+                        : "gjl-glass text-violet-200 hover:bg-white/15"
+                    }`}
                   >
-                    <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span>ATS Resume Builder</span>
-                  </Link>
+                    Fresher
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleFilterChange({ ...filters, experience: filters.experience === "1-3" ? "" : "1-3" });
+                      document.getElementById("live-jobs")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className={`px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
+                      filters.experience === "1-3"
+                        ? "bg-cyan-500 text-white shadow-sm"
+                        : "gjl-glass text-cyan-200 hover:bg-white/15"
+                    }`}
+                  >
+                    Experienced
+                  </button>
+                </div>
+
+                {/* Primary & Secondary CTAs */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <MagneticButton
+                    as="a"
+                    href="#live-jobs"
+                    className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs shadow-lg shadow-cyan-500/20 transition-all active:scale-95"
+                  >
+                    <span>Explore Jobs</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </MagneticButton>
+                  {currentUser ? (
+                    <MagneticButton
+                      as={Link}
+                      to="/career-companion"
+                      className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl gjl-glass hover:bg-white/15 text-white font-bold text-xs transition-colors"
+                    >
+                      <Zap className="w-3.5 h-3.5 text-cyan-300" />
+                      <span>Explore Career Intelligence</span>
+                    </MagneticButton>
+                  ) : (
+                    <MagneticButton
+                      as="button"
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await loginWithGoogle();
+                        } catch {
+                          showToast("Sign-in cancelled or unavailable.", "info");
+                        }
+                      }}
+                      className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl gjl-glass hover:bg-white/15 text-white font-bold text-xs transition-colors cursor-pointer"
+                    >
+                      <LogIn className="w-3.5 h-3.5 text-blue-300" />
+                      <span>Create Profile</span>
+                    </MagneticButton>
+                  )}
                   <Link
                     to="/ats-checker"
-                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors"
+                    className="inline-flex items-center space-x-1.5 text-xs font-semibold text-blue-200 hover:text-white transition-colors px-2 py-2"
                   >
-                    <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                    <span>Audit ATS Score</span>
+                    <Sparkles className="w-3.5 h-3.5 text-violet-300" />
+                    <span>ATS Resume Check</span>
                   </Link>
                 </div>
-              )}
-            </div>
-
-            {/* Category Quick Pill Selector */}
-            <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
-              <div className="text-xs font-bold text-slate-600 dark:text-slate-400 hidden lg:block">
-                Region Filter
               </div>
-              <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 shrink-0">
-                <Link
-                  to="/jobs/india"
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                    category === "india"
-                      ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                  }`}
+
+              {/* Right Column: Interactive 3D Career Intelligence Dashboard */}
+              <div className="lg:col-span-5">
+                <Suspense
+                  fallback={
+                    <div className="min-h-[320px] gjl-glass rounded-3xl animate-pulse" />
+                  }
                 >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>India</span>
-                </Link>
-                <Link
-                  to="/jobs/world"
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                    category === "world"
-                      ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>World</span>
-                </Link>
-                <Link
-                  to="/jobs/remote"
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                    category === "remote"
-                      ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>Remote</span>
-                </Link>
+                  <CareerHero3D jobs={currentJobs} totalActive={totalCount} />
+                </Suspense>
               </div>
             </div>
           </div>
-
-          {/* Interactive Career Retention Launchpad (4-Pillars Grid on Homepage) */}
-          {isHomePage && (
-            <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800/80">
-              <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center space-x-2">
-                  <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    Free Technical Career Toolkit
-                  </h2>
+          <div id="live-jobs" className="absolute bottom-0 left-0 w-px h-px" />
+        </section>
+      ) : (
+        <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-8 sm:py-12 transition-colors duration-150">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-3 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center space-x-1.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/80 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full text-xs font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-pulse" />
+                    <span>{categoryHeader.badge}</span>
+                  </div>
+                  <span className="inline-flex items-center space-x-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-1 rounded-full">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                    </span>
+                    <span>100% Direct Official ATS</span>
+                  </span>
+                  <span className="hidden sm:inline-flex items-center space-x-1 text-xs font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-full">
+                    <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                    <span>Zero Recruiter Spam</span>
+                  </span>
                 </div>
-                <span className="text-xs text-slate-600 dark:text-slate-400 font-medium hidden sm:inline">
-                  Tools designed to maximize interview callbacks
-                </span>
+
+                <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  {categoryHeader.title}
+                </h1>
+
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {categoryHeader.description}
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <Link
-                  to="/resume"
-                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-blue-500/50 dark:hover:border-blue-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
-                      <FileText className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                      1-Page &amp; 2-Page
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    ATS Resume Builder
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Build ATS-optimized resumes formatted strictly for Greenhouse &amp; Lever screeners.
-                  </p>
-                </Link>
-
-                <Link
-                  to="/ats-checker"
-                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-blue-500/50 dark:hover:border-blue-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                      Free Audit
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    ATS Keyword Scanner
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Upload your resume to check keyword density, score, and missing skills.
-                  </p>
-                </Link>
-
-                <Link
-                  to="/passport"
-                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-blue-500/50 dark:hover:border-blue-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-700 dark:text-emerald-300 group-hover:scale-110 transition-transform">
-                      <QrCode className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                      Instant QR
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    Job Seeker Passport
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Your verified technical identity. Zero recruiter spam with instant QR code.
-                  </p>
-                </Link>
-
-                <Link
-                  to="/community"
-                  className="group p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-750 hover:border-blue-500/50 dark:hover:border-blue-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-amber-800 dark:text-amber-300 group-hover:scale-110 transition-transform">
-                      <MessageSquare className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                      Real OA Prep
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    Candidate Lounge
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Read genuine OA insights, interview round breakdowns, and salary benchmarks.
-                  </p>
-                </Link>
+              {/* Category Quick Pill Selector */}
+              <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
+                <div className="text-xs font-bold text-slate-600 dark:text-slate-400 hidden lg:block">
+                  Region Filter
+                </div>
+                <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 shrink-0">
+                  <Link
+                    to="/jobs/india"
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                      category === "india"
+                        ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>India</span>
+                  </Link>
+                  <Link
+                    to="/jobs/world"
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                      category === "world"
+                        ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>World</span>
+                  </Link>
+                  <Link
+                    to="/jobs/remote"
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                      category === "remote"
+                        ? "bg-white dark:bg-slate-750 text-blue-600 dark:text-blue-400 shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>Remote</span>
+                  </Link>
+                </div>
               </div>
             </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* Main Content Area */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
@@ -1416,6 +1466,22 @@ export default function JobListingPage() {
           </div>
         )}
 
+        {/* GetJobLink 2.0 Homepage Sections (Real Firestore / Snapshot Data) */}
+        {isHomePage && (
+          <HomepageSections
+            jobs={currentJobs}
+            currentUser={currentUser}
+            onOpenDigestModal={() => setDigestModalOpen(true)}
+            onLogin={async () => {
+              try {
+                await loginWithGoogle();
+              } catch {
+                showToast("Sign-in cancelled or unavailable.", "info");
+              }
+            }}
+          />
+        )}
+
         {/* Editorial Guides & Salary Benchmarks Promotion */}
         <section className="mt-12 pt-10 border-t border-slate-200 dark:border-slate-800 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -1535,6 +1601,12 @@ export default function JobListingPage() {
             initialSelectedIds={selectedJobIds}
           />
         )}
+
+        {/* Daily / Weekly Email Digest Modal */}
+        <NewsletterDigestModal
+          isOpen={digestModalOpen}
+          onClose={() => setDigestModalOpen(false)}
+        />
       </main>
     </div>
   );

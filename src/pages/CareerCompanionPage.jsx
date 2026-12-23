@@ -26,6 +26,7 @@ import JobFitReportCard from "../components/CareerCompanion/JobFitReportCard";
 import SkillGapRoadmapSection from "../components/CareerCompanion/SkillGapRoadmapSection";
 import InterviewPrepSection from "../components/CareerCompanion/InterviewPrepSection";
 import ApplicationTrackerSection from "../components/CareerCompanion/ApplicationTrackerSection";
+import ApplicationJourney3D from "../components/three/ApplicationJourney3D";
 import {
   buildCompanionRecommendations,
   buildSkillGapRoadmap,
@@ -376,6 +377,12 @@ export default function CareerCompanionPage() {
               </Link>
             </div>
           </section>
+
+          {/* 3D Application Journey Pipeline */}
+          <ApplicationJourney3D
+            summary={{}}
+            onSelectStage={() => loginWithGoogle?.()}
+          />
 
           {/* 4 Core Pillars */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
@@ -978,12 +985,15 @@ export default function CareerCompanionPage() {
 
             {/* APPLICATION TRACKER TAB */}
             {activeTab === "tracker" && (
-              <ApplicationTrackerSection
-                entries={trackerEntries}
-                onAddCustom={handleAddCustomTracker}
-                onUpdateEntry={handleUpdateTracker}
-                onDeleteEntry={handleDeleteTracker}
-              />
+              <div className="space-y-5">
+                <ApplicationJourney3D summary={trackerSummary} />
+                <ApplicationTrackerSection
+                  entries={trackerEntries}
+                  onAddCustom={handleAddCustomTracker}
+                  onUpdateEntry={handleUpdateTracker}
+                  onDeleteEntry={handleDeleteTracker}
+                />
+              </div>
             )}
           </>
         )}

@@ -283,7 +283,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors duration-150">
+      <header className="sticky top-0 z-40 w-full bg-white/80 dark:bg-[#070d1d]/75 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-xs shadow-slate-900/5 dark:shadow-blue-950/30 transition-colors duration-150">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 gap-2 min-w-0">
             {/* Logo & Brand */}

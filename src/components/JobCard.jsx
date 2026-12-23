@@ -22,6 +22,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import ShareJobModal from "./ShareJobModal";
+import FloatingJobCard3D from "./three/FloatingJobCard3D";
 import { trackApplyClick, trackSaveJob, trackShareClick } from "../utils/gaAnalytics";
 
 export default function JobCard({
@@ -117,11 +118,12 @@ export default function JobCard({
   };
 
   return (
+    <FloatingJobCard3D>
     <article
-      className={`group relative bg-white dark:bg-slate-900 border ${
+      className={`group relative bg-white/95 dark:bg-slate-900/80 backdrop-blur-md border ${
         isSelected
           ? "border-blue-500 ring-2 ring-blue-500/30 bg-blue-50/10 dark:bg-blue-950/20 shadow-xs"
-          : "border-slate-200/90 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-md dark:hover:shadow-slate-950/50"
+          : "border-slate-200/90 dark:border-slate-800/90 hover:border-blue-400 dark:hover:border-blue-500/80 hover:shadow-lg hover:shadow-blue-500/10 dark:hover:shadow-blue-950/50"
       } rounded-xl p-3 sm:p-4 transition-all duration-150 flex items-center justify-between gap-2 w-full min-h-[86px]`}
     >
       {/* Left: Checkbox (Admin Only) + Company Avatar & Job Info */}
@@ -284,5 +286,6 @@ export default function JobCard({
         onClose={() => setShareOpen(false)}
       />
     </article>
+    </FloatingJobCard3D>
   );
 }
