@@ -67,6 +67,8 @@ describe("Jobo (connect.jobo.world) JSON Normalizer", () => {
     assert.deepEqual(job.skills, ["Python", "Java"]);
     assert.equal(job.experience, "2 - 5 Years");
     assert.equal(job.externalId, "jobo_b89b112c");
+    assert.equal(job.url, job.applyUrl);
+    assert.equal(job.applicationUrl, job.applyUrl);
     assert.equal(job.companyLogo, "https://images.jobo.world/logos/redwoodsoftware.jpg");
   });
 

@@ -175,7 +175,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
   const handleApproveAndPublish = async (job) => {
     setPublishing(true);
     try {
-      const cleanUrl = sanitizeJobUrl(job.url);
+      const cleanUrl = sanitizeJobUrl(job.url || job.applyUrl || job.applicationUrl || "");
       const validation = validateJobRecord({
         title: job.title,
         company: job.company,
@@ -256,7 +256,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
     try {
       const batch = writeBatch(db);
       jobsToPublish.forEach((j) => {
-        const cleanUrl = sanitizeJobUrl(j.url);
+        const cleanUrl = sanitizeJobUrl(j.url || j.applyUrl || j.applicationUrl || "");
         const check = validateJobRecord({ title: j.title, company: j.company, url: cleanUrl });
         if (!check.valid) return;
         const newRef = doc(collection(db, "jobs"));
@@ -343,7 +343,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
       title: job.title || "",
       company: job.company || "",
       location: job.location || "",
-      url: job.url || "",
+      url: job.url || job.applyUrl || job.applicationUrl || "",
       experience: job.experience || "More than 0 year",
       salary: job.salary || "Competitive",
       skills: job.skills || "",
@@ -801,7 +801,7 @@ export default function AdminJobStagingHub({ existingJobs = [], onJobPublished }
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end space-x-1.5">
                           <a
-                            href={sanitizeJobUrl(job.url)}
+                            href={sanitizeJobUrl(job.url || job.applyUrl || job.applicationUrl || "")}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/50"
