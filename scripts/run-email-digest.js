@@ -268,7 +268,7 @@ async function runCli() {
     }
     const subId = sanitizeSubscriberId(recipientEmail);
     const [jobsSnap, subSnap, usersSnap] = await Promise.all([
-      db.collection("jobs").orderBy("createdAt", "desc").limit(150).get(),
+      db.collection("jobs").orderBy("createdAt", "desc").limit(80).get(),
       db.collection("newsletter_subscribers").doc(subId).get(),
       db.collection("users").where("email", "==", recipientEmail).limit(1).get(),
     ]);
@@ -382,6 +382,12 @@ async function runCli() {
   }
 
   if (mode === "daily" || mode === "weekly") {
+    const settingsSnap = await db.collection("email_settings").doc("automation").get();
+    const settings = settingsSnap.exists ? settingsSnap.data() : {};
+    if (!dryRun && settings.enabled !== true) {
+      console.log("Scheduled Digest Skipped:", JSON.stringify({ skipped: true, reason: "automation_disabled", campaignType: mode }));
+      return;
+    }
     const unsubRes = await reconcilePendingUnsubscribes({ db });
     const eventSync = await syncBrevoDeliveryEvents(db).catch((e) => ({ skipped: true, reason: e.message }));
     const summary = await runScheduledDigestCampaign({
@@ -394,13 +400,13 @@ async function runCli() {
   }
 
   if (mode === "instant-poll") {
-    const unsubRes = await reconcilePendingUnsubscribes({ db });
     const settingsSnap = await db.collection("email_settings").doc("automation").get();
     const settings = settingsSnap.exists ? settingsSnap.data() : {};
     if (settings.enabled !== true || settings.instantAlertsEnabled !== true) {
-      console.log("Instant Poll Skipped:", JSON.stringify({ skipped: true, reason: "instant_alerts_disabled", unsubRes }));
+      console.log("Instant Poll Skipped:", JSON.stringify({ skipped: true, reason: "instant_alerts_disabled" }));
       return;
     }
+    const unsubRes = await reconcilePendingUnsubscribes({ db });
 
     const cutoffMs = Date.now() - 90 * 60 * 1000;
     const jobsSnap = await db

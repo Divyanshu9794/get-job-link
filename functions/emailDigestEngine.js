@@ -612,11 +612,26 @@ async function runScheduledDigestCampaign({
     return { skipped: true, reason: "daily_send_cap_reached", campaignType, sent: 0 };
   }
 
-  const [allSubsSnap, suppSnap, jobsSnap, usersSnap, alertsSnap] = await Promise.all([
-    db.collection("newsletter_subscribers").get(),
+async function fetchDocsByIds(db, collectionName, ids = []) {
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  if (uniqueIds.length === 0 || typeof db?.collection !== "function") return [];
+  const col = db.collection(collectionName);
+  const refs = uniqueIds.map((id) => col.doc(id));
+  if (typeof db.getAll === "function") {
+    const results = [];
+    for (let i = 0; i < refs.length; i += 100) {
+      const snaps = await db.getAll(...refs.slice(i, i + 100));
+      results.push(...snaps);
+    }
+    return results;
+  }
+  return Promise.all(refs.map((ref) => ref.get().catch(() => ({ exists: false }))));
+}
+
+  const [activeSubsSnap, suppSnap, jobsSnap, alertsSnap] = await Promise.all([
+    db.collection("newsletter_subscribers").where("active", "==", true).get(),
     db.collection("email_suppressions").get(),
-    db.collection("jobs").orderBy("createdAt", "desc").limit(200).get(),
-    typeof db.collection === "function" ? db.collection("users").get().catch(() => ({ docs: [] })) : Promise.resolve({ docs: [] }),
+    db.collection("jobs").orderBy("createdAt", "desc").limit(80).get(),
     typeof db.collectionGroup === "function" ? db.collectionGroup("alerts").get().catch(() => ({ docs: [] })) : Promise.resolve({ docs: [] }),
   ]);
 
@@ -625,26 +640,56 @@ async function runScheduledDigestCampaign({
   const periodKey = buildPeriodKey(campaignType, new Date(nowMs));
   const lookbackHours = campaignType === "weekly" ? 7 * 24 : 24;
 
+  const subsByEmail = new Map();
+  const neededUids = new Set();
+  for (const sDoc of activeSubsSnap?.docs || []) {
+    const sub = { id: sDoc.id, ...sDoc.data() };
+    const email = normalizeEmail(sub.email || "");
+    if (!email) continue;
+    subsByEmail.set(email, sub);
+    if (sub.uid && (sub.frequency || "weekly").toLowerCase() === campaignType) {
+      neededUids.add(sub.uid);
+    }
+  }
+
+  const matchingAlerts = [];
+  for (const alertDoc of alertsSnap?.docs || []) {
+    const alert = alertDoc.data() || {};
+    if (alert.active === false || alert.paused === true) continue;
+    if (String(alert.frequency || "Daily").toLowerCase() !== campaignType) continue;
+    const uid = alertDoc.ref?.parent?.parent?.id;
+    if (uid) neededUids.add(uid);
+    matchingAlerts.push({ alert, uid });
+  }
+
+  // Targeted reads ONLY for users participating in this campaign (never full-collection scan)
+  const userSnaps = await fetchDocsByIds(db, "users", Array.from(neededUids));
   const usersByUid = new Map();
   const usersByEmail = new Map();
-  for (const uDoc of usersSnap?.docs || []) {
+  for (const uDoc of userSnaps) {
+    if (!uDoc?.exists) continue;
     const uData = { uid: uDoc.id, ...uDoc.data() };
     usersByUid.set(uDoc.id, uData);
     const uEmail = normalizeEmail(uData.email || "");
     if (uEmail) usersByEmail.set(uEmail, uData);
   }
 
-  const unsubscribedEmails = new Set();
-  const subsByEmail = new Map();
-  for (const sDoc of allSubsSnap?.docs || []) {
-    const sub = { id: sDoc.id, ...sDoc.data() };
-    const email = normalizeEmail(sub.email || "");
-    if (!email) continue;
-    if (sub.active === false) {
-      unsubscribedEmails.add(email);
-      continue;
+  // For alert-only recipients without an active subscriber doc, check if they explicitly unsubscribed
+  const alertOnlySubIds = [];
+  for (const { alert, uid } of matchingAlerts) {
+    const userDoc = uid ? usersByUid.get(uid) : null;
+    const email = normalizeEmail(alert.email || userDoc?.email || "");
+    if (email && !subsByEmail.has(email)) {
+      alertOnlySubIds.push(sanitizeSubscriberId(email));
     }
-    subsByEmail.set(email, sub);
+  }
+  const unsubSnaps = await fetchDocsByIds(db, "newsletter_subscribers", alertOnlySubIds);
+  const unsubscribedEmails = new Set();
+  for (const sDoc of unsubSnaps) {
+    if (sDoc?.exists && sDoc.data()?.active === false) {
+      const e = normalizeEmail(sDoc.data()?.email || "");
+      if (e) unsubscribedEmails.add(e);
+    }
   }
 
   const recipientMap = new Map();
@@ -676,12 +721,7 @@ async function runScheduledDigestCampaign({
     });
   }
 
-  for (const alertDoc of alertsSnap?.docs || []) {
-    const alert = alertDoc.data() || {};
-    if (alert.active === false || alert.paused === true) continue;
-    if (String(alert.frequency || "Daily").toLowerCase() !== campaignType) continue;
-
-    const uid = alertDoc.ref?.parent?.parent?.id;
+  for (const { alert, uid } of matchingAlerts) {
     const userDoc = uid ? usersByUid.get(uid) : null;
     if (userDoc) {
       if (userDoc.emailNotifications === false) continue;
