@@ -98,6 +98,15 @@ service cloud.firestore {
           && (!("userId" in request.resource.data) || request.resource.data.userId == request.auth.uid);
         allow delete: if isOwner(userId) || isAdmin();
       }
+
+      // Admin-Only Assisted Auto-Apply Co-Pilot Profile & Queue
+      match /autoApplyProfile/{docId} {
+        allow read, write: if isAdmin();
+      }
+
+      match /autoApplyQueue/{itemId} {
+        allow read, write: if isAdmin();
+      }
     }
 
     // 3. Public Professional Passports (Index Collection for quick vanity URL lookup)

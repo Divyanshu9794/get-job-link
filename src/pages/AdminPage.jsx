@@ -67,6 +67,7 @@ import AdminJobStagingHub from "../components/AdminJobStagingHub";
 import AdminPageUsageAnalytics from "../components/AdminPageUsageAnalytics";
 import AdminGa4AnalyticsPanel from "../components/AdminGa4AnalyticsPanel";
 import AdminEmailAutomationPanel from "../components/AdminEmailAutomationPanel";
+import AdminAutoApplyPanel from "../components/AdminAutoApplyPanel";
 import { generateDigestEmailTemplate, filterJobsByTimeWindow } from "../utils/jobAlertEngine";
 import { clearSharedJobsCache } from "../utils/sharedJobsService";
 import {
@@ -1214,6 +1215,18 @@ export default function AdminPage() {
             <MessageSquare className="w-4 h-4" />
             <span>Messages &amp; Feedback ({contactsList.length + feedbacksList.length})</span>
           </button>
+
+          <button
+            onClick={() => setAdminSection("auto_apply")}
+            className={`inline-flex items-center space-x-2 text-xs font-bold px-4 py-2.5 rounded-xl transition-all ${
+              adminSection === "auto_apply"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800"
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Auto-Apply Co-Pilot</span>
+          </button>
         </div>
 
         {adminSection === "jobs" ? (
@@ -1730,6 +1743,12 @@ export default function AdminPage() {
       ) : null}
 
       {/* SUBSCRIBERS & NOTIFICATION ALERTS DASHBOARD */}
+      {adminSection === "auto_apply" && (
+        <div className="animate-in fade-in">
+          <AdminAutoApplyPanel jobs={jobs} />
+        </div>
+      )}
+
       {adminSection === "subscribers" && (
         <div className="space-y-6 animate-in fade-in">
           {/* Brevo Email Test, Quota & Delivery Monitoring Hub */}
