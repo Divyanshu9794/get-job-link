@@ -764,6 +764,15 @@ async function fetchDocsByIds(db, collectionName, ids = []) {
 
   const targetSubscribers = Array.from(recipientMap.values());
 
+  // Pre-fetch all idempotency logs in batched db.getAll calls (eliminates N+1 Firestore reads)
+  const allIdempotencyKeys = targetSubscribers.map((sub) =>
+    buildIdempotencyKey(sub.email, campaignType, periodKey)
+  );
+  const existingLogSnaps = await fetchDocsByIds(db, "email_delivery_logs", allIdempotencyKeys);
+  const alreadySentKeys = new Set(
+    existingLogSnaps.filter((s) => s?.exists).map((s) => s.id)
+  );
+
   let sent = 0;
   let failed = 0;
   let duplicatesSkipped = 0;
@@ -775,8 +784,7 @@ async function fetchDocsByIds(db, collectionName, ids = []) {
       if (sent >= remainingToday) break;
 
       const idempotencyKey = buildIdempotencyKey(sub.email, campaignType, periodKey);
-      const existingLog = await db.collection("email_delivery_logs").doc(idempotencyKey).get();
-      if (existingLog.exists) {
+      if (alreadySentKeys.has(idempotencyKey)) {
         duplicatesSkipped++;
         continue;
       }
@@ -1058,7 +1066,7 @@ async function reconcilePendingUnsubscribes({
   nowMs = Date.now(),
 } = {}) {
   if (!db) throw new Error("Firestore instance is required.");
-  const snap = await db.collection("newsletter_subscribers").where("active", "==", false).get();
+  const snap = await db.collection("newsletter_subscribers").where("active", "==", false).limit(100).get();
   let reconciled = 0;
   let invalidOrExpiredTokens = 0;
   let replayedTokens = 0;

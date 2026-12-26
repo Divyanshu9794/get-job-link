@@ -1,9 +1,9 @@
 name: Instant Job Alerts Polling (Brevo)
 
-# Best-effort polling every 2 hours (Spark read-quota friendly; GitHub Actions schedules are not real-time).
+# Best-effort polling every 6 hours (Spark read-quota friendly; GitHub Actions schedules are not real-time).
 on:
   schedule:
-    - cron: "0 */2 * * *"
+    - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

@@ -119,14 +119,35 @@ async function syncBrevoDeliveryEvents(db, apiKey = process.env.BREVO_API_KEY) {
   let suppressed = 0;
   const nowIso = new Date().toISOString();
 
+  // Batch messageId lookups (up to 30 per query) instead of 50 sequential Firestore queries
+  const messageIds = Array.from(
+    new Set(
+      events
+        .filter((ev) => statusMap[String(ev.event || "").toLowerCase()])
+        .map((ev) => ev.messageId || ev["message-id"] || null)
+        .filter(Boolean)
+    )
+  );
+  const logsByMessageId = new Map();
+  for (let i = 0; i < messageIds.length; i += 30) {
+    const chunk = messageIds.slice(i, i + 30);
+    const logSnap = await db.collection("email_delivery_logs").where("messageId", "in", chunk).get();
+    for (const docSnap of logSnap.docs) {
+      const mId = docSnap.data()?.messageId;
+      if (!mId) continue;
+      if (!logsByMessageId.has(mId)) logsByMessageId.set(mId, []);
+      logsByMessageId.get(mId).push(docSnap);
+    }
+  }
+
   for (const ev of events) {
     const mapped = statusMap[String(ev.event || "").toLowerCase()];
     if (!mapped) continue;
 
     const messageId = ev.messageId || ev["message-id"] || null;
     if (messageId) {
-      const logSnap = await db.collection("email_delivery_logs").where("messageId", "==", messageId).limit(3).get();
-      for (const docSnap of logSnap.docs) {
+      const matchingLogs = logsByMessageId.get(messageId) || [];
+      for (const docSnap of matchingLogs) {
         if (docSnap.data()?.status !== mapped) {
           await docSnap.ref.set(
             {
@@ -406,14 +427,13 @@ async function runCli() {
       console.log("Instant Poll Skipped:", JSON.stringify({ skipped: true, reason: "instant_alerts_disabled" }));
       return;
     }
-    const unsubRes = await reconcilePendingUnsubscribes({ db });
 
-    const cutoffMs = Date.now() - 90 * 60 * 1000;
+    const cutoffMs = Date.now() - 6 * 60 * 60 * 1000;
     const jobsSnap = await db
       .collection("jobs")
       .where("createdAt", ">=", cutoffMs)
       .orderBy("createdAt", "desc")
-      .limit(20)
+      .limit(10)
       .get();
 
     let totalSent = 0;
@@ -429,7 +449,7 @@ async function runCli() {
       totalSent += res.sent || 0;
       totalDupes += res.duplicatesSkipped || 0;
     }
-    console.log("Instant Poll Summary:", JSON.stringify({ dryRun, jobsScanned: jobsSnap.size, totalSent, totalDupes, unsubRes }));
+    console.log("Instant Poll Summary:", JSON.stringify({ dryRun, jobsScanned: jobsSnap.size, totalSent, totalDupes }));
     return;
   }
 
@@ -437,6 +457,15 @@ async function runCli() {
 }
 
 runCli().catch((err) => {
-  console.error("run-email-digest failed:", err?.message || err);
+  const msg = String(err?.message || err);
+  if (/RESOURCE_EXHAUSTED|Quota exceeded/i.test(msg)) {
+    console.error(
+      "run-email-digest failed: Firestore daily quota exhausted (RESOURCE_EXHAUSTED). " +
+        "On the Spark free plan, the 50,000 daily read quota is shared across live traffic and scheduled workflows and resets at midnight PT (~1:30 PM IST). " +
+        "Read-quota optimizations are active; consider upgrading to Blaze or reducing scheduled job/page reads if traffic exceeds 50k reads/day."
+    );
+  } else {
+    console.error("run-email-digest failed:", msg);
+  }
   process.exit(1);
 });
